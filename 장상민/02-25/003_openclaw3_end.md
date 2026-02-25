@@ -291,6 +291,7 @@ Gateway service: systemd installed · enabled · running 뜨면 재부팅시 자
 - `openclaw node install` → WSL ↔ Windows 브릿지 역할
 
 ![image.png](image/image%20(10).png)
+- 토큰 인증 성공
 
 ![image.png](image/image%20(11).png)
 
