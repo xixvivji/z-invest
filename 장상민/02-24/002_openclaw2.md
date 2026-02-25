@@ -56,9 +56,9 @@ ssafy@DESKTOP-6MRTL1B:/mnt/c/WINDOWS/System32$ cd ~ 로 홈에 설치한곳으�
 
 매번 실행시키고 접속하기 불편하니 디스코드나 텔레그램과 같은 채팅 어플로 챗봇을 만들어서 사용할 예정임 로컬에서 테스트 해본 결과 잘 작동하는 것을 볼 수 있음
 
-![image.png](attachment:1c218072-16d4-4d2a-ba88-6780aba7851a:image.png)
+![image.png](image/image%20(1).png)
 
-![image.png](attachment:5db581d4-64f2-48d7-b33a-ce8312c997b8:image.png)
+![image.png](image/image%20(2).png)
 
 설치후에 wsl -d ubuntu 로 들어가서
 
@@ -81,15 +81,15 @@ Yes 선택해서 완료
 - https://discord.com/developers/applications 에서 New Application
 - Bot 탭 → 토큰 복사, Message Content Intent 켜기
     
-    ![image.png](attachment:75b3d166-2732-4c48-9a33-191083e7af9f:image.png)
+    ![image.png](image/image%20(3).png)
     
 - OAuth2 → URL Generator → `bot` + `View Channels`, `Send Messages`, `Read Message History` 권한 체크
     
-    ![image.png](attachment:bd4a5808-acde-4845-b36d-ca1f35525980:image.png)
+    ![image.png](image/image%20(4).png)
     
 - Generated URL로 본인 Discord 서버에 봇 초대 완료
     
-    ![image.png](attachment:bda0e77c-fcf3-4112-84ec-62e383dc9bf1:image.png)
+    ![image.png](image/image%20(5).png)
     
 
 **4. Discord 플러그인 설치** 
@@ -124,9 +124,9 @@ bash
 
 맨션의 불편함 해결
 
-![image.png](attachment:5fc8bba0-f4ac-4ceb-9fb6-da95b8ff8bf9:image.png)
+![image.png](image/image%20(6).png)
 
-![image.png](attachment:ffe2b2e1-051e-40fb-b8bd-a6f27c607057:image.png)
+![image.png](image/image%20(7).png)
 
 - `~/.openclaw/openclaw.json` 에서 guilds 설정에 `requireMention: false` 추가
 
@@ -251,14 +251,14 @@ Gateway service: systemd installed · enabled · running 뜨면 재부팅시 자
 
 \\wsl$\Ubuntu\home\ssafy\.openclaw\browser\chrome-extension
 
-![image.png](attachment:dcf93beb-e682-4627-a603-a0541204f8d8:image.png)
+![image.png](image/image%20(8).png)
 
 **4단계: Chrome에 로드**
 
 1. `chrome://extensions` 접속
 2. 우측 상단 **개발자 모드** 키고
-3. **압축 해제된 확장 프로그램 로드** 클릭해서 chrome-extension폴더경로 선택 그럼 아래와 같은 화면 나
+3. **압축 해제된 확장 프로그램 로드** 클릭해서 chrome-extension폴더경로 선택 그럼 아래와 같은 화면이 나온다
 
-![image.png](attachment:9e5a1498-b321-4316-ace5-278b05ae6529:image.png)
+![image.png](image/image%20(9).png)
 
-1. wsl에서 cat ~/.openclaw/openclaw.json | grep -A 2 "auth” 입력후 토큰 복붙
+4. wsl에서 cat ~/.openclaw/openclaw.json | grep -A 2 "auth” 입력후 토큰 복붙
