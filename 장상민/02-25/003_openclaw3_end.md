@@ -226,7 +226,7 @@ Gateway service: systemd installed · enabled · running 뜨면 재부팅시 자
 
 - 세션 토큰 모두 소진시 → 느려질 수 있고 과거 대화부터 짤리기 시작함
 
-`openclaw session reset`
+`openclaw sessions reset`
 
 위 명령어로 세션 토큰량 리셋 가능
 
