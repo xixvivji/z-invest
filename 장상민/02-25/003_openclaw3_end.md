@@ -308,3 +308,5 @@ Gateway service: systemd installed · enabled · running 뜨면 재부팅시 자
 ![image.png](image/image%20(14).png)
 
 - 노션페이지를 읽고 프롬프트를 아주 잘 작성새주는 모습을 볼 수 있다.
+
+가장 핫한 AI Agent인 openClaw를 노션과 연동해 보았다. 노션 자동화를 통해 앞으로 개발을 진행하는데 있어서 무한한 문서작업의 굴레를 벗어나게 해줄 수 있는 효율적인 도구가 되었으면 한다. 이번 프로젝트도 화이팅 해보자!!
