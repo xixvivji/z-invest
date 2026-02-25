@@ -55,6 +55,6 @@ ssafy@DESKTOP-6MRTL1B:/mnt/c/WINDOWS/System32$ cd ~ 로 홈에 설치한곳으�
 
 매번 실행시키고 접속하기 불편하니 디스코드나 텔레그램과 같은 채팅 어플로 챗봇을 만들어서 사용할 예정임 로컬에서 테스트 해본 결과 잘 작동하는 것을 볼 수 있음
 
-![image.png](attachment:1c218072-16d4-4d2a-ba88-6780aba7851a:image.png)
+![image.png](image/image%20(1).png)
 
-![image.png](attachment:5db581d4-64f2-48d7-b33a-ce8312c997b8:image.png)
+![image.png](image/image%20(2).png)
