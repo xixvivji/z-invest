@@ -1,58 +1,75 @@
+// AppRouter.tsx
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-// splash & login 스플래시, 로그인
+// layouts
+import HeaderLayout from "@/app/layouts/HeaderLayout";
+import HeaderBottomLayout from "@/app/layouts/HeaderBottomLayout";
+import BottomTabLayout from "@/app/layouts/BottomTabLayout";
+import EmptyLayout from "@/app/layouts/EmptyLayout";
+
+// splash & login
 import SplashPage from "@/pages/splash/SplashPage";
 import LoginPage from "@/pages/login/LoginPage";
 
-// account open 계좌 개설
+// account open
 import AccountOpenStep1Page from "@/pages/account-open/step1/AccountOpenStep1Page";
 import AccountOpenStep2Page from "@/pages/account-open/step2/AccountOpenStep2Page";
 import AccountOpenStep3Page from "@/pages/account-open/step3/AccountOpenStep3Page";
 import AccountOpenStep4Page from "@/pages/account-open/step4/AccountOpenStep4Page";
 import AccountOpenCompletePage from "@/pages/account-open/complete/AccountOpenCompletePage";
 
-// feed 숏폼 피드
+// feed
 import FeedHomePage from "@/pages/feed/home/FeedHomePage";
 import FeedUploadPage from "@/pages/feed/upload/FeedUploadPage";
 import FeedSearchPage from "@/pages/feed/search/FeedSearchPage";
 
-// group account 모임 통장
+// group account
 import GroupAccountHomePage from "@/pages/group-account/home/GroupAccountHomePage";
 import GroupAccountCreatePage from "@/pages/group-account/create/GroupAccountCreatePage";
+import GroupAccountVotePage from "@/pages/group-account/vote/GroupAccountVotePage";
 import GroupAccountVoteProgressPage from "@/pages/group-account/vote-progress/GroupAccountVoteProgressPage";
 import GroupAccountVoteSuccessPage from "@/pages/group-account/vote-success/GroupAccountVoteSuccessPage";
 import GroupAccountVoteFailPage from "@/pages/group-account/vote-fail/GroupAccountVoteFailPage";
 import GroupAccountConfirmInvestPage from "@/pages/group-account/confirm-invest/GroupAccountConfirmInvestPage";
+import GroupAccountListPage from "@/pages/group-account/list/GroupAccountListPage";
 
-// portfolio 포트폴리오
+// portfolio
 import PortfolioHomePage from "@/pages/portfolio/home/PortfolioHomePage";
 import GroupPortfolioPage from "@/pages/portfolio/group/GroupPortfolioPage";
 
-// stock 주식
+// stock
 import StockHomePage from "@/pages/stock/home/StockHomePage";
 import StockBuyPage from "@/pages/stock/buy/StockBuyPage";
 import StockSellPage from "@/pages/stock/sell/StockSellPage";
 
-// invest 투자
+// invest
 import HoldingsPage from "@/pages/invest/holdings/HoldingsPage";
 import FavoritesPage from "@/pages/invest/favorites/FavoritesPage";
 import RecentViewedPage from "@/pages/invest/recent/RecentViewedPage";
 import OrdersPage from "@/pages/invest/orders/OrdersPage";
 
-// profile 프로필
+// profile
 import ProfileHomePage from "@/pages/profile/home/ProfileHomePage";
 import ProfileEditPage from "@/pages/profile/edit/ProfileEditPage";
 import ProfileSettingsPage from "@/pages/profile/settings/ProfileSettingsPage";
 import UserProfilePage from "@/pages/profile/user/UserProfilePage";
 
-// transfer 이체
+// account manage
+import AccountManagementPage from "@/pages/account/manage/AccountManagementPage";
+import AccountSettingsPage from "@/pages/account/settings/AccountSettingsPage";
+import ChangeAccountNicknamePage from "@/pages/account/settings/ChangeAccountNicknamePage";
+import ChangeAccountPasswordPage from "@/pages/account/settings/ChangeAccountPasswordPage";
+import ChangeTransferLimitPage from "@/pages/account/settings/ChangeTransferLimitPage";
+
+// transfer
 import TransferSelectPage from "@/pages/transfer/select/TransferSelectPage";
 import TransferAmountPage from "@/pages/transfer/amount/TransferAmountPage";
 import TransferConfirmPage from "@/pages/transfer/confirm/TransferConfirmPage";
 import TransferCompletePage from "@/pages/transfer/complete/TransferCompletePage";
 import TransferHistoryPage from "@/pages/transfer/history/TransferHistoryPage";
 
-// investment test 투자 성향 테스트
+// investment test
 import InvestmentTest1Page from "@/pages/investment-test/test/InvestmentTest1Page";
 import InvestmentTestResultPage from "@/pages/investment-test/result/InvestmentTestResultPage";
 
@@ -60,84 +77,130 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* splash */}
-        <Route path="/" element={<SplashPage />} />
+        {/* Empty Layout */}
+        <Route element={<EmptyLayout />}>
+          <Route path="/" element={<SplashPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/account-open/complete"
+            element={<AccountOpenCompletePage />}
+          />
+          <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
+        </Route>
 
-        {/* login */}
-        <Route path="/login" element={<LoginPage />} />
+        {/* Header Layout */}
+        <Route element={<HeaderLayout />}>
+          {/* account open */}
+          <Route
+            path="/account-open/step1"
+            element={<AccountOpenStep1Page />}
+          />
+          <Route
+            path="/account-open/step2"
+            element={<AccountOpenStep2Page />}
+          />
+          <Route
+            path="/account-open/step3"
+            element={<AccountOpenStep3Page />}
+          />
+          <Route
+            path="/account-open/step4"
+            element={<AccountOpenStep4Page />}
+          />
 
-        {/* account open */}
-        <Route path="/account-open/step1" element={<AccountOpenStep1Page />} />
-        <Route path="/account-open/step2" element={<AccountOpenStep2Page />} />
-        <Route path="/account-open/step3" element={<AccountOpenStep3Page />} />
-        <Route path="/account-open/step4" element={<AccountOpenStep4Page />} />
-        <Route
-          path="/account-open/complete"
-          element={<AccountOpenCompletePage />}
-        />
+          {/* feed */}
+          <Route path="/feed/upload" element={<FeedUploadPage />} />
+          <Route path="/feed/search" element={<FeedSearchPage />} />
 
-        {/* feed */}
-        <Route path="/feed" element={<FeedHomePage />} />
-        <Route path="/feed/upload" element={<FeedUploadPage />} />
-        <Route path="/feed/search" element={<FeedSearchPage />} />
+          {/* group account */}
+          <Route
+            path="/group-account/create"
+            element={<GroupAccountCreatePage />}
+          />
+          <Route
+            path="/group-account/vote-success"
+            element={<GroupAccountVoteSuccessPage />}
+          />
+          <Route
+            path="/group-account/vote-fail"
+            element={<GroupAccountVoteFailPage />}
+          />
+          <Route
+            path="/group-account/confirm-invest"
+            element={<GroupAccountConfirmInvestPage />}
+          />
 
-        {/* group account */}
-        <Route path="/group-account" element={<GroupAccountHomePage />} />
-        <Route
-          path="/group-account/create"
-          element={<GroupAccountCreatePage />}
-        />
-        <Route
-          path="/group-account/vote-progress"
-          element={<GroupAccountVoteProgressPage />}
-        />
-        <Route
-          path="/group-account/vote-success"
-          element={<GroupAccountVoteSuccessPage />}
-        />
-        <Route
-          path="/group-account/vote-fail"
-          element={<GroupAccountVoteFailPage />}
-        />
-        <Route
-          path="/group-account/confirm-invest"
-          element={<GroupAccountConfirmInvestPage />}
-        />
+          {/* stock */}
+          <Route path="/stock" element={<StockHomePage />} />
+          <Route path="/stock/buy" element={<StockBuyPage />} />
+          <Route path="/stock/sell" element={<StockSellPage />} />
 
-        {/* portfolio */}
-        <Route path="/portfolio" element={<PortfolioHomePage />} />
-        <Route path="/portfolio/group" element={<GroupPortfolioPage />} />
+          {/* profile */}
+          <Route path="/profile/edit" element={<ProfileEditPage />} />
+          <Route path="/profile/settings" element={<ProfileSettingsPage />} />
+          <Route path="/profile/user" element={<UserProfilePage />} />
 
-        {/* stock */}
-        <Route path="/stock" element={<StockHomePage />} />
-        <Route path="/stock/buy" element={<StockBuyPage />} />
-        <Route path="/stock/sell" element={<StockSellPage />} />
+          {/* account manage */}
+          <Route path="/account/manage" element={<AccountManagementPage />} />
+          <Route path="/account/settings" element={<AccountSettingsPage />} />
+          <Route
+            path="/account/settings/nickname"
+            element={<ChangeAccountNicknamePage />}
+          />
+          <Route
+            path="/account/settings/password"
+            element={<ChangeAccountPasswordPage />}
+          />
+          <Route
+            path="/account/settings/limit"
+            element={<ChangeTransferLimitPage />}
+          />
 
-        {/* invest */}
-        <Route path="/invest/holdings" element={<HoldingsPage />} />
-        <Route path="/invest/favorites" element={<FavoritesPage />} />
-        <Route path="/invest/recent" element={<RecentViewedPage />} />
-        <Route path="/invest/orders" element={<OrdersPage />} />
+          {/* transfer */}
+          <Route path="/transfer/select" element={<TransferSelectPage />} />
+          <Route path="/transfer/amount" element={<TransferAmountPage />} />
+          <Route path="/transfer/complete" element={<TransferCompletePage />} />
+          <Route path="/transfer/history" element={<TransferHistoryPage />} />
 
-        {/* profile */}
-        <Route path="/profile" element={<ProfileHomePage />} />
-        <Route path="/profile/edit" element={<ProfileEditPage />} />
-        <Route path="/profile/settings" element={<ProfileSettingsPage />} />
-        <Route path="/profile/user" element={<UserProfilePage />} />
+          {/* investment test */}
+          <Route path="/investment-test" element={<InvestmentTest1Page />} />
+          <Route
+            path="/investment-test/result"
+            element={<InvestmentTestResultPage />}
+          />
+        </Route>
 
-        {/* transfer */}
-        <Route path="/transfer/select" element={<TransferSelectPage />} />
-        <Route path="/transfer/amount" element={<TransferAmountPage />} />
-        <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
-        <Route path="/transfer/complete" element={<TransferCompletePage />} />
-        <Route path="/transfer/history" element={<TransferHistoryPage />} />
+        {/* Header + Bottom Layout */}
+        <Route element={<HeaderBottomLayout />}>
+          <Route path="/group-account" element={<GroupAccountHomePage />} />
+          <Route
+            path="/group-account/vote"
+            element={<GroupAccountVotePage />}
+          />
+          <Route
+            path="/group-account/vote-progress"
+            element={<GroupAccountVoteProgressPage />}
+          />
+          <Route
+            path="/group-account/list"
+            element={<GroupAccountListPage />}
+          />
 
-        {/* investment test */}
-        <Route path="/investment-test" element={<InvestmentTest1Page />} />
-        <Route
-          path="/investment-test/result"
-          element={<InvestmentTestResultPage />}
-        />
+          <Route path="/portfolio/group" element={<GroupPortfolioPage />} />
+
+          <Route path="/invest/holdings" element={<HoldingsPage />} />
+          <Route path="/invest/favorites" element={<FavoritesPage />} />
+          <Route path="/invest/recent" element={<RecentViewedPage />} />
+          <Route path="/invest/orders" element={<OrdersPage />} />
+
+          <Route path="/profile" element={<ProfileHomePage />} />
+        </Route>
+
+        {/* BottomTab Layout */}
+        <Route element={<BottomTabLayout />}>
+          <Route path="/feed" element={<FeedHomePage />} />
+          <Route path="/portfolio" element={<PortfolioHomePage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
