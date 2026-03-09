@@ -6,11 +6,11 @@ export default {
       colors: {
         // 서비스 메인 컬러 (파랑)
         primary: {
-          DEFAULT: "#7777DD",
+          DEFAULT: "#542BE9",
         },
         // 서비스 메인 컬러2 (초록)
         secondary: {
-          DEFAULT: "#9CE57E",
+          DEFAULT: "#2DC98E",
         },
         // 서비스 서브 컬러 (회색)
         gray: {
@@ -25,7 +25,7 @@ export default {
           DEFAULT: "#EF4444",
         },
         blue: {
-          DEFAULT: "#1717F1",
+          DEFAULT: "#4458FF",
         },
       },
       fontFamily: {
