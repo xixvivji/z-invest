@@ -1,9 +1,7 @@
+import { LoginScreen } from "@/widgets/login-screen";
+
 const LoginPage = () => {
-  return (
-    <main>
-      <h1>LoginPage</h1>
-    </main>
-  );
+  return <LoginScreen />;
 };
 
 export default LoginPage;
