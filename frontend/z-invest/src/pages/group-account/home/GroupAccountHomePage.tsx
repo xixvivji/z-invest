@@ -1,8 +1,27 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const GroupAccountHomePage = () => {
   return (
-    <main>
-      <h1>GroupAccountHomePage</h1>
-    </main>
+    <>
+      {/* 상단바 설정 */}
+      <Header
+        title="모임 투자"
+        showBackButton={false}
+        rightContent={
+          <button className="w-10 h-10 flex items-center justify-end text-gray-800 active:opacity-50">
+            {/* Header에서 가져온 getIconStyle을 사용 (아이콘 크기는 Header에서 자동 조절됨) */}
+            <span
+              className="bg-current"
+              style={getIconStyle("/icons/header/setting.svg")}
+            />
+          </button>
+        }
+      />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold">모임 투자</h1>
+      </main>
+    </>
   );
 };
 

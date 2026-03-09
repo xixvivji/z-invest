@@ -6,18 +6,18 @@
 // ProfileHomePage
 
 import { Outlet } from "react-router-dom";
-//import Navbar from "@/widgets/navbar/Navbar";
-//import BottomTab from "@/widgets/bottom-tab/BottomTab";
+import Header from "@/widgets/header/Header";
+import BottomTab from "@/widgets/bottom-tab/BottomTab";
 
 const HeaderBottomLayout = () => {
   return (
-    <>
-      {/* <Navbar /> */}
-      <main>
+    <div className="min-h-screen relative bg-transparent">
+      <Header />
+      <main className="pt-14 pb-32">
         <Outlet />
       </main>
-      {/* <BottomTab /> */}
-    </>
+      <BottomTab />
+    </div>
   );
 };
 

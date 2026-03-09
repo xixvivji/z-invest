@@ -1,9 +1,14 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const OrdersPage = () => {
   return (
-    <main>
-      <h1>OrdersPage</h1>
-    </main>
+    <>
+      <Header title="주문내역" />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold text-gray-900">주문내역</h1>
+      </main>
+    </>
   );
 };
-
 export default OrdersPage;

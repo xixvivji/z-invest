@@ -1,8 +1,14 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const TransferHistoryPage = () => {
   return (
-    <main>
-      <h1>TransferHistoryPage</h1>
-    </main>
+    <>
+      <Header title="이체 내역" />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold text-gray-900">이체 내역</h1>
+      </main>
+    </>
   );
 };
 

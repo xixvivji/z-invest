@@ -10,13 +10,13 @@
 // AccountSettingsPage, AccountManagementPage, ChangeAccountPasswordPage, ChangeAccountNicknamePag, ChangeTransferLimitPage
 
 import { Outlet } from "react-router-dom";
-//import Navbar from "@/widgets/navbar/Navbar";
+import Header from "@/widgets/header/Header";
 
 const HeaderLayout = () => {
   return (
     <>
-      {/* <Navbar /> */}
-      <main>
+      <Header />
+      <main className="pt-14">
         <Outlet />
       </main>
     </>

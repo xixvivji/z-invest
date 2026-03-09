@@ -4,17 +4,17 @@
 // PortfolioHomePage
 
 import { Outlet } from "react-router-dom";
-//import BottomTab from "@/widgets/bottom-tab/BottomTab";
+import BottomTab from "@/widgets/bottom-tab/BottomTab";
 
-const BottomTabLayou = () => {
+const BottomTabLayout = () => {
   return (
     <>
-      <main>
+      <main style={{ paddingBottom: 112 }}>
         <Outlet />
       </main>
-      {/* <BottomTab /> */}
+      <BottomTab />
     </>
   );
 };
 
-export default BottomTabLayou;
+export default BottomTabLayout;
