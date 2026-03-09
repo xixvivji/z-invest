@@ -1,0 +1,169 @@
+// src/features/feed/ui/FeedItem.tsx
+import { useState } from "react";
+import { Button } from "@/shared/ui/Button";
+import { renderIcon } from "@/features/feed/lib/renderIcon";
+
+interface FeedItemProps {
+  id: number;
+  stockName: string;
+  stockCode: string;
+  userProfileUrl?: string;
+  isInitiallyFollowed?: boolean;
+}
+
+export const FeedItem = ({
+  id,
+  stockName,
+  stockCode,
+  userProfileUrl = "https://via.placeholder.com/100",
+  isInitiallyFollowed = false,
+}: FeedItemProps) => {
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
+  const [isLiked, setIsLiked] = useState(false);
+
+  // 아이콘 경로 설정
+  const icons = {
+    toggle: "/src/features/feed/icons/toggle.svg",
+    like: "/src/features/feed/icons/like.svg",
+    share: "/src/features/feed/icons/share.svg",
+    money: "/src/features/feed/icons/money.svg",
+    following: "/src/features/feed/icons/following.svg",
+    followingDone: "/src/features/feed/icons/following-done.svg",
+    warning: "/src/features/feed/icons/warning.svg",
+    star: "/src/features/feed/icons/star.svg",
+  };
+
+  return (
+    <div className="relative h-screen w-full bg-[#222222] snap-start overflow-hidden font-sans border-b border-white/5">
+      {/* Layer 1: 배경 */}
+      <div className="absolute inset-0 bg-[#333333] flex items-center justify-center">
+        <span className="text-white/5 text-9xl font-black">VIDEO {id}</span>
+      </div>
+
+      {/* Layer 2: 하단 정보 영역*/}
+      <div className="absolute bottom-24 left-0 right-0 p-4 pr-20 space-y-3 z-10 pointer-events-none">
+        <div className="flex items-center w-full pointer-events-auto">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="bg-white/10 text-white px-2 py-1 rounded-[4px] text-[11px] font-medium backdrop-blur-md border border-white/10">
+              {stockCode}
+            </span>
+            <h2 className="text-white font-bold text-[20px] drop-shadow-md truncate">
+              {stockName}
+            </h2>
+          </div>
+
+          <button
+            onClick={() => setIsDetailOpen(!isDetailOpen)}
+            className="ml-auto w-6 h-6 flex items-center justify-center rounded-md backdrop-blur-md transition-all active:scale-90"
+          >
+            {renderIcon(icons.toggle, "text-white", "w-5 h-5", {
+              transform: isDetailOpen ? "rotate(0deg)" : "rotate(180deg)",
+            })}
+          </button>
+        </div>
+
+        {isDetailOpen && (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-3 pointer-events-auto">
+            <div className="bg-black/60 backdrop-blur-xl rounded-2xl p-4 border border-white/10 shadow-2xl">
+              <div className="flex items-center gap-1.5 mb-2">
+                {renderIcon(icons.star, "text-primary-3", "w-3 h-3")}
+                <span className="text-primary-3 text-[11px] font-bold tracking-tight uppercase">
+                  AI Insight
+                </span>
+              </div>
+              <p className="text-white/90 text-[13px] leading-relaxed mb-4">
+                반도체 수익성 개선 기대감이 높으며, 갤럭시 S24 시리즈의 성공적인
+                출시가 주가에 긍정적인 영향을 미칠 것으로 예상됩니다.
+              </p>
+              <button className="w-full h-10 bg-white/10 rounded-lg text-white text-[13px] font-medium border border-white/10 active:bg-white/20 transition-colors">
+                AI 종목 리포트 보러가기
+              </button>
+            </div>
+
+            <div className="bg-[#EAB308]/10 backdrop-blur-md border border-[#EAB308]/30 rounded-xl p-3 flex items-center gap-2">
+              {renderIcon(icons.warning, "text-[#FACC15]", "w-4 h-4")}
+              <p className="text-[#FEF9C3] text-[12px] font-medium">
+                주의: 이번 주 높은 변동성이 예상됩니다.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="pointer-events-auto">
+          <Button
+            variant="primary"
+            className="!bg-primary w-full h-[43px] text-[17px] gap-3 shadow-lg"
+          >
+            {renderIcon(icons.money, "text-white", "w-5 h-5", {})}
+            소액 투자하기
+          </Button>
+        </div>
+      </div>
+
+      {/* Layer 3: 우측 액션 버튼 영역 */}
+      <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
+        <div className="relative mb-2">
+          <div
+            className={`w-12 h-12 bg-gray-600 rounded-full border-2 overflow-hidden shadow-lg ${
+              isFollowed ? "border-secondary" : "border-primary-2"
+            }`}
+          >
+            <img
+              src={userProfileUrl}
+              className="w-full h-full object-cover"
+              alt="profile"
+            />
+          </div>
+          <button
+            onClick={() => setIsFollowed(!isFollowed)}
+            className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform active:scale-95"
+          >
+            <div
+              className={`w-6 h-6 flex items-center justify-center rounded-full border-2 ${
+                isFollowed
+                  ? "bg-secondary border-secondary"
+                  : "bg-primary-1 border-primary-1"
+              }`}
+            >
+              {renderIcon(
+                isFollowed ? icons.followingDone : icons.following,
+                "text-white",
+                "w-3.5 h-3.5",
+              )}
+            </div>
+          </button>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <button
+            onClick={() => setIsLiked(!isLiked)}
+            className="w-12 h-12 flex items-center justify-center transition-transform active:scale-150"
+          >
+            {renderIcon(
+              icons.like,
+              isLiked ? "text-red-500" : "text-white",
+              "w-7 h-7",
+            )}
+          </button>
+          <span className="text-white text-[13px] font-bold drop-shadow-md">
+            24.5K
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center ">
+          <button className="w-12 h-12 flex items-center justify-center active:scale-90 transition-transform">
+            {renderIcon(icons.share, "text-white", "w-7 h-7", {
+              transform: "translateX(3.5px)",
+            })}
+          </button>
+          <span className="text-white text-[12px] font-bold tracking-tight drop-shadow-md">
+            공유하기
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FeedItem;

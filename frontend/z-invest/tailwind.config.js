@@ -7,19 +7,25 @@ export default {
         // 서비스 메인 컬러 (파랑)
         primary: {
           DEFAULT: "#542BE9",
+          1: "#6840F5",
+          2: "#836CF6",
+          3: "#9F8DF6",
+          4: "#E5E1FC",
         },
         // 서비스 메인 컬러2 (초록)
         secondary: {
           DEFAULT: "#2DC98E",
+          1: "#71EBBE",
+          2: "#A2F1D6",
         },
         // 서비스 서브 컬러 (회색)
         gray: {
-          50: "#F9FAFB",
-          100: "#F3F4F6",
-          200: "#E5E7EB",
-          300: "#D1D5DB",
-          400: "#9CA3AF",
-          500: "#6B7280",
+          1: "#F9FAFB",
+          2: "#F3F4F6",
+          3: "#E5E7EB",
+          4: "#D1D5DB",
+          5: "#9CA3AF",
+          6: "#6B7280",
         },
         red: {
           DEFAULT: "#EF4444",
