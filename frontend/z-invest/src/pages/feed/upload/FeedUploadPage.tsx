@@ -1,4 +1,4 @@
-import { Header, getIconStyle } from "@/widgets/header/Header";
+import { Header } from "@/widgets/header/Header";
 
 const FeedUploadPage = () => {
   return (

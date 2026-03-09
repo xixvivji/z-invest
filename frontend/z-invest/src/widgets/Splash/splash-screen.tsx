@@ -9,15 +9,15 @@ export function SplashScreen({ progress }: SplashScreenProps) {
         <img
           src="/images/Logo.png"
           alt="Z-Invest"
-          className="mb-8 h-24 w-24 object-contain"
+          className="mb-1 h-28 w-28 object-contain"
         />
         <h1 className="bg-[linear-gradient(90deg,#7C7FD8_0%,#8D90CB_42%,#9DB8A1_72%,#A8D77E_100%)] bg-clip-text text-3xl font-semibold tracking-[-0.03em] text-transparent">
           Z맘대로
         </h1>
-        <p className="mt-3 text-sm text-[#95A0B6]">Scroll, Tap, Invest</p>
+        <p className="mt-1 text-sm text-[#95A0B6]">Scroll, Tap, Invest</p>
       </div>
 
-      <div className="w-full max-w-sm pb-10">
+      <div className="w-full max-w-sm pb-10 ">
         <p className="mb-2 text-right text-xs text-[#C2D1CA]">
           서버에 접속 중입니다.
         </p>
