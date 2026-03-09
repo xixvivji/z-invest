@@ -1,8 +1,14 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const AccountOpenStep2Page = () => {
   return (
-    <main>
-      <h1>AccountOpenStep2Page</h1>
-    </main>
+    <>
+      <Header title="약관동의" />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold text-gray-900">약관동의</h1>
+      </main>
+    </>
   );
 };
 

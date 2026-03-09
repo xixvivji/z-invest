@@ -1,8 +1,14 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const GroupAccountListPage = () => {
   return (
-    <main>
-      <h1>GroupAccountListPage</h1>
-    </main>
+    <>
+      <Header title="모임 관리" />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold text-gray-900">모임 관리</h1>
+      </main>
+    </>
   );
 };
 

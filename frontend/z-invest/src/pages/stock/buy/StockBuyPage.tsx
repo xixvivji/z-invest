@@ -1,8 +1,37 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const StockBuyPage = () => {
   return (
-    <main>
-      <h1>StockBuyPage</h1>
-    </main>
+    <>
+      {/* 상단바 설정 */}
+      <Header
+        title={
+          <div className="flex flex-col items-center">
+            <span className="text-[17px] font-bold text-gray-900 leading-tight">
+              삼성전자
+            </span>
+            <span className="text-[11px] text-gray-500 font-medium">
+              KOSPI · 005930
+            </span>
+          </div>
+        }
+        rightContent={
+          <button
+            onClick={() => console.log("검색 클릭")}
+            className="w-10 h-10 flex items-center justify-end text-gray-800 active:opacity-50"
+          >
+            <span
+              className="bg-current"
+              style={getIconStyle("/icons/header/heart.svg")}
+            />
+          </button>
+        }
+      />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold">매수</h1>
+      </main>
+    </>
   );
 };
 

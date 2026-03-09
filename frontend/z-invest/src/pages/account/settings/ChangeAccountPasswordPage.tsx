@@ -1,3 +1,5 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const ChangeAccountPasswordPage = () => {
   return (
     <main>

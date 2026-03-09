@@ -1,8 +1,14 @@
+import { Header, getIconStyle } from "@/widgets/header/Header";
+
 const GroupAccountConfirmInvestPage = () => {
   return (
-    <main>
-      <h1>GroupAccountConfirmInvestPage</h1>
-    </main>
+    <>
+      <Header title="투자 확정" />
+
+      <main className="p-4">
+        <h1 className="text-xl font-bold text-gray-900">투자 확정</h1>
+      </main>
+    </>
   );
 };
 
