@@ -1,6 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
-
-import { getIconStyle } from "@/widgets/header/Header";
+import { Link } from "react-router-dom";
 
 const groupItems = [
   {
@@ -41,36 +39,8 @@ const settingLinks = [
 ] as const;
 
 const ProfileHomePage = () => {
-  const navigate = useNavigate();
-
   return (
     <section className="min-h-[calc(100vh-80px)] bg-slate-50 pb-[calc(96px+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="flex h-10 w-10 items-center justify-center text-slate-800"
-          aria-label="뒤로가기"
-        >
-          <span
-            className="h-5 w-5 bg-current"
-            style={getIconStyle("/icons/header/back.svg")}
-          />
-        </button>
-        <h1 className="text-lg font-bold text-slate-900">프로필</h1>
-        <button
-          type="button"
-          onClick={() => navigate("/profile/settings")}
-          className="flex h-10 w-10 items-center justify-center text-slate-800"
-          aria-label="설정"
-        >
-          <span
-            className="h-5 w-5 bg-current"
-            style={getIconStyle("/icons/header/setting.svg")}
-          />
-        </button>
-      </header>
-
       <div className="space-y-6 px-4 py-5">
         <section className="flex flex-col items-center">
           <div className="relative mb-4">
