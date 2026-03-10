@@ -39,7 +39,7 @@ frontend-build:
       - frontend/z-invest/node_modules/
   artifacts:
     paths:
-      - frontend/z-invest/build/
+      - frontend/z-invest/dist/
     expire_in: 1h
 
 # ----------------------------
@@ -118,15 +118,15 @@ deploy:
       cd $FRONTEND_DIR/z-invest
       npm install
       npm run build
-      cp -r build/* /var/www/html/
+      cp -r dist/* /var/www/html/
       # 폴더 확인용 디버그
       echo "=== $FRONTEND_DIR/z-invest 내용 확인 ==="
       ls -l $FRONTEND_DIR/z-invest
       echo "=============================="
 
       # 프론트엔드: build 결과를 웹 서버 경로로 복사
-      if [ -d "$FRONTEND_DIR/z-invest/build" ]; then
-        cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
+      if [ -d "$FRONTEND_DIR/z-invest/dist" ]; then
+        cp -r $FRONTEND_DIR/z-invest/dist/* /var/www/html/
       else
         curl -X POST -H 'Content-Type: application/json' \
         -d '{"text":"❌ 배포 실패: 프론트엔드 build 폴더가 없음 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
