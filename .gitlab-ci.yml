@@ -115,8 +115,8 @@ deploy:
       echo "=============================="
 
       # 백엔드 재시작
-      pkill -f 'gradlew run' || true
-      cd $BACKEND_DIR
-      ./gradlew run &
+      # pkill -f 'gradlew run' || true
+      # cd $BACKEND_DIR
+      # ./gradlew run &
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
