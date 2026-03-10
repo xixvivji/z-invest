@@ -15,7 +15,7 @@ frontend-build:
   stage: build
   script:
     - echo "프론트엔드 빌드 시작"
-    - cd $FRONTEND_DIR
+    - cd $FRONTEND_DIR/z-invest
     - npm install
     - npm run build
   rules:
@@ -25,10 +25,10 @@ frontend-build:
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
-      - frontend/node_modules/
+      - frontend/z-invest/node_modules/
   artifacts:
     paths:
-      - frontend/build/
+      - frontend/z-invest/build/
     expire_in: 1h
   after_script:
     - |
@@ -107,7 +107,7 @@ deploy:
     - echo "배포 시작"
 
     # 프론트엔드: build 결과를 웹 서버 경로로 복사
-    - cp -r $FRONTEND_DIR/build/* /var/www/html/
+    - cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
 
     # 백엔드: 기존 프로세스 종료 후 재실행
     - pkill -f 'gradlew run' || true
