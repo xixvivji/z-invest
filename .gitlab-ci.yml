@@ -16,12 +16,18 @@ frontend-build:
   script:
     - echo "프론트엔드 빌드 시작"
     - cd $FRONTEND_DIR/z-invest
-    - npm install
-    - |
-      npm run build || \
-      (curl -X POST -H 'Content-Type: application/json' \
-      -d "{\"text\":\"❌ 프론트엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-      $MATTERMOST_WEBHOOK && exit 1)
+    - npm install || { \
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 프론트엔드 npm install 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK; \
+        exit 1; \
+      }
+    - npm run build || { \
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 프론트엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK; \
+        exit 1; \
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
@@ -43,10 +49,12 @@ backend-build:
   script:
     - echo "백엔드 빌드 시작"
     - cd $BACKEND_DIR
-    - ./gradlew assemble || \
-      (curl -X POST -H 'Content-Type: application/json' \
-      -d "{\"text\":\"❌ 백엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-      $MATTERMOST_WEBHOOK && exit 1)
+    - ./gradlew assemble || { \
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 백엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK; \
+        exit 1; \
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
@@ -64,10 +72,12 @@ backend-test:
   script:
     - echo "백엔드 테스트 시작"
     - cd $BACKEND_DIR
-    - ./gradlew test || \
-      (curl -X POST -H 'Content-Type: application/json' \
-      -d "{\"text\":\"❌ 백엔드 테스트 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-      $MATTERMOST_WEBHOOK && exit 1)
+    - ./gradlew test || { \
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 백엔드 테스트 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK; \
+        exit 1; \
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
@@ -94,8 +104,10 @@ deploy:
   stage: deploy
   script:
     - echo "배포 시작"
+
     # 프론트엔드: build 결과를 웹 서버 경로로 복사
     - cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
+
     # 백엔드: 기존 프로세스 종료 후 재실행
     - pkill -f 'gradlew run' || true
     - cd $BACKEND_DIR
