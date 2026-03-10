@@ -9,13 +9,20 @@
 // TransferSelectPage, TransferAmountPag, TransferCompletePage, TransferHistoryPage
 // AccountSettingsPage, AccountManagementPage, ChangeAccountPasswordPage, ChangeAccountNicknamePag, ChangeTransferLimitPage
 
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 
+const HEADER_TITLES: Record<string, string> = {
+  "/profile/edit": "프로필 편집",
+  "/profile/settings": "설정",
+};
+
 const HeaderLayout = () => {
+  const { pathname } = useLocation();
+
   return (
     <>
-      <Header />
+      <Header title={HEADER_TITLES[pathname]} />
       <main className="pt-14">
         <Outlet />
       </main>
