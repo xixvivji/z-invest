@@ -55,7 +55,7 @@ const UploadThumbnail = () => {
           <div className="flex justify-end">
             <Button
               variant="red"
-              widthSize="fit"
+              width="fit"
               className="!h-8 !px-3 !text-xs"
               onClick={handleDelete}
             >

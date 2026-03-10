@@ -81,7 +81,7 @@ const UploadVideo = () => {
           <div className="flex justify-end gap-2">
             <Button
               variant="red"
-              widthSize="fit"
+              width="fit"
               className="!h-8 !px-3 !text-xs"
               onClick={handleDelete}
             >
