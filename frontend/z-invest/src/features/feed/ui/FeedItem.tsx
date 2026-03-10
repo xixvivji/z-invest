@@ -1,6 +1,6 @@
 // src/features/feed/ui/FeedItem.tsx
 import { useState } from "react";
-import Button from "@/shared/ui/button/Button";
+import { Button } from "@/shared/ui/button";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 
 interface FeedItemProps {
