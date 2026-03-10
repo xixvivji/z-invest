@@ -5,17 +5,115 @@
 // HoldingsPage, FavoritesPage, RecentViewedPage, OrdersPage
 // ProfileHomePage
 
-import { Outlet, useLocation } from "react-router-dom";
-import Header from "@/widgets/header/Header";
+import { useEffect, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import Header, { getIconStyle } from "@/widgets/header/Header";
 import BottomTab from "@/widgets/bottom-tab/BottomTab";
+
+const profileMenuItems = [
+  {
+    id: "investment-test",
+    label: "투자 성향 테스트",
+    icon: "↗",
+    onClick: (navigate: ReturnType<typeof useNavigate>) =>
+      navigate("/investment-test"),
+  },
+  {
+    id: "support",
+    label: "고객센터",
+    icon: "?",
+    onClick: () => {},
+  },
+  {
+    id: "settings",
+    label: "설정",
+    icon: "setting" as const,
+    onClick: (navigate: ReturnType<typeof useNavigate>) =>
+      navigate("/profile/settings"),
+  },
+] as const;
 
 const HeaderBottomLayout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const isInvestRoute = location.pathname.startsWith("/invest/");
+  const isProfileRoute = location.pathname === "/profile";
+
+  useEffect(() => {
+    setIsProfileMenuOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen relative bg-transparent">
-      {isInvestRoute ? null : <Header />}
+      {isInvestRoute ? null : (
+        <Header
+          showBackButton={!isProfileRoute}
+          rightContent={
+            isProfileRoute ? (
+              <button
+                type="button"
+                onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                className="flex h-10 w-10 items-center justify-center text-slate-800 active:opacity-60"
+                aria-label="메뉴"
+              >
+                <span
+                  className="h-5 w-5 bg-current"
+                  style={getIconStyle("/icons/header/menu.svg")}
+                />
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+      {isProfileRoute && isProfileMenuOpen ? (
+        <>
+          <button
+            type="button"
+            aria-label="메뉴 닫기"
+            onClick={() => setIsProfileMenuOpen(false)}
+            className="fixed inset-0 z-[101] bg-black/5"
+          />
+          <div className="fixed left-4 right-4 top-[4.4rem] z-[102] mx-auto max-w-[320px]">
+            <div className="rounded-[18px] border border-[#dadce3] bg-[#f7f7f8] px-4 py-3 shadow-[0_18px_36px_rgba(29,32,51,0.14)]">
+              <div className="overflow-hidden rounded-[12px] border border-[#e0e2e8] bg-white">
+                {profileMenuItems.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      item.onClick(navigate);
+                      setIsProfileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between px-4 py-4 text-left ${
+                      index !== profileMenuItems.length - 1
+                        ? "border-b border-[#eef0f4]"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0f4] text-[14px] font-bold text-[#70778a]">
+                        {item.icon === "setting" ? (
+                          <span
+                            className="h-4 w-4 bg-current"
+                            style={getIconStyle("/icons/header/setting.svg")}
+                          />
+                        ) : (
+                          item.icon
+                        )}
+                      </span>
+                      <span className="text-[14px] font-semibold text-[#1f2235]">
+                        {item.label}
+                      </span>
+                    </div>
+                    <span className="text-[18px] text-[#a8aec0]">›</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      ) : null}
       <main className={isInvestRoute ? "pb-32" : "pt-14 pb-32"}>
         <Outlet />
       </main>

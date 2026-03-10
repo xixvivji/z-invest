@@ -1,12 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
-import { getIconStyle } from "@/widgets/header/Header";
 
 const INTRO_LIMIT = 50;
 
 const ProfileEditPage = () => {
-  const navigate = useNavigate();
   const [nickname, setNickname] = useState("투자왕김제니");
   const [intro, setIntro] = useState("미래를 준비하는 Z세대 투자자입니다.");
 
@@ -14,23 +10,6 @@ const ProfileEditPage = () => {
 
   return (
     <section className="min-h-[calc(100vh-68px)] bg-slate-50 pb-8">
-      <header className="sticky top-0 z-20 flex items-center border-b border-slate-200 bg-slate-50 px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="flex h-10 w-10 items-center justify-center text-slate-800"
-          aria-label="뒤로가기"
-        >
-          <span
-            className="h-5 w-5 bg-current"
-            style={getIconStyle("/icons/header/back.svg")}
-          />
-        </button>
-        <h1 className="flex-1 pr-10 text-center text-lg font-bold text-slate-900">
-          프로필 편집
-        </h1>
-      </header>
-
       <div className="px-6 pt-6">
         <div className="mb-8 flex justify-center">
           <div className="relative">

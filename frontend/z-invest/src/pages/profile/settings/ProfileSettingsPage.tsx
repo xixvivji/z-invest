@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-
-import { getIconStyle } from "@/widgets/header/Header";
+import { Link } from "react-router-dom";
 
 type ToggleItem = {
   id: "all" | "price" | "group";
@@ -21,7 +19,6 @@ const serviceLinks = [
 ] as const;
 
 const ProfileSettingsPage = () => {
-  const navigate = useNavigate();
   const [toggleState, setToggleState] = useState<
     Record<ToggleItem["id"], boolean>
   >({
@@ -36,23 +33,6 @@ const ProfileSettingsPage = () => {
 
   return (
     <section className="min-h-[calc(100vh-68px)] bg-slate-50 pb-8">
-      <header className="sticky top-0 z-20 flex items-center border-b border-slate-200 bg-slate-50 px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="flex h-10 w-10 items-center justify-center text-slate-800"
-          aria-label="뒤로가기"
-        >
-          <span
-            className="h-5 w-5 bg-current"
-            style={getIconStyle("/icons/header/back.svg")}
-          />
-        </button>
-        <h1 className="flex-1 pr-10 text-center text-lg font-bold text-slate-900">
-          설정
-        </h1>
-      </header>
-
       <div className="space-y-6 px-4 pt-6">
         <section className="space-y-1">
           <h2 className="pb-2 text-sm font-semibold text-slate-500">계정</h2>
