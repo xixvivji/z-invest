@@ -1,4 +1,4 @@
-import { Header } from "@/widgets/header/Header";
+import { Header, getIconStyle } from "@/widgets/header/Header";
 
 const UserProfilePage = () => {
   return (
