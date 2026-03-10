@@ -30,9 +30,9 @@ frontend-build:
         exit 1
       }
   rules:
-  - if: '$CI_COMMIT_BRANCH == "develop"'
-    changes:
-      - frontend/**/*
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - frontend/**/*
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -107,34 +107,16 @@ deploy:
   stage: deploy
   dependencies:
     - frontend-build
-  artifacts:
-    paths:
-      - $FRONTEND_DIR/z-invest/build/
-    expire_in: 1h
   script:
     - |
       echo "배포 시작"
 
-      cd $FRONTEND_DIR/z-invest
-      npm install
-      npm run build
-      cp -r dist/* /var/www/html/
-      # 폴더 확인용 디버그
-      echo "=== $FRONTEND_DIR/z-invest 내용 확인 ==="
-      ls -l $FRONTEND_DIR/z-invest
+      # artifacts에서 가져온 dist 폴더 확인
+      echo "=== $FRONTEND_DIR/z-invest/dist 내용 확인 ==="
+      ls -l $FRONTEND_DIR/z-invest/dist
       echo "=============================="
 
-      # 프론트엔드: build 결과를 웹 서버 경로로 복사
-      if [ -d "$FRONTEND_DIR/z-invest/dist" ]; then
-        cp -r $FRONTEND_DIR/z-invest/dist/* /var/www/html/
-      else
-        curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 배포 실패: 프론트엔드 build 폴더가 없음 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      fi
-
-      # 백엔드: 기존 프로세스 종료 후 재실행
+      # 백엔드 재시작
       pkill -f 'gradlew run' || true
       cd $BACKEND_DIR
       ./gradlew run &
