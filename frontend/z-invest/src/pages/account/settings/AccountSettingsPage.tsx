@@ -106,7 +106,7 @@ function AccountRow({ accountId }: { accountId: string }) {
           계좌 관리
         </Link>
         <Link
-          to="/transfer/history"
+          to={`/transfer/history/${account.id}`}
           className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F4FAEA] px-4 text-[12px] font-bold text-[#A9D36C]"
         >
           <span className="text-[12px]">➤</span>
