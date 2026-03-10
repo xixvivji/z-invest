@@ -13,6 +13,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 
 const HEADER_TITLES: Record<string, string> = {
+  "/account/settings": "계좌 설정",
   "/profile/edit": "프로필 편집",
   "/profile/settings": "설정",
 };
