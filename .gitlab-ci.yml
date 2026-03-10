@@ -1,0 +1,109 @@
+stages:
+  - build
+  - test
+  - notify
+  - deploy
+
+variables:
+  FRONTEND_DIR: frontend
+  BACKEND_DIR: backend
+
+# ----------------------------
+# Frontend Build
+# ----------------------------
+frontend-build:
+  stage: build
+  script:
+    - echo "프론트엔드 빌드 시작"
+    - cd $FRONTEND_DIR
+    - npm install
+    - npm run build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - frontend/**/*
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - frontend/node_modules/
+  artifacts:
+    paths:
+      - frontend/build/
+    expire_in: 1h
+  after_script:
+    - |
+      if [ $? -ne 0 ]; then
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 프론트엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK
+      fi
+
+# ----------------------------
+# Backend Build
+# ----------------------------
+backend-build:
+  stage: build
+  script:
+    - echo "백엔드 빌드 시작"
+    - cd $BACKEND_DIR
+    - ./gradlew assemble
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - backend/**/*
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/.gradle/
+  after_script:
+    - |
+      if [ $? -ne 0 ]; then
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 백엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK
+      fi
+
+# ----------------------------
+# Backend Test
+# ----------------------------
+backend-test:
+  stage: test
+  script:
+    - echo "백엔드 테스트 시작"
+    - cd $BACKEND_DIR
+    - ./gradlew test
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - backend/**/*
+  after_script:
+    - |
+      if [ $? -ne 0 ]; then
+        curl -X POST -H 'Content-Type: application/json' \
+        -d "{\"text\":\"❌ 백엔드 테스트 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
+        $MATTERMOST_WEBHOOK
+      fi
+
+# ----------------------------
+# Notify - 전체 성공
+# ----------------------------
+notify-success:
+  stage: notify
+  script:
+    - |
+      curl -X POST -H 'Content-Type: application/json' \
+      -d "{\"text\":\"✅ 파이프라인 성공\n프로젝트: $CI_PROJECT_NAME\n브랜치: $CI_COMMIT_BRANCH\"}" \
+      $MATTERMOST_WEBHOOK
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  when: on_success
+
+# ----------------------------
+# Deploy (develop 브랜치만)
+# ----------------------------
+deploy:
+  stage: deploy
+  script:
+    - echo "배포 시작"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
