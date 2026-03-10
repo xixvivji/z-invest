@@ -23,6 +23,7 @@ const getHeaderTitle = (pathname: string) => {
     "/account/settings/password": "계좌 비밀번호 변경",
     "/profile/edit": "프로필 편집",
     "/profile/settings": "설정",
+    "/transfer/select": "이체",
   };
 
   return titles[pathname];
