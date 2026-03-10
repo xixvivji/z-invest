@@ -14,6 +14,7 @@ import Header from "@/widgets/header/Header";
 
 const getHeaderTitle = (pathname: string) => {
   if (pathname.startsWith("/account/manage")) return "계좌 관리";
+  if (pathname.startsWith("/transfer/history")) return "이체 내역";
 
   const titles: Record<string, string> = {
     "/account/settings": "계좌 설정",

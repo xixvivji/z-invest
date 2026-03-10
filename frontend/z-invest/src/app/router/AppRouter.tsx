@@ -165,6 +165,10 @@ export function AppRouter() {
           <Route path="/transfer/amount" element={<TransferAmountPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
           <Route path="/transfer/history" element={<TransferHistoryPage />} />
+          <Route
+            path="/transfer/history/:accountId"
+            element={<TransferHistoryPage />}
+          />
 
           {/* investment test */}
           <Route path="/investment-test" element={<InvestmentTest1Page />} />
