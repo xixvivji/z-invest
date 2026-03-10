@@ -105,11 +105,22 @@ notify-success:
 # ----------------------------
 deploy:
   stage: deploy
+  dependencies:
+    - frontend-build
   script:
     - |
       echo "배포 시작"
+
       # 프론트엔드: build 결과를 웹 서버 경로로 복사
-      cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
+      if [ -d "$FRONTEND_DIR/z-invest/build" ]; then
+        cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
+      else
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 배포 실패: 프론트엔드 build 폴더가 없음 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      fi
+
       # 백엔드: 기존 프로세스 종료 후 재실행
       pkill -f 'gradlew run' || true
       cd $BACKEND_DIR
