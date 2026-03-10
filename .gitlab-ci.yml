@@ -14,29 +14,33 @@ variables:
 frontend-build:
   stage: build
   script:
-    - echo "프론트엔드 빌드 시작"
-    - cd $FRONTEND_DIR
-    - npm install
-    - npm run build
+    - |
+      echo "프론트엔드 빌드 시작"
+      cd $FRONTEND_DIR/z-invest
+      npm install || {
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 프론트엔드 npm install 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      }
+      npm run build || {
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 프론트엔드 빌드 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - frontend/**/*
+      # changes:
+      #   - frontend/**/*
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
-      - frontend/node_modules/
+      - frontend/z-invest/node_modules/
   artifacts:
     paths:
-      - frontend/build/
+      - frontend/z-invest/dist/
     expire_in: 1h
-  after_script:
-    - |
-      if [ $? -ne 0 ]; then
-        curl -X POST -H 'Content-Type: application/json' \
-        -d "{\"text\":\"❌ 프론트엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-        $MATTERMOST_WEBHOOK
-      fi
 
 # ----------------------------
 # Backend Build
@@ -44,9 +48,15 @@ frontend-build:
 backend-build:
   stage: build
   script:
-    - echo "백엔드 빌드 시작"
-    - cd $BACKEND_DIR
-    - ./gradlew assemble
+    - |
+      echo "백엔드 빌드 시작"
+      cd $BACKEND_DIR
+      ./gradlew assemble || {
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 백엔드 빌드 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
@@ -55,13 +65,6 @@ backend-build:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
       - backend/.gradle/
-  after_script:
-    - |
-      if [ $? -ne 0 ]; then
-        curl -X POST -H 'Content-Type: application/json' \
-        -d "{\"text\":\"❌ 백엔드 빌드 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-        $MATTERMOST_WEBHOOK
-      fi
 
 # ----------------------------
 # Backend Test
@@ -69,20 +72,19 @@ backend-build:
 backend-test:
   stage: test
   script:
-    - echo "백엔드 테스트 시작"
-    - cd $BACKEND_DIR
-    - ./gradlew test
+    - |
+      echo "백엔드 테스트 시작"
+      cd $BACKEND_DIR
+      ./gradlew test || {
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 백엔드 테스트 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      }
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
         - backend/**/*
-  after_script:
-    - |
-      if [ $? -ne 0 ]; then
-        curl -X POST -H 'Content-Type: application/json' \
-        -d "{\"text\":\"❌ 백엔드 테스트 실패 - 브랜치: $CI_COMMIT_BRANCH\"}" \
-        $MATTERMOST_WEBHOOK
-      fi
 
 # ----------------------------
 # Notify - 전체 성공
@@ -92,7 +94,7 @@ notify-success:
   script:
     - |
       curl -X POST -H 'Content-Type: application/json' \
-      -d "{\"text\":\"✅ 파이프라인 성공\n프로젝트: $CI_PROJECT_NAME\n브랜치: $CI_COMMIT_BRANCH\"}" \
+      -d '{"text":"✅ 파이프라인 성공\n프로젝트: '"$CI_PROJECT_NAME"'\n브랜치: '"$CI_COMMIT_BRANCH"'"}' \
       $MATTERMOST_WEBHOOK
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -103,15 +105,32 @@ notify-success:
 # ----------------------------
 deploy:
   stage: deploy
+  dependencies:
+    - frontend-build
   script:
-    - echo "배포 시작"
+    - |
+      echo "배포 시작"
 
-    # 프론트엔드: build 결과를 웹 서버 경로로 복사
-    - cp -r $FRONTEND_DIR/build/* /var/www/html/
+      # artifacts에서 가져온 dist 폴더 확인
+      echo "=== $FRONTEND_DIR/z-invest/dist 내용 확인 ==="
+      ls -l $FRONTEND_DIR/z-invest/dist
+      echo "=============================="
 
-    # 백엔드: 기존 프로세스 종료 후 재실행
-    - pkill -f 'gradlew run' || true
-    - cd $BACKEND_DIR
-    - ./gradlew run &
+      # dist 폴더를 /var/www/html로 복사 (외부 접근용)
+      if [ -d "$FRONTEND_DIR/z-invest/dist" ]; then
+        cp -r $FRONTEND_DIR/z-invest/dist/* /var/www/html/
+        echo "✅ 프론트엔드 배포 완료"
+      else
+        curl -X POST -H 'Content-Type: application/json' \
+        -d '{"text":"❌ 배포 실패: 프론트엔드 dist 폴더 없음 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
+        $MATTERMOST_WEBHOOK
+        exit 1
+      fi
+
+      # 백엔드 재시작 (원하면 활성화)
+      # pkill -f 'gradlew run' || true
+      # cd $BACKEND_DIR
+      # ./gradlew run &
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
