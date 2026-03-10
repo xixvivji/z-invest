@@ -17,6 +17,7 @@ const getHeaderTitle = (pathname: string) => {
 
   const titles: Record<string, string> = {
     "/account/settings": "계좌 설정",
+    "/account/settings/limit": "이체 한도 변경",
     "/account/settings/nickname": "계좌 별명 수정",
     "/account/settings/password": "계좌 비밀번호 변경",
     "/profile/edit": "프로필 편집",
