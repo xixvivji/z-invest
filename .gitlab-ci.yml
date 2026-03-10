@@ -30,7 +30,9 @@ frontend-build:
         exit 1
       }
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
+  - if: '$CI_COMMIT_BRANCH == "develop"'
+    changes:
+      - frontend/**/*
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -113,6 +115,10 @@ deploy:
     - |
       echo "배포 시작"
 
+      - cd $FRONTEND_DIR/z-invest
+      - npm install
+      - npm run build
+      - cp -r build/* /var/www/html/
       # 폴더 확인용 디버그
       echo "=== $FRONTEND_DIR/z-invest 내용 확인 ==="
       ls -l $FRONTEND_DIR/z-invest
