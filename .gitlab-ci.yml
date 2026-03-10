@@ -107,6 +107,10 @@ deploy:
   stage: deploy
   dependencies:
     - frontend-build
+  artifacts:
+    paths:
+      - $FRONTEND_DIR/z-invest/build/
+    expire_in: 1h
   script:
     - |
       echo "배포 시작"
