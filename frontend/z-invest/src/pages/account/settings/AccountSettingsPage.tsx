@@ -99,7 +99,7 @@ function AccountRow({ accountId }: { accountId: string }) {
 
       <div className="flex justify-end gap-3 px-1">
         <Link
-          to="/account/manage"
+          to={`/account/manage/${account.id}`}
           className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F1FF] px-4 text-[12px] font-bold text-[#7B73EA]"
         >
           <span className="text-[12px]">✎</span>

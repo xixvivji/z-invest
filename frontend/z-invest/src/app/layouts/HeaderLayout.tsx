@@ -12,10 +12,16 @@
 import { Outlet, useLocation } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 
-const HEADER_TITLES: Record<string, string> = {
-  "/account/settings": "계좌 설정",
-  "/profile/edit": "프로필 편집",
-  "/profile/settings": "설정",
+const getHeaderTitle = (pathname: string) => {
+  if (pathname.startsWith("/account/manage")) return "계좌 관리";
+
+  const titles: Record<string, string> = {
+    "/account/settings": "계좌 설정",
+    "/profile/edit": "프로필 편집",
+    "/profile/settings": "설정",
+  };
+
+  return titles[pathname];
 };
 
 const HeaderLayout = () => {
@@ -23,7 +29,7 @@ const HeaderLayout = () => {
 
   return (
     <>
-      <Header title={HEADER_TITLES[pathname]} />
+      <Header title={getHeaderTitle(pathname)} />
       <main className="pt-14">
         <Outlet />
       </main>
