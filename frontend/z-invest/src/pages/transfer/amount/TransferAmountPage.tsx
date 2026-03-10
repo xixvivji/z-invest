@@ -105,7 +105,9 @@ const TransferAmountPage = () => {
 
   const handleNext = () => {
     if (!canSubmit) return;
-    navigate(`/transfer/complete?recipient=${recipient.id}&amount=${amount}`);
+    navigate(
+      `/transfer/complete?account=${account.id}&recipient=${recipient.id}&amount=${amount}`,
+    );
   };
 
   return (
