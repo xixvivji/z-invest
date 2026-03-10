@@ -142,6 +142,10 @@ export function AppRouter() {
 
           {/* account manage */}
           <Route path="/account/manage" element={<AccountManagementPage />} />
+          <Route
+            path="/account/manage/:accountId"
+            element={<AccountManagementPage />}
+          />
           <Route path="/account/settings" element={<AccountSettingsPage />} />
           <Route
             path="/account/settings/nickname"
