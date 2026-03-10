@@ -105,5 +105,13 @@ deploy:
   stage: deploy
   script:
     - echo "배포 시작"
+
+    # 프론트엔드: build 결과를 웹 서버 경로로 복사
+    - cp -r $FRONTEND_DIR/build/* /var/www/html/
+
+    # 백엔드: 기존 프로세스 종료 후 재실행
+    - pkill -f 'gradlew run' || true
+    - cd $BACKEND_DIR
+    - ./gradlew run &
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
