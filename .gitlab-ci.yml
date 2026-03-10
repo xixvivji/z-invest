@@ -111,6 +111,11 @@ deploy:
     - |
       echo "배포 시작"
 
+      # 폴더 확인용 디버그
+      echo "=== $FRONTEND_DIR/z-invest 내용 확인 ==="
+      ls -l $FRONTEND_DIR/z-invest
+      echo "=============================="
+
       # 프론트엔드: build 결과를 웹 서버 경로로 복사
       if [ -d "$FRONTEND_DIR/z-invest/build" ]; then
         cp -r $FRONTEND_DIR/z-invest/build/* /var/www/html/
