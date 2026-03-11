@@ -5,7 +5,7 @@ stages:
   - security
   - docker
   - deploy
-  - smoke_test  
+#  - smoke_test  
   - notify
   # 코드 검증 → 기능 검증 → artifact 생성 → 보안 검증 → 배포 이미지 생성 → 배포 -> 배포된 서비스 최소 기능 테스트
   # 캐싱 전략과 security, 실행 흐름의 성능과 효율성 검증
@@ -172,11 +172,11 @@ deploy:
 # SMOKE TEST
 ############################
 
-smoke-test:
-  stage: smoke_test
-  #script:
-    #- |
-    #  curl -f http://localhost/health || exit 1
+#smoke-test:
+#  stage: smoke_test
+#  script:
+#    - |
+#      curl -f http://localhost/health || exit 1
 
 
 ############################
