@@ -12,8 +12,8 @@ stages:
 variables:
   FRONTEND_DIR: frontend/z-invest
   BACKEND_DIR: backend
-  IMAGE_BACKEND: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
-  IMAGE_FRONTEND: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
+  IMAGE_BACKEND: backend:$CI_COMMIT_SHORT_SHA
+  IMAGE_FRONTEND: frontend/z-invest:$CI_COMMIT_SHORT_SHA
 
 workflow:
   rules:
