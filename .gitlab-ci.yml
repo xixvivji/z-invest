@@ -146,8 +146,8 @@ dependency-frontend:
 docker-build:
   stage: docker
   image: docker:24
-  services:
-    - docker:24-dind  # docker in docker, 보안 리스크
+  variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
   script:
     - docker build -t $IMAGE_BACKEND ./backend
     - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
