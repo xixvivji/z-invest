@@ -151,7 +151,7 @@ docker-build:
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker build -t $IMAGE_BACKEND ./backend
-    - docker build -t $IMAGE_FRONTEND ./frontend
+    - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
     - docker push $IMAGE_BACKEND
     - docker push $IMAGE_FRONTEND
 
@@ -162,8 +162,11 @@ docker-build:
 deploy:
   stage: deploy
   script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker pull $IMAGE_BACKEND
     - docker pull $IMAGE_FRONTEND
+    - export IMAGE_BACKEND=$IMAGE_BACKEND
+    - export IMAGE_FRONTEND=$IMAGE_FRONTEND
     - docker compose down
     - docker compose up -d --remove-orphans
     # CI runner가 직접 배포 컨테이너 제어하는것은 보안적으로 위험
