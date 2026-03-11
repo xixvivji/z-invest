@@ -174,7 +174,7 @@ deploy:
 
 notify-success:
   stage: notify
-  image: curlimages/curl:8.3.1
+  image: curlimages/curl:8.2.1
   script:
     - |
       curl -X POST -H 'Content-Type: application/json' \
