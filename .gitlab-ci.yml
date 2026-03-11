@@ -146,8 +146,6 @@ dependency-frontend:
 docker-build:
   stage: docker
   image: docker:24
-  variables:
-    DOCKER_HOST: unix:///var/run/docker.sock
   script:
     - docker build -t $IMAGE_BACKEND ./backend
     - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
