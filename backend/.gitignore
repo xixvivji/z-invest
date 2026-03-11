@@ -1,0 +1,18 @@
+.gradle/
+build/
+out/
+
+# Local environment files
+.env
+.env.*
+
+# Local-only Spring config override
+src/main/resources/application-secret.properties
+src/main/resources/application-local-secret.properties
+
+# Logs
+*.log
+
+# OS / temp files
+.DS_Store
+Thumbs.db
