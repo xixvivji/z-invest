@@ -178,5 +178,5 @@ notify-success:
   script:
     - |
       curl -X POST -H 'Content-Type: application/json' \
-      -d "{"text\": \"✅ CI/CD 성공 브랜치: $CI_COMMIT_BRANCH 실행자: $GITLAB_USER_NAME 커밋: $CI_COMMIT_TITLE Pipeline: $CI_PIPELINE_URL}" \
+      -d "{\"text\": \"✅ CI/CD 성공 브랜치: $CI_COMMIT_BRANCH 실행자: $GITLAB_USER_NAME 커밋: $CI_COMMIT_TITLE Pipeline: $CI_PIPELINE_URL\"}" \
       $MATTERMOST_WEBHOOK || true
