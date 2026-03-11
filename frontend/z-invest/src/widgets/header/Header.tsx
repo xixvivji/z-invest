@@ -17,6 +17,7 @@ interface HeaderProps {
   showBackButton?: boolean; // 뒤로가기 버튼 표시 여부
   borderColor?: string; // 테두리 색상 (기본값: border-gray-100)
   backgroundClass?: string; // 배경/블러 클래스 (기본값: bg-white/80 backdrop-blur-md)
+  positionClass?: string; // 위치 클래스 (기본값: fixed top-0 left-0 right-0)
 }
 
 export const Header = ({
@@ -26,6 +27,7 @@ export const Header = ({
   showBackButton = true,
   borderColor = "border-gray-100",
   backgroundClass = "bg-white/80 backdrop-blur-md",
+  positionClass = "fixed top-0 left-0 right-0",
 }: HeaderProps) => {
   const navigate = useNavigate();
 
@@ -34,7 +36,7 @@ export const Header = ({
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-[100] h-14 border-b ${borderColor} ${backgroundClass} px-4 pt-[env(safe-area-inset-top,0px)]`}
+      className={`${positionClass} z-[100] h-14 border-b ${borderColor} ${backgroundClass} px-4 pt-[env(safe-area-inset-top,0px)]`}
     >
       <div className="flex items-center justify-between h-full max-w-[920px] mx-auto">
         {/* 왼쪽 영역: 커스텀 컨텐츠가 있으면 보여주고, 없으면 뒤로가기 버튼 노출 */}

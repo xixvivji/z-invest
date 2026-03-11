@@ -20,7 +20,7 @@ const StockHomePage = () => {
     <div className="w-full max-w-[360px] mx-auto bg-gray-100 min-h-screen overflow-x-hidden">
       {/* 상단바 */}
       <Header
-        positionClass="relative"
+        // positionClass="relative"
         backgroundClass="bg-gray-100 backdrop-blur-0"
         title={
           <div className="flex flex-col items-center">
