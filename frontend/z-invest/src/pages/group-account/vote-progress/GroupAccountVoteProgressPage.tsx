@@ -1,37 +1,20 @@
 import { useNavigate } from "react-router-dom";
 import approveIcon from "@/shared/assets/icons/approve.svg";
 import rejectIcon from "@/shared/assets/icons/reject.svg";
+import {
+  groupAccountVoteAvatars,
+  groupAccountVoteProposal,
+} from "@/pages/group-account/shared/groupAccountVoteMock";
 import { Header } from "@/widgets/header/Header";
-
-const proposal = {
-  proposer: "민수",
-  stockName: "대한항공",
-  symbol: "KAL",
-  shares: 2,
-  amountKRW: 180_000,
-  submittedAt: "2시간 전 제안됨",
-  reason:
-    "최근 유가 하락세와 해외 여행 수요 폭증으로 4분기 실적 개선이 기대됩니다. 현재 주가가 저평가 구간이라 판단되어 소액 매수를 제안합니다.",
-  approveCount: 2,
-  pendingCount: 1,
-  aiRiskItems: [
-    "환율 변동성에 따른 외화 부채 상환 부담이 존재함",
-    "항공유 가격의 단기적 반등 가능성이 리스크 요인임",
-    "글로벌 경기 침체 우려로 인한 프리미엄 좌석 수요 확인 필요",
-  ],
-} as const;
-
-const voterAvatars = [
-  "https://i.pravatar.cc/96?img=12",
-  "https://i.pravatar.cc/96?img=32",
-  "https://i.pravatar.cc/96?img=45",
-] as const;
 
 const GroupAccountVoteProgressPage = () => {
   const navigate = useNavigate();
-  const totalCount = proposal.approveCount + proposal.pendingCount;
+  const totalCount =
+    groupAccountVoteProposal.approveCount + groupAccountVoteProposal.pendingCount;
   const progress =
-    totalCount === 0 ? 0 : (proposal.approveCount / totalCount) * 100;
+    totalCount === 0
+      ? 0
+      : (groupAccountVoteProposal.approveCount / totalCount) * 100;
 
   return (
     <div className="bg-white">
@@ -42,30 +25,30 @@ const GroupAccountVoteProgressPage = () => {
           <div className="flex items-center gap-3">
             <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#F3D9CE]">
               <img
-                src={voterAvatars[1]}
-                alt={proposal.proposer}
+                src={groupAccountVoteAvatars[1]}
+                alt={groupAccountVoteProposal.proposer}
                 className="h-12 w-12 rounded-[14px] object-cover"
               />
             </div>
 
             <div>
               <p className="text-[15px] font-bold text-[#70707D]">
-                {proposal.proposer}님의 제안
+                {groupAccountVoteProposal.proposer}님의 제안
               </p>
               <p className="mt-1 text-[14px] font-medium text-[#B0B0B8]">
-                {proposal.submittedAt}
+                {groupAccountVoteProposal.submittedAt}
               </p>
             </div>
           </div>
 
           <h1 className="mt-4 text-[24px] font-extrabold tracking-[-0.04em] text-[#2C2C31]">
-            {proposal.stockName} 주식 {proposal.shares}주 매수
+            {groupAccountVoteProposal.stockName} 주식 {groupAccountVoteProposal.shares}주 매수
           </h1>
         </section>
 
         <section className="rounded-[20px] bg-[#F3F3F4] px-4 py-5">
           <p className="text-[14px] font-semibold leading-8 text-[#4F5057]">
-            {proposal.reason}
+            {groupAccountVoteProposal.reason}
           </p>
         </section>
 
@@ -75,7 +58,7 @@ const GroupAccountVoteProgressPage = () => {
           </p>
 
           <ul className="mt-3 space-y-1 text-[14px] font-semibold leading-7 text-[#64656D]">
-            {proposal.aiRiskItems.map((item) => (
+            {groupAccountVoteProposal.aiRiskItems.map((item) => (
               <li key={item}>• {item}</li>
             ))}
           </ul>
@@ -88,7 +71,7 @@ const GroupAccountVoteProgressPage = () => {
             </h2>
 
             <div className="flex items-center">
-              {voterAvatars.slice(0, 2).map((avatar, index) => (
+              {groupAccountVoteAvatars.slice(0, 2).map((avatar, index) => (
                 <img
                   key={avatar}
                   src={avatar}
@@ -105,8 +88,12 @@ const GroupAccountVoteProgressPage = () => {
           </div>
 
           <div className="mt-6 flex items-center justify-between text-[14px] font-bold">
-            <span className="text-[#9DCD6F]">{proposal.approveCount}명 찬성</span>
-            <span className="text-[#B0B3BD]">{proposal.pendingCount}명 대기 중</span>
+            <span className="text-[#9DCD6F]">
+              {groupAccountVoteProposal.approveCount}명 찬성
+            </span>
+            <span className="text-[#B0B3BD]">
+              {groupAccountVoteProposal.pendingCount}명 대기 중
+            </span>
           </div>
 
           <div className="mt-3 h-[10px] overflow-hidden rounded-full bg-[#E6E7EB]">
