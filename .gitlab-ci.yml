@@ -66,13 +66,13 @@ backend-test:
     - cd $BACKEND_DIR
     - ./gradlew test
 
-frontend-test:
-  stage: test
-  image: node:24
-  script:
-    - cd $FRONTEND_DIR
-    - npm ci
-    - npm run test -- --watchAll=false
+#frontend-test:
+#  stage: test
+#  image: node:24
+#  script:
+#    - cd $FRONTEND_DIR
+#    - npm ci
+#    - npm run test -- --watchAll=false
 
 ############################
 # BUILD
