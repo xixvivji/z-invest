@@ -1,10 +1,27 @@
+import { useState } from "react";
 import { Header, getIconStyle } from "@/widgets/header/Header";
+import type { ChartType } from "@/widgets/stockChart/ChartTabs";
+
+import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
+import ChartTabs from "@/widgets/stockChart/ChartTabs";
+import StockChart from "@/widgets/stockChart/StockChart";
+import StockStats from "@/widgets/stockStats/StockStats";
+
+import AiReportSummary from "@/widgets/aiReport/AiReportSummary";
+import AiReportModal from "@/widgets/aiReport/AiReportModal";
+
+import TradeButtons from "@/features/tradeStock/TradeButtons";
 
 const StockHomePage = () => {
+  const [reportOpen, setReportOpen] = useState(false);
+  const [chartType, setChartType] = useState<ChartType>("day");
+
   return (
-    <>
-      {/* 상단바 설정 */}
+    <div className="w-full max-w-[360px] mx-auto bg-gray-100 min-h-screen overflow-x-hidden">
+      {/* 상단바 */}
       <Header
+        positionClass="relative"
+        backgroundClass="bg-gray-100 backdrop-blur-0"
         title={
           <div className="flex flex-col items-center">
             <span className="text-[17px] font-bold text-gray-900 leading-tight">
@@ -16,10 +33,7 @@ const StockHomePage = () => {
           </div>
         }
         rightContent={
-          <button
-            onClick={() => console.log("검색 클릭")}
-            className="w-10 h-10 flex items-center justify-end text-gray-800 active:opacity-50"
-          >
+          <button className="w-10 h-10 flex items-center justify-end">
             <span
               className="bg-current"
               style={getIconStyle("/icons/header/heart.svg")}
@@ -28,10 +42,22 @@ const StockHomePage = () => {
         }
       />
 
-      <main className="p-4">
-        <h1 className="text-xl font-bold">주식 detail</h1>
+      <main className="pb-24">
+        <StockPriceSection />
+
+        <ChartTabs value={chartType} onChange={setChartType} />
+
+        <StockChart type={chartType} />
+
+        <AiReportSummary onOpen={() => setReportOpen(true)} />
+
+        <StockStats />
       </main>
-    </>
+
+      <TradeButtons />
+
+      {reportOpen && <AiReportModal onClose={() => setReportOpen(false)} />}
+    </div>
   );
 };
 
