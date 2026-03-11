@@ -21,6 +21,7 @@ workflow:
 
 default:
   after_script:
+    - apk add --no-cache curl
     - |
       if [ "$CI_JOB_STATUS" == "failed" ]; then
         curl -X POST -H 'Content-Type: application/json' \
