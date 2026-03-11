@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Header, getIconStyle } from "@/widgets/header/Header";
+import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
 import { Button } from "@/shared/ui/button";
 
 interface GoalSummary {
@@ -306,9 +307,10 @@ const GroupAccountHomePage = () => {
             onClick={() => navigate("/group-account/vote")}
             className="h-[46px] w-[174px] rounded-[23px] bg-[#8F88F1] px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
           >
-            <span
-              className="mr-2 h-[15px] w-[15px] shrink-0 bg-current"
-              style={getIconStyle("/icons/icon/invest_suggest.svg")}
+            <img
+              src={investSuggestIcon}
+              alt=""
+              className="mr-2 h-[15px] w-[15px] shrink-0"
               aria-hidden="true"
             />
             투자 제안하기
