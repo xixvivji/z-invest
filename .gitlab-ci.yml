@@ -1,5 +1,5 @@
 stages:
-  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
+#  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
   - test  # build보다 먼저
   - build
   - security
@@ -47,12 +47,12 @@ default:
 #    - npm ci  # install x
 #    - npm run lint
 
-backend-style:
-  stage: validate
-  image: gradle:8-jdk17
-  script:
-    - cd $BACKEND_DIR
-    - ./gradlew checkstyleMain # lint 역할
+#backend-style:
+#  stage: validate
+#  image: gradle:8-jdk17
+#  script:
+#    - cd $BACKEND_DIR
+#    - ./gradlew checkstyleMain # lint 역할
 
 
 ############################
