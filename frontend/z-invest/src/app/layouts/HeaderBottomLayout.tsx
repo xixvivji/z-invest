@@ -1,20 +1,14 @@
-// headerbottomlayout
-
-// GroupAccountHomePage, GroupAccountVotePage, GroupAccountVoteProgressPage, GroupAccountListPage
-// GroupPortfolioPage
-// HoldingsPage, FavoritesPage, RecentViewedPage, OrdersPage
-// ProfileHomePage
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import Header, { getIconStyle } from "@/widgets/header/Header";
+import Header from "@/widgets/header/Header";
 import BottomTab from "@/widgets/bottom-tab/BottomTab";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 const profileMenuItems = [
   {
     id: "investment-test",
     label: "투자 성향 테스트",
-    icon: "↗",
+    icon: "T",
     onClick: (navigate: ReturnType<typeof useNavigate>) =>
       navigate("/investment-test"),
   },
@@ -36,17 +30,17 @@ const profileMenuItems = [
 const HeaderBottomLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [openMenuLocationKey, setOpenMenuLocationKey] = useState<string | null>(
+    null,
+  );
   const isInvestRoute = location.pathname.startsWith("/invest/");
   const isGroupAccountRoute = location.pathname.startsWith("/group-account");
   const isProfileRoute = location.pathname === "/profile";
-
-  useEffect(() => {
-    setIsProfileMenuOpen(false);
-  }, [location.pathname]);
+  const isProfileMenuOpen =
+    isProfileRoute && openMenuLocationKey === location.key;
 
   return (
-    <div className="min-h-screen relative bg-transparent">
+    <div className="relative min-h-screen bg-transparent">
       {isInvestRoute || isGroupAccountRoute ? null : (
         <Header
           showBackButton={!isProfileRoute}
@@ -54,7 +48,11 @@ const HeaderBottomLayout = () => {
             isProfileRoute ? (
               <button
                 type="button"
-                onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                onClick={() =>
+                  setOpenMenuLocationKey((prev) =>
+                    prev === location.key ? null : location.key,
+                  )
+                }
                 className="flex h-10 w-10 items-center justify-center text-slate-800 active:opacity-60"
                 aria-label="메뉴"
               >
@@ -67,12 +65,13 @@ const HeaderBottomLayout = () => {
           }
         />
       )}
-      {isProfileRoute && isProfileMenuOpen ? (
+
+      {isProfileMenuOpen ? (
         <>
           <button
             type="button"
             aria-label="메뉴 닫기"
-            onClick={() => setIsProfileMenuOpen(false)}
+            onClick={() => setOpenMenuLocationKey(null)}
             className="fixed inset-0 z-[101] bg-black/5"
           />
           <div className="fixed left-4 right-4 top-[4.4rem] z-[102] mx-auto max-w-[320px]">
@@ -84,7 +83,7 @@ const HeaderBottomLayout = () => {
                     type="button"
                     onClick={() => {
                       item.onClick(navigate);
-                      setIsProfileMenuOpen(false);
+                      setOpenMenuLocationKey(null);
                     }}
                     className={`flex w-full items-center justify-between px-4 py-4 text-left ${
                       index !== profileMenuItems.length - 1
@@ -107,7 +106,7 @@ const HeaderBottomLayout = () => {
                         {item.label}
                       </span>
                     </div>
-                    <span className="text-[18px] text-[#a8aec0]">›</span>
+                    <span className="text-[18px] text-[#a8aec0]">&gt;</span>
                   </button>
                 ))}
               </div>
@@ -115,9 +114,10 @@ const HeaderBottomLayout = () => {
           </div>
         </>
       ) : null}
+
       <main
         className={
-          isInvestRoute || isGroupAccountRoute ? "pb-32" : "pt-14 pb-32"
+          isInvestRoute || isGroupAccountRoute ? "pb-32" : "pb-32 pt-14"
         }
       >
         <Outlet />

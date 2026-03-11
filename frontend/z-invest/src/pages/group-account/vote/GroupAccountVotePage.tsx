@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
-import { Header, getIconStyle } from "@/widgets/header/Header";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 const quickAmounts = ["100000", "500000", "1000000"] as const;
 

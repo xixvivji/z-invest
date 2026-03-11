@@ -1,4 +1,5 @@
-import { Header, getIconStyle } from "@/widgets/header/Header";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 const GroupAccountVoteFailPage = () => {
   return (

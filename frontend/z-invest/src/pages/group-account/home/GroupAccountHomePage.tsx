@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Header, getIconStyle } from "@/widgets/header/Header";
+import { Header } from "@/widgets/header/Header";
 import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
 import { Button } from "@/shared/ui/button";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 interface GoalSummary {
   category: string;
