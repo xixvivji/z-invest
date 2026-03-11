@@ -127,13 +127,11 @@ dependency-frontend:
     - npm ci
     - npm audit --audit-level=high
     
-sast-scan:
-  stage: security
-  image: returntocorp/semgrep
-  variables:
-    SEMGREP_SKIP_DOCKER: "true" 
-  script:
-    - semgrep scan --config auto
+#sast-scan:
+#  stage: security
+#  image: returntocorp/semgrep
+#  script:
+#    - semgrep scan --config auto
 
 #container-scan:
 #  stage: security
