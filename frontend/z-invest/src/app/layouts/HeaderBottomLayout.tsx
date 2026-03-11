@@ -38,6 +38,7 @@ const HeaderBottomLayout = () => {
   const navigate = useNavigate();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const isInvestRoute = location.pathname.startsWith("/invest/");
+  const isGroupAccountRoute = location.pathname.startsWith("/group-account");
   const isProfileRoute = location.pathname === "/profile";
 
   useEffect(() => {
@@ -46,7 +47,7 @@ const HeaderBottomLayout = () => {
 
   return (
     <div className="min-h-screen relative bg-transparent">
-      {isInvestRoute ? null : (
+      {isInvestRoute || isGroupAccountRoute ? null : (
         <Header
           showBackButton={!isProfileRoute}
           rightContent={
@@ -114,7 +115,11 @@ const HeaderBottomLayout = () => {
           </div>
         </>
       ) : null}
-      <main className={isInvestRoute ? "pb-32" : "pt-14 pb-32"}>
+      <main
+        className={
+          isInvestRoute || isGroupAccountRoute ? "pb-32" : "pt-14 pb-32"
+        }
+      >
         <Outlet />
       </main>
       <BottomTab />
