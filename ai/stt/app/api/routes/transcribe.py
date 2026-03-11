@@ -1,0 +1,47 @@
+from pathlib import Path
+
+from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, File, HTTPException, UploadFile
+
+from app.core.config import settings
+from app.schemas.transcribe import TranscribeResponse
+from app.services.transcribe_service import (
+    ensure_runtime_dirs,
+    summarize_transcript_with_llm,
+    transcribe_media_file,
+    write_transcript_files,
+)
+
+
+router = APIRouter(tags=["stt"])
+
+
+@router.post("/transcribe", response_model=TranscribeResponse)
+async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
+    uploads_dir, _ = ensure_runtime_dirs()
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="file name is required")
+
+    content = await file.read()
+    max_size_bytes = settings.max_upload_size_mb * 1024 * 1024
+    if len(content) > max_size_bytes:
+        raise HTTPException(status_code=413, detail="file is too large")
+
+    upload_path = uploads_dir / Path(file.filename).name
+    upload_path.write_bytes(content)
+
+    try:
+        transcript = await run_in_threadpool(transcribe_media_file, upload_path)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    summary = await summarize_transcript_with_llm(transcript)
+    txt_path, json_path = write_transcript_files(file.filename, transcript, summary)
+
+    return TranscribeResponse(
+        file_name=file.filename,
+        transcript_txt_path=str(txt_path),
+        transcript_json_path=str(json_path),
+        transcript=transcript,
+        ai_insight_summary=summary,
+    )
