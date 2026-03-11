@@ -17,11 +17,10 @@ const StockHomePage = () => {
   const [chartType, setChartType] = useState<ChartType>("day");
 
   return (
-    <div className="w-full max-w-[360px] mx-auto bg-gray-100 min-h-screen overflow-x-hidden">
+    <div className="w-full max-w-[360px] mx-auto bg-white min-h-screen overflow-x-hidden">
       {/* 상단바 */}
       <Header
         // positionClass="relative"
-        backgroundClass="bg-gray-100 backdrop-blur-0"
         title={
           <div className="flex flex-col items-center">
             <span className="text-[17px] font-bold text-gray-900 leading-tight">
@@ -42,7 +41,7 @@ const StockHomePage = () => {
         }
       />
 
-      <main className="pb-24">
+      <main className="pt-14 pb-24">
         <StockPriceSection />
 
         <ChartTabs value={chartType} onChange={setChartType} />

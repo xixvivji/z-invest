@@ -1,6 +1,12 @@
-export default function StockPriceSection() {
+type StockPriceSectionProps = {
+  className?: string;
+};
+
+export default function StockPriceSection({
+  className = "",
+}: StockPriceSectionProps) {
   return (
-    <section className="pt-4 pb-2 text-center">
+    <section className={`pt-4 pb-2 text-center ${className}`.trim()}>
       <div className="text-[36px] font-bold text-gray-900">193,600원</div>
 
       <div className="flex justify-center items-center gap-2 mt-2">
