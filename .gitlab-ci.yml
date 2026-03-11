@@ -1,136 +1,197 @@
 stages:
+  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
+  - test  # build보다 먼저
   - build
-  - test
-  - notify
+  - security
+  - docker
   - deploy
-
+  - smoke_test  
+  - notify
+  # 코드 검증 → 기능 검증 → artifact 생성 → 보안 검증 → 배포 이미지 생성 → 배포 -> 배포된 서비스 최소 기능 테스트
+  # 캐싱 전략과 security, 실행 흐름의 성능과 효율성 검증
 variables:
-  FRONTEND_DIR: frontend
+  FRONTEND_DIR: frontend/z-invest
   BACKEND_DIR: backend
+  IMAGE_BACKEND: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
+  IMAGE_FRONTEND: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
 
-# ----------------------------
-# Frontend Build
-# ----------------------------
-frontend-build:
-  stage: build
-  script:
-    - |
-      echo "프론트엔드 빌드 시작"
-      cd $FRONTEND_DIR/z-invest
-      npm install || {
-        curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 프론트엔드 npm install 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      }
-      npm run build || {
-        curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 프론트엔드 빌드 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      }
+workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - frontend/**/*
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}
-    paths:
-      - frontend/z-invest/node_modules/
-  artifacts:
-    paths:
-      - frontend/z-invest/dist/
-    expire_in: 1h
 
-# ----------------------------
-# Backend Build
-# ----------------------------
-backend-build:
-  stage: build
-  script:
+default:
+  after_script:
     - |
-      echo "백엔드 빌드 시작"
-      cd $BACKEND_DIR
-      ./gradlew assemble || {
+      if [ "$CI_JOB_STATUS" == "failed" ]; then
         curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 백엔드 빌드 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      }
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - backend/**/*
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}
-    paths:
-      - backend/.gradle/
+        -d "{
+          \"text\": \"❌ CI 실패
+        브랜치: $CI_COMMIT_BRANCH
+        실행자: $GITLAB_USER_NAME
+        커밋: $CI_COMMIT_TITLE
+        실패 단계: $CI_JOB_STAGE
+        Job: $CI_JOB_NAME
+        Pipeline: $CI_PIPELINE_URL\"
+                }" $MATTERMOST_WEBHOOK
+              fi
 
-# ----------------------------
-# Backend Test
-# ----------------------------
+############################
+# VALIDATE
+############################
+
+frontend-lint:
+  stage: validate
+  image: node:24  # 너무 최신,,
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci  # install x
+    - npm run lint
+
+backend-style:
+  stage: validate
+  image: gradle:8-jdk17
+  script:
+    - cd $BACKEND_DIR
+    - ./gradlew checkstyleMain # lint 역할
+
+
+############################
+# TEST
+############################
+
 backend-test:
   stage: test
+  image: gradle:8-jdk17
   script:
-    - |
-      echo "백엔드 테스트 시작"
-      cd $BACKEND_DIR
-      ./gradlew test || {
-        curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 백엔드 테스트 실패 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      }
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - backend/**/*
+    - cd $BACKEND_DIR
+    - ./gradlew test
 
-# ----------------------------
-# Notify - 전체 성공
-# ----------------------------
+frontend-test:
+  stage: test
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci
+    - npm run test -- --watchAll=false
+
+############################
+# BUILD
+############################
+
+backend-build:
+  stage: build
+  image: gradle:8-jdk17
+  script:
+    - cd $BACKEND_DIR
+    - ./gradlew bootJar
+  artifacts:
+    paths:
+      - backend/build/libs/*.jar
+
+frontend-build:
+  stage: build
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/z-invest/dist
+
+
+############################
+# SECURITY
+############################
+
+secret-scan:
+  stage: security
+  image: zricethezav/gitleaks:latest
+  script:
+    - gitleaks detect --source . --verbose
+
+dependency-backend:
+  stage: security
+  image: owasp/dependency-check
+  cache:  # 너무 오래 걸림
+    paths:
+      - /usr/share/dependency-check/data
+  script:
+    - dependency-check.sh --scan $BACKEND_DIR --format "HTML"
+
+dependency-frontend:
+  stage: security
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci
+    - npm audit --audit-level=high
+    
+sast-scan:
+  stage: security
+  image: returntocorp/semgrep
+  script:
+    - semgrep scan --config auto
+
+container-scan:
+  stage: security
+  image: aquasec/trivy
+  script:
+    - trivy fs .
+
+############################
+# DOCKER BUILD
+############################
+
+docker-build:
+  stage: docker
+  image: docker:24
+  services:
+    - docker:24-dind  # docker in docker, 보안 리스크
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $IMAGE_BACKEND ./backend
+    - docker build -t $IMAGE_FRONTEND ./frontend
+    - docker push $IMAGE_BACKEND
+    - docker push $IMAGE_FRONTEND
+
+############################
+# DEPLOY
+############################
+
+deploy:
+  stage: deploy
+  script:
+    - docker pull $IMAGE_BACKEND
+    - docker pull $IMAGE_FRONTEND
+    - docker compose down
+    - docker compose up -d --remove-orphans
+    # CI runner가 직접 배포 컨테이너 제어하는것은 보안적으로 위험
+
+############################
+# SMOKE TEST
+############################
+
+smoke-test:
+  stage: smoke_test
+  #script:
+    #- |
+    #  curl -f http://localhost/health || exit 1
+
+
+############################
+# SUCCESS NOTIFY
+############################
+
 notify-success:
   stage: notify
   script:
     - |
       curl -X POST -H 'Content-Type: application/json' \
-      -d '{"text":"✅ 파이프라인 성공\n프로젝트: '"$CI_PROJECT_NAME"'\n브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-      $MATTERMOST_WEBHOOK
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-  when: on_success
-
-# ----------------------------
-# Deploy (develop 브랜치만)
-# ----------------------------
-deploy:
-  stage: deploy
-  dependencies:
-    - frontend-build
-  script:
-    - |
-      echo "배포 시작"
-
-      # artifacts에서 가져온 dist 폴더 확인
-      echo "=== $FRONTEND_DIR/z-invest/dist 내용 확인 ==="
-      ls -l $FRONTEND_DIR/z-invest/dist
-      echo "=============================="
-
-      # dist 폴더를 /var/www/html로 복사 (외부 접근용)
-      if [ -d "$FRONTEND_DIR/z-invest/dist" ]; then
-        cp -r $FRONTEND_DIR/z-invest/dist/* /var/www/html/
-        echo "✅ 프론트엔드 배포 완료"
-      else
-        curl -X POST -H 'Content-Type: application/json' \
-        -d '{"text":"❌ 배포 실패: 프론트엔드 dist 폴더 없음 - 브랜치: '"$CI_COMMIT_BRANCH"'"}' \
-        $MATTERMOST_WEBHOOK
-        exit 1
-      fi
-
-      # 백엔드 재시작 (원하면 활성화)
-      # pkill -f 'gradlew run' || true
-      # cd $BACKEND_DIR
-      # ./gradlew run &
-
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
+      -d "{
+        \"text\": \"✅ CI/CD 성공
+      브랜치: $CI_COMMIT_BRANCH
+      실행자: $GITLAB_USER_NAME
+      커밋: $CI_COMMIT_TITLE
+      Pipeline: $CI_PIPELINE_URL
+            }" $MATTERMOST_WEBHOOK
