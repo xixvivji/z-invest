@@ -23,7 +23,7 @@ services:
     image: ${IMAGE_FRONTEND:-frontend:latest}
     container_name: z-invest-frontend
     ports:
-      - "80:80"
+      - "8081:80"
     depends_on:
       - backend
     networks:
