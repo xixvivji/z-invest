@@ -145,7 +145,7 @@ dependency-frontend:
 
 docker-build:
   stage: docker
-  image: docker:24
+  image: docker/compose:2.20.2
   script:
     - docker build -t $IMAGE_BACKEND ./backend
     - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
@@ -157,6 +157,7 @@ docker-build:
 
 deploy:
   stage: deploy
+  image: docker/compose:2.20.2
   script:
     - docker compose down
     - docker compose up -d --remove-orphans
