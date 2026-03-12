@@ -1,4 +1,4 @@
-﻿package com.ssafy.backend.global.exception;
+package com.ssafy.backend.global.exception;
 
 import org.springframework.http.HttpStatus;
 

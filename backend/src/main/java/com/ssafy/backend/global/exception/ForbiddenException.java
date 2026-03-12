@@ -1,4 +1,4 @@
-﻿package com.ssafy.backend.global.exception;
+package com.ssafy.backend.global.exception;
 
 public class ForbiddenException extends BusinessException {
     public ForbiddenException() {

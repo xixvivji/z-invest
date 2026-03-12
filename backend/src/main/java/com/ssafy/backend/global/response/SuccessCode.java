@@ -1,4 +1,4 @@
-﻿package com.ssafy.backend.global.response;
+package com.ssafy.backend.global.response;
 
 import org.springframework.http.HttpStatus;
 
