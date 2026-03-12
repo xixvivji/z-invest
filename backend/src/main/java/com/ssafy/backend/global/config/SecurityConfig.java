@@ -1,4 +1,4 @@
-﻿package com.ssafy.backend.global.config;
+package com.ssafy.backend.global.config;
 
 import com.ssafy.backend.global.security.filter.JwtAuthenticationFilter;
 import com.ssafy.backend.global.security.handler.CustomAccessDeniedHandler;
