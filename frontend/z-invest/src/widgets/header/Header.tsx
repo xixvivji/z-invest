@@ -3,11 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 interface HeaderProps {
-  title?: ReactNode;
-  leftContent?: ReactNode;
-  rightContent?: ReactNode;
-  showBackButton?: boolean;
-  borderColor?: string;
+  title?: ReactNode; // 문자열 또는 JSX를 모두 받을 수 있도록 설정
+  leftContent?: ReactNode; // 왼쪽 커스텀 요소
+  rightContent?: ReactNode; // 오른쪽 커스텀 요소 (아이콘 등)
+  showBackButton?: boolean; // 뒤로가기 버튼 표시 여부
+  borderColor?: string; // 테두리 색상 (기본값: border-gray-100)
+  backgroundClass?: string; // 배경/블러 클래스 (기본값: bg-white/80 backdrop-blur-md)
+  positionClass?: string; // 위치 클래스 (기본값: fixed top-0 left-0 right-0)
 }
 
 export const Header = ({
@@ -16,12 +18,14 @@ export const Header = ({
   rightContent,
   showBackButton = true,
   borderColor = "border-gray-100",
+  backgroundClass = "bg-white/80 backdrop-blur-md",
+  positionClass = "fixed top-0 left-0 right-0",
 }: HeaderProps) => {
   const navigate = useNavigate();
 
   return (
     <header
-      className={`fixed left-0 right-0 top-0 z-[100] h-14 border-b bg-white/80 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md ${borderColor}`}
+      className={`${positionClass} z-[100] h-14 border-b ${borderColor} ${backgroundClass} px-4 pt-[env(safe-area-inset-top,0px)]`}
     >
       <div className="mx-auto flex h-full max-w-[920px] items-center justify-between">
         <div className="flex min-w-[40px] items-center">

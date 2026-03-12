@@ -40,8 +40,7 @@ import GroupPortfolioPage from "@/pages/portfolio/group/GroupPortfolioPage";
 
 // stock
 import StockHomePage from "@/pages/stock/home/StockHomePage";
-import StockBuyPage from "@/pages/stock/buy/StockBuyPage";
-import StockSellPage from "@/pages/stock/sell/StockSellPage";
+import StockBuySellPage from "@/pages/stock/buy/StockBuySellPage";
 
 // invest
 import HoldingsPage from "@/pages/invest/holdings/HoldingsPage";
@@ -132,8 +131,8 @@ export function AppRouter() {
 
           {/* stock */}
           <Route path="/stock" element={<StockHomePage />} />
-          <Route path="/stock/buy" element={<StockBuyPage />} />
-          <Route path="/stock/sell" element={<StockSellPage />} />
+          <Route path="/stock/buy" element={<StockBuySellPage />} />
+          <Route path="/stock/sell" element={<StockBuySellPage />} />
 
           {/* profile */}
           <Route path="/profile/edit" element={<ProfileEditPage />} />

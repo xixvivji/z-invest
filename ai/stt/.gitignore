@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime data
+uploads/*
+output/*
+!uploads/.gitkeep
+!output/.gitkeep
+
+# Local env
+.env
