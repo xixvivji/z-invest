@@ -12,8 +12,10 @@ stages:
 variables:
   FRONTEND_DIR: frontend/z-invest
   BACKEND_DIR: backend
+  AI_STT_DIR: ai/stt
   IMAGE_BACKEND: backend:$CI_COMMIT_SHORT_SHA
   IMAGE_FRONTEND: frontend/z-invest:$CI_COMMIT_SHORT_SHA
+  IMAGE_AI_STT: ai-stt:$CI_COMMIT_SHORT_SHA
 
 workflow:
   rules:
@@ -149,6 +151,7 @@ docker-build:
   script:
     - docker build -t $IMAGE_BACKEND ./backend
     - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
+    - docker build -t $IMAGE_AI_STT ./ai/stt
 # 레지스트리 방식 버림 (docker login, push, pull, export)
 
 ############################
