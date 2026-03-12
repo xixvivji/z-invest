@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button/Button";
 import { Textarea } from "@/shared/ui/textarea";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";

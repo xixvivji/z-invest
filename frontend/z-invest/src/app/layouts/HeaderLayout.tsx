@@ -9,12 +9,18 @@
 // TransferSelectPage, TransferAmountPag, TransferCompletePage, TransferHistoryPage
 // AccountSettingsPage, AccountManagementPage, ChangeAccountPasswordPage, ChangeAccountNicknamePag, ChangeTransferLimitPage
 
+import type { ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 
-const getHeaderTitle = (pathname: string) => {
+const getHeaderTitle = (pathname: string): ReactNode => {
   if (pathname.startsWith("/account/manage")) return "계좌 관리";
   if (pathname.startsWith("/transfer/history")) return "이체 내역";
+  if (pathname === "/group-account/confirm-invest") {
+    return (
+      <span className="text-[17px] font-normal text-gray-900">투자 확정</span>
+    );
+  }
 
   const titles: Record<string, string> = {
     "/account/settings": "계좌 설정",

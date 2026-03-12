@@ -87,6 +87,10 @@ export function AppRouter() {
           />
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route
+            path="/group-account/create"
+            element={<GroupAccountCreatePage />}
+          />
+          <Route
             path="/group-account/vote-success"
             element={<GroupAccountVoteSuccessPage />}
           />
@@ -121,10 +125,6 @@ export function AppRouter() {
           <Route path="/feed/search" element={<FeedSearchPage />} />
 
           {/* group account */}
-          <Route
-            path="/group-account/create"
-            element={<GroupAccountCreatePage />}
-          />
           <Route
             path="/group-account/confirm-invest"
             element={<GroupAccountConfirmInvestPage />}

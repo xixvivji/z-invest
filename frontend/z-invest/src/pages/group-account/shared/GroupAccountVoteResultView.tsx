@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import approveIcon from "@/shared/assets/icons/approve2.svg";
 import rejectIcon from "@/shared/assets/icons/reject2.svg";
+import refreshIcon from "@/shared/assets/icons/refresh.svg";
 import { groupAccountVoteProposal } from "@/pages/group-account/shared/groupAccountVoteMock";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 
@@ -13,6 +14,7 @@ interface VoteResultState {
   rejections: number;
   actionLabel: string;
   actionTo: string;
+  actionIconSrc?: string;
   imageSrc: string;
   accentClassName: string;
 }
@@ -31,8 +33,8 @@ const resultStateMap: Record<VoteResultTone, VoteResultState> = {
     subtitle: "모든 멤버가 투표에 찬성했어요.",
     approvals: 4,
     rejections: 0,
-    actionLabel: "포트폴리오 확인하기",
-    actionTo: "/portfolio/group",
+    actionLabel: "투자하러가기",
+    actionTo: "/group-account/confirm-invest",
     imageSrc: "/images/Logo-success.png",
     accentClassName: "text-[#A7D979]",
   },
@@ -43,6 +45,7 @@ const resultStateMap: Record<VoteResultTone, VoteResultState> = {
     rejections: 1,
     actionLabel: "다른 제안 하러가기",
     actionTo: "/group-account/vote",
+    actionIconSrc: refreshIcon,
     imageSrc: "/images/Logo-fail.png",
     accentClassName: "text-[#E16A5D]",
   },
@@ -147,9 +150,18 @@ export function GroupAccountVoteResultView({
           className="mt-8 flex h-[70px] w-full items-center justify-center gap-3 rounded-[18px] bg-[#7B78DF] text-[18px] font-medium text-white shadow-[0_12px_28px_rgba(123,120,223,0.28)] transition-transform active:scale-[0.98]"
         >
           {resultState.actionLabel}
-          <span aria-hidden="true" className="text-[24px] leading-none">
-            →
-          </span>
+          {resultState.actionIconSrc ? (
+            <img
+              src={resultState.actionIconSrc}
+              alt=""
+              aria-hidden="true"
+              className="h-[18px] w-[18px]"
+            />
+          ) : (
+            <span aria-hidden="true" className="text-[24px] leading-none">
+              →
+            </span>
+          )}
         </Link>
       </main>
     </div>
