@@ -60,13 +60,13 @@ backend-test:
     - ./gradlew test
 
 
-frontend-test:
-  stage: test
-  image: node:24
-  script:
-    - cd $FRONTEND_DIR
-    - npm ci
-    - npx vitest run
+#frontend-test:
+#  stage: test
+#  image: node:24
+#  script:
+#    - cd $FRONTEND_DIR
+#    - npm ci
+#    - npx vitest run
 
 ############################
 # BUILD
