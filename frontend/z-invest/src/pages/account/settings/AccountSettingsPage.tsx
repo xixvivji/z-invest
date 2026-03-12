@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
+import sendIcon from "@/shared/assets/icons/Send.svg";
 
 type AccountItem = {
   id: string;
@@ -60,7 +62,7 @@ function AccountRow({ accountId }: { accountId: string }) {
 
   return (
     <div className="space-y-3">
-      <article className="rounded-[28px] border border-[#E7E9F0] bg-white px-5 py-5 shadow-[0_8px_18px_rgba(31,35,52,0.04)]">
+      <article className="rounded-[28px] border border-[#E7E9F0] bg-white px-5 py-3 shadow-[0_8px_18px_rgba(31,35,52,0.04)]">
         <div className="flex items-center gap-3">
           {account.kind === "primary" ? (
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E9EEFF] text-[#6E72F3]">
@@ -76,40 +78,51 @@ function AccountRow({ accountId }: { accountId: string }) {
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="truncate text-[15px] font-extrabold leading-tight tracking-[-0.03em] text-[#25293A]">
+              <p className="truncate text-[15px] font-normal leading-tight tracking-[-0.03em] text-[#25293A]">
                 {account.name}
               </p>
               {account.badge ? (
-                <span className="rounded-full bg-[#EEEBFF] px-2.5 py-1 text-[10px] font-bold text-[#7A73E8]">
+                <span className="rounded-full bg-[#EEEBFF] px-2.5 py-1 text-[10px] font-normal text-[#7A73E8]">
                   {account.badge}
                 </span>
               ) : null}
               {account.emoji ? <span className="text-[14px]">{account.emoji}</span> : null}
             </div>
-            <p className="mt-1 text-[13px] font-medium text-[#71788D]">
+            <p className="mt-1 text-[13px] font-normal text-[#71788D]">
               {account.accountNumber}
             </p>
           </div>
 
-          <p className="shrink-0 text-right text-[16px] font-extrabold tracking-[-0.03em] leading-tight text-[#232638]">
+          <p className="shrink-0 text-right text-[16px] font-normal tracking-[-0.03em] leading-tight text-[#232638]">
             {formatKRW(account.balanceKRW)}
           </p>
         </div>
       </article>
 
-      <div className="flex justify-end gap-3 px-1">
+      <div className="mt-3 flex justify-end gap-2">
         <Link
           to={`/account/manage/${account.id}`}
-          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F1FF] px-4 text-[12px] font-bold text-[#7B73EA]"
+          className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-[#7B73EA]"
         >
-          <span className="text-[12px]">✎</span>
+          <img
+            src={bankAddressIcon}
+            alt=""
+            aria-hidden="true"
+            className="h-3.5 w-3.5 object-contain"
+          />
           계좌 관리
         </Link>
+
         <Link
           to={`/transfer/history/${account.id}`}
-          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F4FAEA] px-4 text-[12px] font-bold text-[#A9D36C]"
+          className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-[#8BC34A]"
         >
-          <span className="text-[12px]">➤</span>
+          <img
+            src={sendIcon}
+            alt=""
+            aria-hidden="true"
+            className="h-3.5 w-3.5 object-contain"
+          />
           이체 내역
         </Link>
       </div>
@@ -119,22 +132,24 @@ function AccountRow({ accountId }: { accountId: string }) {
 
 const AccountSettingsPage = () => {
   return (
-    <section className="min-h-screen bg-white pb-12">
-      <div className="space-y-11 px-4 pt-12">
-        <section className="space-y-4">
-          <h2 className="text-[18px] font-extrabold tracking-[-0.04em] text-[#25293A]">
-            내 계좌
+    <section className="min-h-screen bg-white pb-10">
+      <div className="space-y-8 px-4 pt-6">
+        <section className="space-y-3">
+          <h2 className="text-[18px] font-semibold tracking-[-0.04em] text-[#25293A]">
+            내 계좌 설정
           </h2>
           {primaryAccount ? <AccountRow accountId={primaryAccount.id} /> : null}
         </section>
 
-        <section className="space-y-4">
-          <h2 className="text-[18px] font-extrabold tracking-[-0.04em] text-[#25293A]">
-            모임 계좌
+        <section className="space-y-3">
+          <h2 className="text-[18px] font-semibold tracking-[-0.04em] text-[#25293A]">
+            모임 계좌 설정
           </h2>
-          {groupAccounts.map((account) => (
-            <AccountRow key={account.id} accountId={account.id} />
-          ))}
+          <div className="space-y-4">
+            {groupAccounts.map((account) => (
+              <AccountRow key={account.id} accountId={account.id} />
+            ))}
+          </div>
         </section>
       </div>
     </section>
