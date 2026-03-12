@@ -123,11 +123,11 @@ dependency-frontend:
     - npm ci
     - npm audit --audit-level=high
     
-#sast-scan:
-#  stage: security
-#  image: returntocorp/semgrep
-#  script:
-#    - semgrep scan --config auto
+sast-scan:
+  stage: security
+  image: returntocorp/semgrep
+  script:
+    - semgrep scan --config auto
 
 #container-scan:
 #  stage: security
