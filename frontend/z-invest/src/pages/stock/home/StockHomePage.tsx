@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Header, getIconStyle } from "@/widgets/header/Header";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 import type { ChartType } from "@/widgets/stockChart/ChartTabs";
 
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";

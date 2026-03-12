@@ -1,7 +1,8 @@
-import { Header, getIconStyle } from "@/widgets/header/Header";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import OrderModeTabs from "@/widgets/stock-order-form/OrderModeTabs";
 import StockOrderBook from "@/widgets/stock-orderbook/StockOrderBook";
