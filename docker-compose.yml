@@ -30,6 +30,8 @@ services:
   db:
     image: postgres:15-alpine
     container_name: z-invest-db
+    ports:
+      - "127.0.0.1:5432:5432" # SSH 터널링을 위해 localhost에만 노출
     environment:
       - POSTGRES_DB=zinvest
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
@@ -43,6 +45,18 @@ services:
       - z-invest-net
     volumes:
       - db-data:/var/lib/postgresql/data
+
+  ai-stt:
+    build:
+      context: ./ai/stt
+    container_name: z-invest-ai-stt
+    volumes:
+      - ./ai/stt/uploads:/app/uploads
+      - ./ai/stt/output:/app/output
+    networks:
+      - z-invest-net
+    depends_on:
+      - backend
 
   redis:
     image: redis:7-alpine
