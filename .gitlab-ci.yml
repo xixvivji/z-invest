@@ -125,15 +125,19 @@ dependency-frontend:
     
 sast-scan:
   stage: security
-  image: returntocorp/semgrep
+  image:
+    name: returntocorp/semgrep
+    entrypoint: [""]
   script:
     - semgrep scan --config auto .
 
-#container-scan:
-#  stage: security
-#  image: aquasec/trivy
-#  script:
-#    - trivy fs .
+container-scan:
+  stage: security
+  image:
+    name: aquasec/trivy
+    entrypoint: [""]
+  script:
+    - trivy fs .
 
 ############################
 # DOCKER BUILD
