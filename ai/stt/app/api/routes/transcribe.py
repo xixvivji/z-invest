@@ -35,13 +35,22 @@ async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    summary = await summarize_transcript_with_llm(transcript)
-    txt_path, json_path = write_transcript_files(file.filename, transcript, summary)
+    summary_bullets = await summarize_transcript_with_llm(transcript)
+    summaries = (summary_bullets + ["", "", ""])[:3]
+    txt_path, json_path = write_transcript_files(
+        file.filename,
+        transcript,
+        summaries[0],
+        summaries[1],
+        summaries[2],
+    )
 
     return TranscribeResponse(
         file_name=file.filename,
         transcript_txt_path=str(txt_path),
         transcript_json_path=str(json_path),
         transcript=transcript,
-        ai_insight_summary=summary,
+        ai_insight_summary_1=summaries[0],
+        ai_insight_summary_2=summaries[1],
+        ai_insight_summary_3=summaries[2],
     )
