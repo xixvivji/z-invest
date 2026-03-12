@@ -6,4 +6,6 @@ class TranscribeResponse(BaseModel):
     transcript_txt_path: str
     transcript_json_path: str
     transcript: str
-    ai_insight_summary: str
+    ai_insight_summary_1: str
+    ai_insight_summary_2: str
+    ai_insight_summary_3: str
