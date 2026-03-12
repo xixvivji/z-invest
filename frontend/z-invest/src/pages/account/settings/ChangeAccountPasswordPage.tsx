@@ -40,7 +40,7 @@ const ChangeAccountPasswordPage = () => {
     <section className="relative flex min-h-[calc(100vh-56px)] flex-col overflow-hidden bg-[#F8F8FA]">
       <main className="flex flex-1 flex-col items-center px-6 pb-8 pt-10 text-center">
         <div className="w-full max-w-md">
-          <h2 className="mb-3 text-[28px] font-extrabold leading-[1.35] tracking-[-0.04em] text-[#202435]">
+          <h2 className="mb-3 text-[28px] font-normal leading-[1.35] tracking-[-0.04em] text-[#202435]">
             새로운 비밀번호 4자리를
             <br />
             입력해 주세요.
