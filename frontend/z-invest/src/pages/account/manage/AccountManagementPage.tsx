@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
+import changeLimitIcon from "@/shared/assets/icons/change_limit.svg";
+import deleteAddressIcon from "@/shared/assets/icons/delete_address.svg";
+import passwordIcon from "@/shared/assets/icons/password.svg";
 
 type AccountItem = {
   id: string;
@@ -77,10 +80,12 @@ function maskAccountNumber(accountNumber: string) {
 function MenuIcon({ type }: { type: (typeof menuRows)[number]["icon"] | "delete" }) {
   if (type === "password") {
     return (
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="5" y="11" width="14" height="10" rx="2" />
-        <path d="M8 11V8a4 4 0 1 1 8 0v3" />
-      </svg>
+      <img
+        src={passwordIcon}
+        alt=""
+        aria-hidden="true"
+        className="h-6 w-6 object-contain"
+      />
     );
   }
 
@@ -95,22 +100,22 @@ function MenuIcon({ type }: { type: (typeof menuRows)[number]["icon"] | "delete"
 
   if (type === "limit") {
     return (
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 7h10" />
-        <path d="M4 17h16" />
-        <path d="M14 7l0 10" />
-        <path d="M10 12h10" />
-      </svg>
+      <img
+        src={changeLimitIcon}
+        alt=""
+        aria-hidden="true"
+        className="h-6 w-6 object-contain"
+      />
     );
   }
 
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 7h6l12 12" />
-      <path d="M9 7l12 12" />
-      <path d="M14 7l7 7" />
-      <path d="M7 14l-4 4" />
-    </svg>
+    <img
+      src={deleteAddressIcon}
+      alt=""
+      aria-hidden="true"
+      className="h-6 w-6 object-contain"
+    />
   );
 }
 
@@ -124,22 +129,22 @@ const AccountManagementPage = () => {
 
   return (
     <section className="min-h-screen bg-white px-5 pb-10 pt-8">
-      <section className="rounded-[28px] border border-[#E5E7EF] bg-[#FBFBFD] px-6 py-7 shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
+      <section className="rounded-[28px] border border-[#E5E7EF] bg-[#F3F4F8] px-6 py-5 shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
         <div className="flex items-center gap-2">
-          <p className="text-[24px] font-extrabold leading-tight tracking-[-0.04em] text-[#232638]">
+          <p className="text-[24px] font-normal leading-tight tracking-[-0.04em] text-[#232638]">
             {account.name}
           </p>
           {account.badge ? (
-            <span className="rounded-full bg-[#EEEBFF] px-3 py-1 text-[11px] font-bold text-[#7A73E8]">
+            <span className="rounded-full bg-[#EEEBFF] px-3 py-1 text-[11px] font-normal text-[#7A73E8]">
               {account.badge}
             </span>
           ) : null}
           {account.emoji ? <span className="text-[16px]">{account.emoji}</span> : null}
         </div>
-        <p className="mt-3 text-[15px] font-medium text-[#7B8296]">
+        <p className="mt-2 text-[15px] font-normal text-[#7B8296]">
           {maskAccountNumber(account.accountNumber)}
         </p>
-        <p className="mt-7 text-[32px] font-extrabold leading-none tracking-[-0.04em] text-[#111319]">
+        <p className="mt-5 text-[32px] font-normal leading-none tracking-[-0.04em] text-[#111319]">
           {formatKRW(account.balanceKRW)}
         </p>
       </section>
@@ -154,7 +159,7 @@ const AccountManagementPage = () => {
             <span className="flex h-8 w-8 items-center justify-center text-[#6F7484]">
               <MenuIcon type={item.icon} />
             </span>
-            <span className="flex-1 text-[17px] font-semibold text-[#25293A]">
+            <span className="flex-1 text-[17px] font-normal text-[#25293A]">
               {item.label}
             </span>
             <span className="text-[20px] text-[#B0B6C7]">›</span>
@@ -165,7 +170,7 @@ const AccountManagementPage = () => {
       <div className="mt-10 border-t border-[#E8EAF0] pt-10">
         <button
           type="button"
-          className="inline-flex items-center gap-3 text-[17px] font-semibold text-[#E07D79]"
+          className="inline-flex items-center gap-3 text-[17px] font-normal text-[#E07D79]"
         >
           <span className="flex h-8 w-8 items-center justify-center text-[#E07D79]">
             <MenuIcon type="delete" />

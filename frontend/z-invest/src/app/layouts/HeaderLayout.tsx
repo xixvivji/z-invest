@@ -14,7 +14,11 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 
 const getHeaderTitle = (pathname: string): ReactNode => {
-  if (pathname.startsWith("/account/manage")) return "계좌 관리";
+  if (pathname.startsWith("/account/manage")) {
+    return (
+      <span className="text-[17px] font-normal text-gray-900">계좌 관리</span>
+    );
+  }
   if (pathname.startsWith("/transfer/history")) return "이체 내역";
   if (pathname === "/account/settings") {
     return (
