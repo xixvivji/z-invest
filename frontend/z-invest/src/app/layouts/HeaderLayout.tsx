@@ -16,6 +16,11 @@ import Header from "@/widgets/header/Header";
 const getHeaderTitle = (pathname: string): ReactNode => {
   if (pathname.startsWith("/account/manage")) return "계좌 관리";
   if (pathname.startsWith("/transfer/history")) return "이체 내역";
+  if (pathname === "/account/settings") {
+    return (
+      <span className="text-[17px] font-normal text-gray-900">계좌 설정</span>
+    );
+  }
   if (pathname === "/group-account/confirm-invest") {
     return (
       <span className="text-[17px] font-normal text-gray-900">투자 확정</span>
@@ -23,7 +28,6 @@ const getHeaderTitle = (pathname: string): ReactNode => {
   }
 
   const titles: Record<string, string> = {
-    "/account/settings": "계좌 설정",
     "/account/settings/limit": "이체 한도 변경",
     "/account/settings/nickname": "계좌 별명 수정",
     "/account/settings/password": "계좌 비밀번호 변경",
