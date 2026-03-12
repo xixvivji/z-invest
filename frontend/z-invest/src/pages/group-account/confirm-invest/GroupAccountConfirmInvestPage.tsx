@@ -92,7 +92,7 @@ const GroupAccountConfirmInvestPage = () => {
             variant="ghost"
             width="full"
             onClick={() => navigate("/group-account")}
-            className="h-14 rounded-[18px] bg-[#F0EEF9] text-[17px] font-normal text-[#7E79E8] active:bg-[#E8E4F6]"
+            className="h-14 rounded-[18px] bg-[#ECEAF3] text-[17px] font-normal text-[#8A84F0] active:bg-[#E3E0EC]"
           >
             취소하기
           </Button>

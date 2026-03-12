@@ -336,7 +336,7 @@ const GroupAccountHomePage = () => {
               type="button"
               width="fit"
               onClick={() => navigate("/group-account/vote")}
-              className="h-[46px] w-[174px] rounded-[23px] bg-[#8F88F1] px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
+              className="h-[46px] w-[174px] rounded-full bg-[#8F88F1] px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
             >
               <img
                 src={investSuggestIcon}
