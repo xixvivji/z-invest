@@ -1,5 +1,5 @@
 stages:
-#  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
+  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
   - test  # build보다 먼저
   - build
   - security
@@ -33,13 +33,12 @@ default:
 # VALIDATE
 ############################
 
-#frontend-lint:
-#  stage: validate
-#  image: node:24  # 너무 최신,,
-#  script:
-#    - cd $FRONTEND_DIR
-#    - npm ci  # install x
-#    - npm run lint
+frontend-lint:
+  stage: validate
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci  # install x    - npm run lint
 
 #backend-style:
 #  stage: validate
@@ -60,13 +59,13 @@ backend-test:
     - cd $BACKEND_DIR
     - ./gradlew test
 
-#frontend-test:
-#  stage: test
-#  image: node:24
-#  script:
-#    - cd $FRONTEND_DIR
-#    - npm ci
-#    - npm run test -- --watchAll=false
+frontend-test:
+  stage: test
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci
+    - npm run test -- --watchAll=false
 
 ############################
 # BUILD
