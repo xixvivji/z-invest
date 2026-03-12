@@ -43,3 +43,8 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+checkstyle {
+    toolVersion = "10.17.0"
+    configFile = file("$rootDir/config/checkstyle/checkstyle.xml")
+}
