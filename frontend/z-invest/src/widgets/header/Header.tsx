@@ -1,14 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-
-// 외부 페이지에서도 아이콘 스타일을 입힐 때 사용할 수 있도록 export 합니다.
-export const getIconStyle = (src: string) => ({
-  WebkitMaskImage: `url(${src})`,
-  maskImage: `url(${src})`,
-  WebkitMaskSize: "contain",
-  WebkitMaskRepeat: "no-repeat",
-  WebkitMaskPosition: "center",
-});
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 interface HeaderProps {
   title?: ReactNode; // 문자열 또는 JSX를 모두 받을 수 있도록 설정
@@ -31,36 +23,33 @@ export const Header = ({
 }: HeaderProps) => {
   const navigate = useNavigate();
 
-  // 내부용 아이콘 스타일 헬퍼
-  const iconStyle = getIconStyle;
-
   return (
     <header
       className={`${positionClass} z-[100] h-14 border-b ${borderColor} ${backgroundClass} px-4 pt-[env(safe-area-inset-top,0px)]`}
     >
-      <div className="flex items-center justify-between h-full max-w-[920px] mx-auto">
-        {/* 왼쪽 영역: 커스텀 컨텐츠가 있으면 보여주고, 없으면 뒤로가기 버튼 노출 */}
-        <div className="flex items-center min-w-[40px]">
+      <div className="mx-auto flex h-full max-w-[920px] items-center justify-between">
+        <div className="flex min-w-[40px] items-center">
           {leftContent ? (
             leftContent
           ) : showBackButton ? (
             <button
+              type="button"
               onClick={() => navigate(-1)}
-              className="w-10 h-10 flex items-center justify-start text-gray-800 active:opacity-50"
+              className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
+              aria-label="뒤로 가기"
             >
               <span
-                className="w-5 h-5 bg-current"
-                style={iconStyle("/icons/header/back.svg")}
+                className="h-5 w-5 bg-current"
+                style={getIconStyle("/icons/header/back.svg")}
               />
             </button>
           ) : null}
         </div>
 
-        {/* 중앙 영역: 텍스트는 h1으로, JSX는 그대로 렌더링 */}
-        <div className="flex-1 flex flex-col items-center justify-center overflow-hidden">
+        <div className="flex flex-1 flex-col items-center justify-center overflow-hidden">
           {title &&
             (typeof title === "string" ? (
-              <h1 className="text-[17px] font-bold text-gray-900 truncate px-2">
+              <h1 className="truncate px-2 text-[17px] font-bold text-gray-900">
                 {title}
               </h1>
             ) : (
@@ -70,8 +59,7 @@ export const Header = ({
             ))}
         </div>
 
-        {/* 오른쪽 영역: 내부 span 아이콘 크기를 w-5 h-5로 통일 */}
-        <div className="flex items-center justify-end min-w-[40px] [&_span]:w-5 [&_span]:h-5">
+        <div className="flex min-w-[40px] items-center justify-end [&_span]:h-5 [&_span]:w-5">
           {rightContent}
         </div>
       </div>

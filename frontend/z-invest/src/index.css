@@ -3,13 +3,27 @@
 @tailwind utilities;
 
 @layer utilities {
-  /* 스크롤바 숨기기 (Chrome, Safari, Edge) */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  /* 스크롤바 숨기기 (Firefox) */
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  .hide-date-picker::-webkit-calendar-picker-indicator {
+    display: none;
+    -webkit-appearance: none;
+  }
+
+  .hide-date-picker::-webkit-datetime-edit {
+    padding: 0;
+  }
+
+  .hide-date-picker::-webkit-clear-button,
+  .hide-date-picker::-webkit-inner-spin-button {
+    display: none;
+    -webkit-appearance: none;
   }
 }
