@@ -1,4 +1,4 @@
-﻿package com.ssafy.backend.global.exception;
+package com.ssafy.backend.global.exception;
 
 public class ConflictException extends BusinessException {
     public ConflictException() {

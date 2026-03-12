@@ -1,4 +1,4 @@
-package com.ssafy.backend.global.config;
+﻿package com.ssafy.backend.global.config;
 
 import com.ssafy.backend.global.security.properties.CorsProperties;
 import java.util.List;
@@ -34,5 +34,3 @@ public class CorsConfig {
         return source == null || source.isEmpty() ? defaults : source;
     }
 }
-// 추후 프론트 도메인, exposed headers, credentials 정책을 환경별로 세분화할 수 있도록 개선 예정
-
