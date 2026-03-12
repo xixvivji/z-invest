@@ -2,8 +2,6 @@ services:
   backend:
     image: ${IMAGE_BACKEND:-backend:latest}
     container_name: z-invest-backend
-    ports:
-      - "8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DB_URL=jdbc:postgresql://db:5432/zinvest
