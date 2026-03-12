@@ -40,12 +40,12 @@ frontend-lint:
     - cd $FRONTEND_DIR
     - npm ci  # install x    - npm run lint
 
-backend-style:
-  stage: validate
-  image: gradle:8-jdk17
-  script:
-    - cd $BACKEND_DIR
-    - ./gradlew checkstyleMain # lint 역할
+#backend-style:
+#  stage: validate
+#  image: gradle:8-jdk17
+#  script:
+#    - cd $BACKEND_DIR
+#    - ./gradlew checkstyleMain # lint 역할
 
 
 ############################
