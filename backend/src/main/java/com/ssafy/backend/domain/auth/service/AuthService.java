@@ -5,6 +5,7 @@ import com.ssafy.backend.domain.auth.dto.SsafyTokenResponse;
 import com.ssafy.backend.domain.auth.dto.SsafyUserInfoResponse;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.repository.AppUserRepository;
+import com.ssafy.backend.global.exception.NotFoundException;
 import com.ssafy.backend.global.security.JwtTokenProvider;
 import com.ssafy.backend.global.security.properties.AuthProperties;
 import lombok.RequiredArgsConstructor;
@@ -80,7 +81,7 @@ public class AuthService {
         Long userId = Long.valueOf(subject);
 
         AppUser appUser = appUserRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자"));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 사용자입니다."));
 
         String newAccessToken  = jwtTokenProvider.createAccessToken(subject);
         String newRefreshToken = jwtTokenProvider.createRefreshToken(subject);

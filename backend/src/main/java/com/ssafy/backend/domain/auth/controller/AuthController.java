@@ -5,6 +5,7 @@ import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AuthService;
 import com.ssafy.backend.global.config.SsafyOAuthProperties;
+import com.ssafy.backend.global.exception.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -127,7 +128,7 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<Map<String, Object>> me(@AuthenticationPrincipal String userId) {
         AppUser user = appUserRepository.findById(Long.valueOf(userId))
-                .orElseThrow(() -> new IllegalStateException("AppUser not found"));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 사용자입니다."));
 
         return ResponseEntity.ok(Map.of(
                 "userId",   user.getId(),
