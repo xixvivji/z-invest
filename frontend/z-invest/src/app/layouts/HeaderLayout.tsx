@@ -47,8 +47,9 @@ const getHeaderTitle = (pathname: string): ReactNode => {
 const HeaderLayout = () => {
   const { pathname } = useLocation();
   const isStockRoute = pathname.startsWith("/stock");
+  const isAccountOpenRoute = pathname.startsWith("/account-open/");
 
-  if (isStockRoute) {
+  if (isStockRoute || isAccountOpenRoute) {
     return <Outlet />;
   }
 
