@@ -1,13 +1,13 @@
 services:
   # 1. Global Nginx (Gateway) - 모든 서비스가 건강(Healthy)할 때만 외부 요청을 받음
   nginx-proxy:
-    image: nginx:stable-alpine
+    build:
+      context: ./infra/nginx
+    image: z-invest-nginx-proxy:latest
     container_name: z-invest-nginx-proxy
     ports:
       - "80:80"
       - "443:443"
-    volumes:
-      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       frontend:
         condition: service_started
