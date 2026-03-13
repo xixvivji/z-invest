@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 type ChartRange = "1일" | "1주" | "1달";
 
@@ -374,85 +375,91 @@ const PortfolioHomePage = () => {
               const isFeatured = card.variant === "featured";
 
               return (
-                <article
+                <Link
                   key={card.id}
-                  className={`relative shrink-0 overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] ${
-                    isFeatured
-                      ? "w-[200px] h-[160px] border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
-                      : "w-[200px] h-[160px] border-slate-100 bg-white px-5 py-5 text-slate-900"
-                  }`}
+                  to="/portfolio/group"
+                  aria-label={`${card.title} 포트폴리오 상세 보기`}
+                  className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
                 >
-                  {isFeatured ? (
-                    <>
-                      <div
-                        aria-hidden="true"
-                        className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
-                      />
-                    </>
-                  ) : null}
-
-                  <div className="relative flex items-start justify-between gap-3">
-                    <div className="flex items-center">
-                      {card.members.map((member, index) => (
+                  <article
+                    className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
+                      isFeatured
+                        ? "w-[200px] h-[160px] border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
+                        : "w-[200px] h-[160px] border-slate-100 bg-white px-5 py-5 text-slate-900"
+                    }`}
+                  >
+                    {isFeatured ? (
+                      <>
                         <div
-                          key={`${card.id}-${member}`}
-                          className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
-                            index === 0 ? "" : "-ml-2"
-                          } ${
-                            isFeatured
-                              ? "border-white/40 bg-white/90 text-[#4B4F66]"
-                              : "border-slate-100 bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          {member}
-                        </div>
-                      ))}
-
-                      {card.extraMembers ? (
+                          aria-hidden="true"
+                          className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
+                        />
                         <div
-                          className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
-                            isFeatured
-                              ? "border-white/0 bg-white/18 text-white"
-                              : "border-slate-100 bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          {card.extraMembers}
-                        </div>
+                          aria-hidden="true"
+                          className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
+                        />
+                      </>
+                    ) : null}
+
+                    <div className="relative flex items-start justify-between gap-3">
+                      <div className="flex items-center">
+                        {card.members.map((member, index) => (
+                          <div
+                            key={`${card.id}-${member}`}
+                            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
+                              index === 0 ? "" : "-ml-2"
+                            } ${
+                              isFeatured
+                                ? "border-white/40 bg-white/90 text-[#4B4F66]"
+                                : "border-slate-100 bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {member}
+                          </div>
+                        ))}
+
+                        {card.extraMembers ? (
+                          <div
+                            className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
+                              isFeatured
+                                ? "border-white/0 bg-white/18 text-white"
+                                : "border-slate-100 bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {card.extraMembers}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {!isFeatured && card.category ? (
+                        <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
+                          {card.category}
+                        </span>
                       ) : null}
                     </div>
 
-                    {!isFeatured && card.category ? (
-                      <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
-                        {card.category}
-                      </span>
-                    ) : null}
-                  </div>
+                    <div className="relative mt-6">
+                      <h4
+                        className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
+                          isFeatured ? "text-white" : "text-slate-900"
+                        }`}
+                      >
+                        {card.title}
+                      </h4>
 
-                  <div className="relative mt-6">
-                    <h4
-                      className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
-                        isFeatured ? "text-white" : "text-slate-900"
-                      }`}
-                    >
-                      {card.title}
-                    </h4>
-
-                    <div
-                      className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-[13px] font-normal ${
-                        isFeatured
-                          ? "bg-white/14 text-white"
-                          : "bg-[#EEF7E6] text-[#67B357]"
-                      }`}
-                    >
-                      {!isFeatured ? <TrendUpIcon className="h-3 w-3" /> : null}
-                      <span>{card.badge}</span>
+                      <div
+                        className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-[13px] font-normal ${
+                          isFeatured
+                            ? "bg-white/14 text-white"
+                            : "bg-[#EEF7E6] text-[#67B357]"
+                        }`}
+                      >
+                        {!isFeatured ? <TrendUpIcon className="h-3 w-3" /> : null}
+                        <span>{card.badge}</span>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </Link>
               );
             })}
           </div>

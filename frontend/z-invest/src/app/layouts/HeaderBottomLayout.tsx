@@ -35,13 +35,16 @@ const HeaderBottomLayout = () => {
   );
   const isInvestRoute = location.pathname.startsWith("/invest/");
   const isGroupAccountRoute = location.pathname.startsWith("/group-account");
+  const isGroupPortfolioRoute = location.pathname === "/portfolio/group";
   const isProfileRoute = location.pathname === "/profile";
   const isProfileMenuOpen =
     isProfileRoute && openMenuLocationKey === location.key;
+  const hasPageLevelHeader =
+    isInvestRoute || isGroupAccountRoute || isGroupPortfolioRoute;
 
   return (
     <div className="relative min-h-screen bg-transparent">
-      {isInvestRoute || isGroupAccountRoute ? null : (
+      {hasPageLevelHeader ? null : (
         <Header
           showBackButton={!isProfileRoute}
           rightContent={
@@ -116,9 +119,7 @@ const HeaderBottomLayout = () => {
       ) : null}
 
       <main
-        className={
-          isInvestRoute || isGroupAccountRoute ? "pb-32" : "pb-32 pt-14"
-        }
+        className={hasPageLevelHeader ? "pb-32" : "pb-32 pt-14"}
       >
         <Outlet />
       </main>
