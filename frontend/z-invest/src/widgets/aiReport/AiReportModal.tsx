@@ -95,7 +95,7 @@ export default function AiReportModal({ onClose }: AiReportModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-[220] flex items-end justify-center">
       <div onClick={onClose} className="absolute inset-0 bg-black/55" />
 
       <div
@@ -311,15 +311,15 @@ export default function AiReportModal({ onClose }: AiReportModalProps) {
               <span>6. 밸류에이션 분석</span>
             </div>
 
-            <div className="mb-2 text-sm text-gray-700">
+            <div className="mb-5 text-sm text-gray-700">
               52주 변동폭 내 현재 주가 위치
             </div>
-            <div className="mb-2 rounded-full bg-gradient-to-r from-[#ef6a6a] via-[#f5b43a] to-[#55c0a2] p-[2px]">
+            <div className="mb-3 rounded-full bg-gradient-to-r from-[#ff4d6d] via-[#ffa31a] to-[#00c853] p-[2px]">
               <div className="relative h-2 rounded-full bg-white/65">
                 <div className="absolute right-[22%] top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-[#3f82f7] bg-white" />
               </div>
             </div>
-            <div className="mb-3 flex justify-between text-sm text-gray-600">
+            <div className="mb-4 flex justify-between text-sm text-gray-600">
               <div>
                 <div>52주 최저</div>
                 <div className="font-semibold text-gray-800">54,500원</div>
@@ -337,7 +337,7 @@ export default function AiReportModal({ onClose }: AiReportModalProps) {
           </section>
         </div>
 
-        <button className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#3f82f7] text-base font-semibold text-white shadow-[0_10px_18px_rgba(63,130,247,0.35)]">
+        <button className="mt-4  flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#3f82f7] text-base font-semibold text-white shadow-[0_10px_18px_rgba(63,130,247,0.35)]">
           <img src={MoneyIcon} alt="invest" className="h-5 w-5" />
           삼성전자 투자하기
         </button>
