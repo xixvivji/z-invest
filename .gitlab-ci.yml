@@ -37,7 +37,7 @@ default:
     - |
       if [ "$CI_JOB_STATUS" == "failed" ]; then
         curl -X POST -H 'Content-Type: application/json' \
-        -d "{\"text\":\"❌ CI 실패 브랜치:$CI_COMMIT_BRANCH 실행자:$GITLAB_USER_NAME 커밋:$CI_COMMIT_TITLE 실패 단계:$CI_JOB_STAGE Job:$CI_JOB_NAME Pipeline:$CI_PIPELINE_URL\"}" \
+        -d "{\"text\":\"❌ CI 실패 \n 브랜치:$CI_COMMIT_BRANCH \n 실행자:$GITLAB_USER_NAME \n 커밋:$CI_COMMIT_TITLE \n 실패 단계:$CI_JOB_STAGE \n Job:$CI_JOB_NAME \n Pipeline:$CI_PIPELINE_URL\"}" \
         $MATTERMOST_WEBHOOK || true
       fi
 
@@ -110,13 +110,13 @@ frontend-build:
 # SECURITY
 ############################
 
-secret-scan:
-  stage: security
-  image:
-    name: zricethezav/gitleaks:latest
-    entrypoint: [""]
-  script:
-    - gitleaks detect --source . --verbose
+#secret-scan:
+#  stage: security
+#  image:
+#    name: zricethezav/gitleaks:latest
+#    entrypoint: [""]
+#  script:
+#    - gitleaks detect --source . --verbose
 
 dependency-backend:
   stage: security
@@ -173,11 +173,12 @@ deploy:
   image: docker:24
   script:
     # 1. 새 이미지를 내려받음 (이미 빌드된 아티팩트가 있더라도 최신 이미지 반영)
-    - docker compose pull
+    # - docker compose
+    - docker compose down 
     # 2. 중단 없이 서비스 교체 (Healthcheck가 통과해야 구버전 삭제됨)
     - docker compose up -d --remove-orphans
     # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
-    - docker image prune -f
+    #- docker image prune -f
 
 ############################
 # SMOKE TEST

@@ -91,8 +91,8 @@ const AccountOpenStep1Page = () => {
       <Header title="계좌 개설" />
 
       <main className="mx-auto flex h-[100dvh] w-full max-w-[360px] flex-col box-border overflow-hidden px-4 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-20">
-        <div className="mb-8 grid grid-cols-5 gap-2">
-          {Array.from({ length: 5 }).map((_, index) => (
+        <div className="mb-8 grid grid-cols-4 gap-2">
+          {Array.from({ length: 4 }).map((_, index) => (
             <span
               key={index}
               className={`h-2 rounded-full ${index === 0 ? "bg-secondary" : "bg-[#d4d8e1]"}`}

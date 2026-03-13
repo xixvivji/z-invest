@@ -97,7 +97,7 @@ public class AuthController {
                 schema = @Schema(implementation = Map.class),
                 examples = @ExampleObject(value = """
                     {
-                      "refreshToken": "eyJhbGciOiJIUzI1NiJ9..."
+                      "refreshToken": "토큰내용"
                     }
                     """)
             )

@@ -1,6 +1,6 @@
 // header layout
 
-// AccountOpenStep1Page, AccountOpenStep2Page, AccountOpenStep3Page, AccountOpenStep4Page
+// AccountOpenStep1Page, AccountOpenStep2Page, AccountOpenStep3Page
 // FeedUploadPage, FeedSearchPage
 // GroupAccountVoteSuccessPage, GroupAccountVoteFailPage, GroupAccountCreatePage, GroupAccountConfirmInvestPage
 // StockHomePage, StockBuyPage, StockSellPage
