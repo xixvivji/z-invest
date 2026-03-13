@@ -162,9 +162,12 @@ deploy:
   stage: deploy
   image: docker:24
   script:
-    - docker compose down
+    # 1. 새 이미지를 내려받음 (이미 빌드된 아티팩트가 있더라도 최신 이미지 반영)
+    - docker compose pull
+    # 2. 중단 없이 서비스 교체 (Healthcheck가 통과해야 구버전 삭제됨)
     - docker compose up -d --remove-orphans
-    # CI runner가 직접 배포 컨테이너 제어하는것은 보안적으로 위험
+    # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
+    - docker image prune -f
 
 ############################
 # SMOKE TEST
