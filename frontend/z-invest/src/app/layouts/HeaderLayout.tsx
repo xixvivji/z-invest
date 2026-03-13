@@ -48,8 +48,9 @@ const HeaderLayout = () => {
   const { pathname } = useLocation();
   const isStockRoute = pathname.startsWith("/stock");
   const isAccountOpenRoute = pathname.startsWith("/account-open/");
+  const isInvestmentTestRoute = pathname.startsWith("/investment-test");
 
-  if (isStockRoute || isAccountOpenRoute) {
+  if (isStockRoute || isAccountOpenRoute || isInvestmentTestRoute) {
     return <Outlet />;
   }
 
