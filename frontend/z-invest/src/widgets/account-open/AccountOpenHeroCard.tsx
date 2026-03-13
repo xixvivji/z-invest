@@ -3,7 +3,7 @@ import CardBackground from "@/shared/assets/card/card.svg";
 
 interface AccountOpenHeroCardProps {
   title: ReactNode;
-  description: string;
+  description?: string;
 }
 
 const AccountOpenHeroCard = ({
@@ -23,9 +23,11 @@ const AccountOpenHeroCard = ({
         <h1 className="text-[25px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#1f2335]">
           {title}
         </h1>
-        <p className="mt-3 text-[15px] font-medium text-[#6f7890]">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-3 text-[15px] font-medium text-[#6f7890]">
+            {description}
+          </p>
+        ) : null}
       </div>
     </section>
   );
