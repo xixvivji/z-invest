@@ -1,0 +1,31 @@
+export interface AiVideoSummaryPoint {
+  text: string;
+}
+
+export interface AiIndicatorCard {
+  title: string;
+  subtitle: string;
+  valueText: string;
+  valueTone: "positive" | "warning";
+  description: string;
+}
+
+export interface AiRiskNewsItem {
+  score: number;
+  label: "영향력" | "리스크";
+  title: string;
+  source: string;
+  publishedAt: string;
+  tone: "positive" | "negative";
+}
+
+export interface FeedAiReportData {
+  reportTitle: string;
+  stockLabel: string;
+  videoSummary: AiVideoSummaryPoint[];
+  beginnerAnalysisTitle: string;
+  indicatorCards: AiIndicatorCard[];
+  riskNewsTitle: string;
+  riskNews: AiRiskNewsItem[];
+  ctaText: string;
+}

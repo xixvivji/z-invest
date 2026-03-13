@@ -1,7 +1,12 @@
 // src/features/feed/ui/FeedItem.tsx
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
+import {
+  FeedAiReportModal,
+  samsungFeedAiReportMock,
+} from "@/widgets/aiReport/feed-report";
 
 interface FeedItemProps {
   id: number;
@@ -18,7 +23,9 @@ export const FeedItem = ({
   userProfileUrl = "https://via.placeholder.com/100",
   isInitiallyFollowed = false,
 }: FeedItemProps) => {
+  const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
   const [isLiked, setIsLiked] = useState(false);
 
@@ -76,7 +83,11 @@ export const FeedItem = ({
                 반도체 수익성 개선 기대감이 높으며, 갤럭시 S24 시리즈의 성공적인
                 출시가 주가에 긍정적인 영향을 미칠 것으로 예상됩니다.
               </p>
-              <button className="w-full h-10 bg-white/10 rounded-lg text-white text-[13px] font-medium border border-white/10 active:bg-white/20 transition-colors">
+              <button
+                type="button"
+                onClick={() => setIsAiReportOpen(true)}
+                className="w-full h-10 bg-white/10 rounded-lg text-white text-[13px] font-medium border border-white/10 active:bg-white/20 transition-colors"
+              >
                 AI 종목 리포트 보러가기
               </button>
             </div>
@@ -93,7 +104,8 @@ export const FeedItem = ({
         <div className="pointer-events-auto">
           <Button
             variant="primary"
-            className="!bg-primary w-full h-[43px] text-[17px] gap-3 shadow-lg"
+            onClick={() => navigate("/stock")}
+            className="-mb-3 !bg-primary w-full h-[42px] text-[17px] gap-3 shadow-lg"
           >
             {renderIcon(icons.money, "text-white", "w-5 h-5", {})}
             소액 투자하기
@@ -162,6 +174,16 @@ export const FeedItem = ({
           </span>
         </div>
       </div>
+
+      <FeedAiReportModal
+        open={isAiReportOpen}
+        data={samsungFeedAiReportMock}
+        onClose={() => setIsAiReportOpen(false)}
+        onInvestClick={() => {
+          setIsAiReportOpen(false);
+          navigate("/invest/holdings");
+        }}
+      />
     </div>
   );
 };
