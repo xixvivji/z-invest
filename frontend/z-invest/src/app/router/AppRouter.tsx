@@ -16,7 +16,6 @@ import LoginPage from "@/pages/login/LoginPage";
 import AccountOpenStep1Page from "@/pages/account-open/step1/AccountOpenStep1Page";
 import AccountOpenStep2Page from "@/pages/account-open/step2/AccountOpenStep2Page";
 import AccountOpenStep3Page from "@/pages/account-open/step3/AccountOpenStep3Page";
-import AccountOpenStep4Page from "@/pages/account-open/step4/AccountOpenStep4Page";
 import AccountOpenCompletePage from "@/pages/account-open/complete/AccountOpenCompletePage";
 
 // feed
@@ -113,10 +112,6 @@ export function AppRouter() {
           <Route
             path="/account-open/step3"
             element={<AccountOpenStep3Page />}
-          />
-          <Route
-            path="/account-open/step4"
-            element={<AccountOpenStep4Page />}
           />
 
           {/* feed */}
