@@ -68,7 +68,7 @@ services:
     image: postgres:15-alpine
     container_name: z-invest-db
     ports:
-      - "127.0.0.1:5432:5432"
+      - "5432:5432"
     environment:
       - POSTGRES_DB=zinvest
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
