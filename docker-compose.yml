@@ -22,8 +22,7 @@ services:
   # 2. Frontend (2 Replicas)
   frontend:
     image: ${IMAGE_FRONTEND:-frontend:latest}
-    deploy:
-      replicas: 2
+    container_name: z-invest-frontend
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
       interval: 10s
@@ -38,8 +37,7 @@ services:
   # 3. Backend (2 Replicas)
   backend:
     image: ${IMAGE_BACKEND:-backend:latest}
-    deploy:
-      replicas: 2
+    container_name: z-invest-backend
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DB_URL=jdbc:postgresql://db:5432/zinvest
