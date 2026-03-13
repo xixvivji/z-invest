@@ -43,6 +43,24 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /** Refresh Token 발급 (Access Token 유효기간의 7배) */
+    public String createRefreshToken(String subject) {
+        Instant now = Instant.now();
+        Instant expiry = now.plus(authProperties.jwtExpireSeconds() * 7L, ChronoUnit.SECONDS);
+
+        return Jwts.builder()
+                .subject(subject)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(expiry))
+                .signWith(secretKey)
+                .compact();
+    }
+
+    /** 토큰에서 subject(userId) 추출 */
+    public String getSubject(String token) {
+        return parseClaims(token).getSubject();
+    }
+
     public Authentication getAuthentication(String token) {
         Claims claims = parseClaims(token);
         return new UsernamePasswordAuthenticationToken(
