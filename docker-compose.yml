@@ -45,6 +45,8 @@ services:
       - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
+      - AUTH_JWT_EXPIRE_SECONDS=1800
     healthcheck:
       # Actuator health endpoint를 체크 (서버가 완전히 떴는지 확인)
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
