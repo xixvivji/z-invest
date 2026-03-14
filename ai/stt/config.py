@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     output_dir: str = str(STT_DIR / "output")
     max_upload_size_mb: int = 200
     whisper_model_size: str = "small"
-    whisper_device: str = "auto"
+    whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
     whisper_language: str | None = None
     openai_api_key: str | None = None

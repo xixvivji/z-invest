@@ -24,6 +24,14 @@ Copy-Item ai/.env.example ai/.env
 python -m uvicorn ai.main:app --reload
 ```
 
+GPU 로컬 실행 참고:
+
+- `WHISPER_DEVICE=cuda`, `WHISPER_COMPUTE_TYPE=float16` 로 실행하려면 NVIDIA CUDA/cuDNN 런타임이 필요합니다.
+- 권장 설치 링크:
+  - CUDA Toolkit 12.9.1: https://developer.nvidia.com/cuda-12-9-1-download-archive
+  - cuDNN: https://developer.nvidia.com/cudnn
+- 로컬/운영 환경에 GPU 런타임이 없으면 `WHISPER_DEVICE=cpu`, `WHISPER_COMPUTE_TYPE=int8` 를 사용합니다.
+
 Swagger:
 
 - `http://127.0.0.1:8000/docs`

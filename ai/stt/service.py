@@ -165,8 +165,8 @@ def write_transcript_files(
     return txt_path, json_path
 
 
-@lru_cache(maxsize=1)
-def get_whisper_model():
+@lru_cache(maxsize=4)
+def _load_whisper_model(device: str, compute_type: str):
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -175,16 +175,45 @@ def get_whisper_model():
             f"({sys.executable}): {exc}. Run: pip install -r ai/requirements.txt"
         ) from exc
 
-    try:
-        return WhisperModel(
-            settings.whisper_model_size,
-            device=settings.whisper_device,
-            compute_type=settings.whisper_compute_type,
-        )
-    except RuntimeError as exc:
-        fallback_device = "auto"
-        fallback_compute_type = "int8"
+    return WhisperModel(
+        settings.whisper_model_size,
+        device=device,
+        compute_type=compute_type,
+    )
 
+
+def _build_transcript(segments) -> str:
+    transcript = " ".join(segment.text.strip() for segment in segments if segment.text).strip()
+    if not transcript:
+        transcript = "[EMPTY] no speech recognized"
+    return transcript
+
+
+def _is_cuda_runtime_error(exc: RuntimeError) -> bool:
+    error_message = str(exc).lower()
+    return any(
+        marker in error_message
+        for marker in ("cublas", "cudnn", "cuda", "cudart", "curand", "cufft")
+    )
+
+
+def _transcribe_with_model(model, source_path: Path) -> str:
+    segments, _ = model.transcribe(
+        str(source_path),
+        language=settings.whisper_language,
+        vad_filter=True,
+    )
+    return _build_transcript(segments)
+
+
+@lru_cache(maxsize=1)
+def get_whisper_model():
+    fallback_device = "cpu"
+    fallback_compute_type = "int8"
+
+    try:
+        return _load_whisper_model(settings.whisper_device, settings.whisper_compute_type)
+    except RuntimeError as exc:
         if (
             settings.whisper_device == fallback_device
             and settings.whisper_compute_type == fallback_compute_type
@@ -199,22 +228,33 @@ def get_whisper_model():
             fallback_compute_type,
             exc,
         )
-        return WhisperModel(
-            settings.whisper_model_size,
-            device=fallback_device,
-            compute_type=fallback_compute_type,
-        )
+        return _load_whisper_model(fallback_device, fallback_compute_type)
 
 
 def transcribe_media_file(source_path: Path) -> str:
+    fallback_device = "cpu"
+    fallback_compute_type = "int8"
     model = get_whisper_model()
 
-    segments, _ = model.transcribe(
-        str(source_path),
-        language=settings.whisper_language,
-        vad_filter=True,
-    )
-    transcript = " ".join(segment.text.strip() for segment in segments if segment.text).strip()
-    if not transcript:
-        transcript = "[EMPTY] no speech recognized"
-    return transcript
+    try:
+        return _transcribe_with_model(model, source_path)
+    except RuntimeError as exc:
+        if (
+            not _is_cuda_runtime_error(exc)
+            or (
+                settings.whisper_device == fallback_device
+                and settings.whisper_compute_type == fallback_compute_type
+            )
+        ):
+            raise
+
+        logger.warning(
+            "Whisper transcription failed with device=%s compute_type=%s. Retrying with %s/%s. Error: %s",
+            settings.whisper_device,
+            settings.whisper_compute_type,
+            fallback_device,
+            fallback_compute_type,
+            exc,
+        )
+        fallback_model = _load_whisper_model(fallback_device, fallback_compute_type)
+        return _transcribe_with_model(fallback_model, source_path)

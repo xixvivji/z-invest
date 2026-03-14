@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -15,6 +16,7 @@ from ai.stt.service import (
 )
 
 router = APIRouter(prefix="/ai/stt", tags=["stt"])
+logger = logging.getLogger(__name__)
 
 @router.post("", response_model=TranscribeResponse, summary="음성/영상 파일 전사")
 async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
@@ -33,8 +35,10 @@ async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
     try:
         transcript = await run_in_threadpool(transcribe_media_file, upload_path)
     except RuntimeError as exc:
+        logger.exception("STT transcription runtime error for file '%s'", file.filename)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
+        logger.exception("STT transcription failed for file '%s'", file.filename)
         raise HTTPException(status_code=500, detail=f"transcription failed: {exc}") from exc
 
     summary_bullets = await summarize_transcript_with_llm(transcript)
