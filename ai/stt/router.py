@@ -1,22 +1,22 @@
+from __future__ import annotations
+
 from pathlib import Path
 
-from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
-from app.core.config import settings
-from app.schemas.transcribe import TranscribeResponse
-from app.services.transcribe_service import (
+from ai.stt.config import settings
+from ai.stt.schemas import TranscribeResponse
+from ai.stt.service import (
     ensure_runtime_dirs,
     summarize_transcript_with_llm,
     transcribe_media_file,
     write_transcript_files,
 )
 
+router = APIRouter(prefix="/ai/stt", tags=["stt"])
 
-router = APIRouter(tags=["stt"])
-
-
-@router.post("/transcribe", response_model=TranscribeResponse)
+@router.post("", response_model=TranscribeResponse, summary="음성/영상 파일 전사")
 async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
     uploads_dir, _ = ensure_runtime_dirs()
     if not file.filename:
@@ -34,6 +34,8 @@ async def transcribe(file: UploadFile = File(...)) -> TranscribeResponse:
         transcript = await run_in_threadpool(transcribe_media_file, upload_path)
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"transcription failed: {exc}") from exc
 
     summary_bullets = await summarize_transcript_with_llm(transcript)
     summaries = (summary_bullets + ["", "", ""])[:3]

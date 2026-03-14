@@ -1,12 +1,16 @@
-﻿import json
+from __future__ import annotations
+
+import json
+import logging
 import re
-import subprocess
 import sys
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-from app.core.config import settings
+from ai.stt.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def ensure_runtime_dirs() -> tuple[Path, Path]:
@@ -26,31 +30,11 @@ def build_output_paths(source_name: str) -> tuple[Path, Path]:
     return txt_path, json_path
 
 
-def summarize_transcript(transcript: str, max_chars: int = 180) -> str:
-    if not transcript or transcript.startswith("[EMPTY]"):
-        return "No speech was recognized, so summary could not be generated."
-
-    chunks = [
-        chunk.strip()
-        for chunk in transcript.replace("?", ".").replace("!", ".").split(".")
-        if chunk.strip()
-    ]
-    summary = ". ".join(chunks[:2]).strip()
-    if not summary:
-        summary = transcript.strip()
-    if len(summary) > max_chars:
-        summary = summary[: max_chars - 1].rstrip() + "..."
-    if not summary.endswith("."):
-        summary += "."
-    return summary
-
-
 def _normalize_summary(text: str, max_chars: int = 320) -> str:
     normalized = text.replace("\r\n", "\n").strip()
     if not normalized:
         return normalized
 
-    # Keep bullet layout while trimming noisy spacing.
     lines = [re.sub(r"\s+", " ", line).strip() for line in normalized.split("\n")]
     lines = [line for line in lines if line]
     normalized = "\n".join(lines)
@@ -82,23 +66,12 @@ def extract_summary_bullets(summary_text: str, max_bullets: int = 3) -> list[str
     if has_bullet_lines and bullets:
         return bullets[:max_bullets]
 
-    # If the input is plain paragraph text, split it into sentence-level bullets.
-    if not bullets:
-        chunks = [
-            chunk.strip()
-            for chunk in re.split(r"[.!?]\s+|(?<=다)\.\s*|(?<=요)\.\s*", summary_text)
-            if chunk.strip()
-        ]
-        bullets = chunks
-
-    return bullets[:max_bullets]
-
-
-def format_bullet_summary(lines: list[str]) -> str:
-    cleaned = [line.strip() for line in lines if line and line.strip()]
-    if not cleaned:
-        return ""
-    return "\n".join(f"\u2022 {line}" for line in cleaned)
+    chunks = [
+        chunk.strip()
+        for chunk in re.split(r"[.!?]\s+|(?<=다)\.\s*|(?<=요)\.\s*", summary_text)
+        if chunk.strip()
+    ]
+    return chunks[:max_bullets]
 
 
 @lru_cache(maxsize=1)
@@ -111,7 +84,7 @@ def get_openai_client():
     except ImportError as exc:
         raise RuntimeError(
             "openai package is not installed in this Python environment "
-            f"({sys.executable}). Run: pip install -r requirements.txt"
+            f"({sys.executable}). Run: pip install -r ai/requirements.txt"
         ) from exc
 
     return AsyncOpenAI(
@@ -143,16 +116,16 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
                 {
                     "role": "user",
                     "content": (
-                        "\ub2e4\uc74c STT \uc6d0\ubb38\uc744 \ud55c\uad6d\uc5b4\ub85c \ud575\uc2ec\ub9cc \uc694\uc57d\ud574.\n"
-                        "\ucd9c\ub825 \ud615\uc2dd\uc740 \ubc18\ub4dc\uc2dc \uc544\ub798 \ud615\uc2dd\ub9cc \uc0ac\uc6a9\ud574:\n"
-                        "\u2022 (\ud575\uc2ec \uc694\uc57d 1)\n"
-                        "\u2022 (\ud575\uc2ec \uc694\uc57d 2)\n"
-                        "\u2022 (\ud575\uc2ec \uc694\uc57d 3)\n\n"
-                        "\uaddc\uce59:\n"
-                        "1) \uc815\ud655\ud788 3\uac1c \ubd88\ub9bf\ub9cc \uc791\uc131\n"
-                        "2) \uac01 \ubd88\ub9bf\uc740 18~35\uc790 \ub0b4\uc678\uc758 \uc9e7\uc740 \ubb38\uc7a5\n"
-                        "3) \uc885\ubaa9\uba85/\uc22b\uc790/\uc804\ub9dd/\ub9ac\uc2a4\ud06c \ub4f1 \ud22c\uc790 \ud310\ub2e8 \ud3ec\uc778\ud2b8 \uc6b0\uc120\n"
-                        "4) \uc11c\ub860, \uacb0\ub860, \uc81c\ubaa9, \ubc88\ud638, \ucd94\uac00 \ubb38\uc7a5 \uae08\uc9c0\n\n"
+                        "다음 STT 원문을 한국어로 핵심만 요약해.\n"
+                        "출력 형식은 반드시 아래 형식만 사용해:\n"
+                        "• (핵심 요약 1)\n"
+                        "• (핵심 요약 2)\n"
+                        "• (핵심 요약 3)\n\n"
+                        "규칙:\n"
+                        "1) 정확히 3개 불릿만 작성\n"
+                        "2) 각 불릿은 18~35자 내외의 짧은 문장\n"
+                        "3) 종목명/숫자/전망/리스크 등 투자 판단 포인트 우선\n"
+                        "4) 서론, 결론, 제목, 번호, 추가 문장 금지\n\n"
                         f"Transcript:\n{transcript}"
                     ),
                 },
@@ -192,29 +165,6 @@ def write_transcript_files(
     return txt_path, json_path
 
 
-def extract_wav_from_media(source_path: Path) -> Path:
-    wav_path = source_path.with_suffix(".wav")
-    command = [
-        "ffmpeg",
-        "-y",
-        "-i",
-        str(source_path),
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        str(wav_path),
-    ]
-    try:
-        subprocess.run(command, check=True, capture_output=True)
-    except FileNotFoundError as exc:
-        raise RuntimeError("ffmpeg is not installed or not found in PATH.") from exc
-    except subprocess.CalledProcessError as exc:
-        stderr = exc.stderr.decode("utf-8", errors="ignore") if exc.stderr else "unknown ffmpeg error"
-        raise RuntimeError(f"ffmpeg failed to extract audio: {stderr}") from exc
-    return wav_path
-
-
 @lru_cache(maxsize=1)
 def get_whisper_model():
     try:
@@ -222,29 +172,49 @@ def get_whisper_model():
     except ImportError as exc:
         raise RuntimeError(
             "faster-whisper import failed in this Python environment "
-            f"({sys.executable}): {exc}. Run: pip install -r requirements.txt"
+            f"({sys.executable}): {exc}. Run: pip install -r ai/requirements.txt"
         ) from exc
 
-    return WhisperModel(
-        settings.whisper_model_size,
-        device=settings.whisper_device,
-        compute_type=settings.whisper_compute_type,
-    )
+    try:
+        return WhisperModel(
+            settings.whisper_model_size,
+            device=settings.whisper_device,
+            compute_type=settings.whisper_compute_type,
+        )
+    except RuntimeError as exc:
+        fallback_device = "auto"
+        fallback_compute_type = "int8"
+
+        if (
+            settings.whisper_device == fallback_device
+            and settings.whisper_compute_type == fallback_compute_type
+        ):
+            raise RuntimeError(f"failed to initialize whisper model: {exc}") from exc
+
+        logger.warning(
+            "Whisper init failed with device=%s compute_type=%s. Falling back to %s/%s. Error: %s",
+            settings.whisper_device,
+            settings.whisper_compute_type,
+            fallback_device,
+            fallback_compute_type,
+            exc,
+        )
+        return WhisperModel(
+            settings.whisper_model_size,
+            device=fallback_device,
+            compute_type=fallback_compute_type,
+        )
 
 
 def transcribe_media_file(source_path: Path) -> str:
-    wav_path = extract_wav_from_media(source_path)
-    try:
-        model = get_whisper_model()
-        segments, _ = model.transcribe(
-            str(wav_path),
-            language=settings.whisper_language,
-            vad_filter=True,
-        )
-        transcript = " ".join(segment.text.strip() for segment in segments if segment.text).strip()
-        if not transcript:
-            transcript = "[EMPTY] no speech recognized"
-        return transcript
-    finally:
-        if wav_path.exists():
-            wav_path.unlink()
+    model = get_whisper_model()
+
+    segments, _ = model.transcribe(
+        str(source_path),
+        language=settings.whisper_language,
+        vad_filter=True,
+    )
+    transcript = " ".join(segment.text.strip() for segment in segments if segment.text).strip()
+    if not transcript:
+        transcript = "[EMPTY] no speech recognized"
+    return transcript

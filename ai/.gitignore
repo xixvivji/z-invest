@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.py[cod]
+news/*.db
+news/*.db-journal
+news/*.sqlite
+news/*.sqlite3
+stt/uploads/*
+stt/output/*
+!stt/uploads/.gitkeep
+!stt/output/.gitkeep
