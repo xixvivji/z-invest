@@ -1,0 +1,97 @@
+package com.ssafy.backend.domain.stock.service;
+
+import com.ssafy.backend.domain.stock.dto.ChartInterval;
+import com.ssafy.backend.domain.stock.dto.StockCandleResponse;
+import com.ssafy.backend.domain.stock.dto.StockChartResponse;
+import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
+import com.ssafy.backend.domain.stock.entity.Stock;
+import com.ssafy.backend.domain.stock.entity.StockDailyCandle;
+import com.ssafy.backend.domain.stock.entity.StockMinuteCandle;
+import com.ssafy.backend.domain.stock.kis.KisStockClient;
+import com.ssafy.backend.domain.stock.repository.StockDailyCandleRepository;
+import com.ssafy.backend.domain.stock.repository.StockMinuteCandleRepository;
+import java.util.Collections;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class StockMarketDataService {
+    private final KisStockClient kisStockClient;
+    private final StockDailyCandleRepository stockDailyCandleRepository;
+    private final StockMinuteCandleRepository stockMinuteCandleRepository;
+
+    public StockPriceResponse getCurrentPrice(Stock stock) {
+        return kisStockClient.getCurrentPrice(stock);
+    }
+
+    public StockChartResponse getChart(Stock stock, ChartInterval interval, int count) {
+        int safeCount = Math.max(1, count);
+        List<StockCandleResponse> storedCandles = interval == ChartInterval.DAILY
+                ? readDailyCandles(stock, safeCount)
+                : readMinuteCandles(stock, safeCount);
+
+        if (!storedCandles.isEmpty()) {
+            return StockChartResponse.builder()
+                    .code(stock.getCode())
+                    .name(stock.getName())
+                    .market(stock.getMarket().name())
+                    .interval(interval)
+                    .requestedCount(safeCount)
+                    .candleCount(storedCandles.size())
+                    .source("DB")
+                    .firstCandleAt(storedCandles.get(0).getTimestamp().toString())
+                    .lastCandleAt(storedCandles.get(storedCandles.size() - 1).getTimestamp().toString())
+                    .candles(storedCandles)
+                    .build();
+        }
+
+        return kisStockClient.getChart(stock, interval, safeCount);
+    }
+
+    private List<StockCandleResponse> readDailyCandles(Stock stock, int count) {
+        List<StockCandleResponse> candles = stockDailyCandleRepository.findByStockOrderByTradeDateDesc(stock, PageRequest.of(0, count))
+                .stream()
+                .map(this::toDailyResponse)
+                .toList();
+        return reverse(candles);
+    }
+
+    private List<StockCandleResponse> readMinuteCandles(Stock stock, int count) {
+        List<StockCandleResponse> candles = stockMinuteCandleRepository.findByStockOrderByCandleTimeDesc(stock, PageRequest.of(0, count))
+                .stream()
+                .map(this::toMinuteResponse)
+                .toList();
+        return reverse(candles);
+    }
+
+    private StockCandleResponse toDailyResponse(StockDailyCandle candle) {
+        return StockCandleResponse.builder()
+                .timestamp(candle.getTradeDate().atStartOfDay())
+                .openPrice(candle.getOpenPrice())
+                .highPrice(candle.getHighPrice())
+                .lowPrice(candle.getLowPrice())
+                .closePrice(candle.getClosePrice())
+                .volume(candle.getVolume())
+                .build();
+    }
+
+    private StockCandleResponse toMinuteResponse(StockMinuteCandle candle) {
+        return StockCandleResponse.builder()
+                .timestamp(candle.getCandleTime())
+                .openPrice(candle.getOpenPrice())
+                .highPrice(candle.getHighPrice())
+                .lowPrice(candle.getLowPrice())
+                .closePrice(candle.getClosePrice())
+                .volume(candle.getVolume())
+                .build();
+    }
+
+    private List<StockCandleResponse> reverse(List<StockCandleResponse> candles) {
+        List<StockCandleResponse> copy = new java.util.ArrayList<>(candles);
+        Collections.reverse(copy);
+        return copy;
+    }
+}
