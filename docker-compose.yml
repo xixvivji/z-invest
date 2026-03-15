@@ -24,10 +24,7 @@ services:
 
   # 2. Frontend
   frontend:
-    image: ${IMAGE_FRONTEND:-frontend:latest}
-    build:
-      context: ./frontend/z-invest
-      dockerfile: Dockerfile
+    image: chanyuj/frontend:latest
     depends_on:
       - backend
     networks:
@@ -41,10 +38,7 @@ services:
 
   # 3. Backend
   backend:
-    image: ${IMAGE_BACKEND:-backend:latest}
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: chanyuj/backend:latest
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DB_URL=jdbc:postgresql://db:5432/zinvest
@@ -93,9 +87,7 @@ services:
 
   # 5. AI Service (STT & News)
   ai:
-    build:
-      context: ./ai
-      dockerfile: Dockerfile
+    image: chanyuj/ai:latest
     volumes:
       - ./ai/stt/uploads:/app/uploads
       - ./ai/stt/output:/app/output
