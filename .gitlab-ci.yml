@@ -187,6 +187,18 @@ ai-docker-build:
     - docker push chanyuj/ai:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/ai:latest
 
+nginx-docker-build:
+  stage: docker-build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
+    - docker build -t chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} ./infra/nginx
+    - docker tag chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} chanyuj/nginx-proxy:latest
+    - docker push chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA}
+    - docker push chanyuj/nginx-proxy:latest
+
 # smoke test
 
 ############################
@@ -203,7 +215,7 @@ deploy:
     - docker compose pull backend-blue backend-green frontend-blue frontend-green ai redis db
     - docker compose build nginx-proxy
     # Green 배포
-    - docker compose up -d backend-green frontend-green ai --remove-orphans
+    - docker compose up -d nginx-proxy backend-green frontend-green ai --remove-orphans
 
     # Backend Green Healthcheck 확인
     #- |
@@ -240,7 +252,7 @@ deploy:
     #  fi
 
     # Nginx reload (트래픽 전환)
-    - docker compose exec nginx-proxy nginx -s reload
+    #- docker compose exec nginx-proxy nginx -s reload
 
     # Blue 정리
     - docker compose rm -sf backend-blue frontend-blue
