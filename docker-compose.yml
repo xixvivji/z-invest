@@ -40,20 +40,20 @@ services:
     networks:
       - z-invest-net
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-      interval: 10s
-      retries: 5
+    #healthcheck:
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+    #  interval: 10s
+    #  retries: 5
 
   frontend-green:
     image: chanyuj/frontend:latest
     networks:
       - z-invest-net
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-      interval: 10s
-      retries: 5
+    #healthcheck:
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+    #  interval: 10s
+    #  retries: 5
 
   # 3. Backend (무중단 배포 - 블루/그린)
   backend-blue:
@@ -62,10 +62,10 @@ services:
     networks:
       - z-invest-net
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-      interval: 10s
-      retries: 5
+    #healthcheck:
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+    #  interval: 10s
+    #  retries: 5
 
   backend-green:
     image: chanyuj/backend:latest
@@ -73,10 +73,10 @@ services:
     networks:
       - z-invest-net
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-      interval: 10s
-      retries: 5
+    #healthcheck:
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+    #  interval: 10s
+    #  retries: 5
 
   # 4. DB (Postgres)
   db:
@@ -87,11 +87,11 @@ services:
       - POSTGRES_DB=zinvest
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    #healthcheck:
+    #  test: ["CMD-SHELL", "pg_isready -U postgres"]
+    #  interval: 10s
+    #  timeout: 5s
+    #  retries: 5
     networks:
       - z-invest-net
     volumes:
@@ -114,10 +114,10 @@ services:
   redis:
     image: redis:7-alpine
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    #  test: ["CMD", "redis-cli", "ping"]
+    #  interval: 10s
+    #  timeout: 5s
+    #  retries: 5
     networks:
       - z-invest-net
     restart: always

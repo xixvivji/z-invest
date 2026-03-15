@@ -203,19 +203,39 @@ deploy:
     - docker compose pull backend-blue backend-green frontend-blue frontend-green ai redis db
     - docker compose build nginx-proxy
     # Green 배포
-    - docker compose up -d backend-green frontend-green ai
-    # Healthcheck 확인
+    - docker compose up -d backend-green frontend-green ai --remove-orphans
+
+    # Backend Green Healthcheck 확인
     - |
-      for i in {1..10}; do
-        STATUS=$(docker inspect --format='{{.State.Health.Status}}' backend-green)
+      echo "Checking backend-green health..."
+      for i in {1..20}; do
+        STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Health.Status}}')
         if [ "$STATUS" == "healthy" ]; then
-          echo "Green ready"
+          echo "backend-green is healthy ✅"
           break
         fi
+        echo "backend-green not ready, waiting..."
         sleep 5
       done
       if [ "$STATUS" != "healthy" ]; then
-        echo "Green failed, abort"
+        echo "backend-green failed health check ❌"
+        exit 1
+      fi
+
+    # Frontend Green Healthcheck 확인
+    - |
+      echo "Checking frontend-green health..."
+      for i in {1..20}; do
+        STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Health.Status}}')
+        if [ "$STATUS" == "healthy" ]; then
+          echo "frontend-green is healthy ✅"
+          break
+        fi
+        echo "frontend-green not ready, waiting..."
+        sleep 5
+      done
+      if [ "$STATUS" != "healthy" ]; then
+        echo "frontend-green failed health check ❌"
         exit 1
       fi
 
