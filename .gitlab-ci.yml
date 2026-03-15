@@ -152,22 +152,22 @@ container-scan:
 ############################
 
 backend-docker-build:
-  stage: build
+  stage: docker-build
   image: docker:24
   services:
     - docker:dind
   script:
-    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/backend:${CI_COMMIT_SHORT_SHA} ./backend
-    - docker push registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/backend:${CI_COMMIT_SHORT_SHA}
+    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/s14p21c101/backend:${CI_COMMIT_SHORT_SHA} ./backend
+    - docker push registry.ssafy.io/s14-fintech-finance-sub1/s14p21c101/backend:${CI_COMMIT_SHORT_SHA}
 
 frontend-docker-build:
-  stage: build
+  stage: docker-build
   image: docker:24
   services:
     - docker:dind
   script:
-    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
-    - docker push registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/frontend:${CI_COMMIT_SHORT_SHA}
+    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/s14p21c101/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
+    - docker push registry.ssafy.io/s14-fintech-finance-sub1/s14p21c101/frontend:${CI_COMMIT_SHORT_SHA}
 
 # smoke test
 
