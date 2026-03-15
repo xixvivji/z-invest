@@ -148,7 +148,7 @@ container-scan:
     - trivy fs .
 
 ############################
-# SECURITY
+# docker-build
 ############################
 
 backend-docker-build:

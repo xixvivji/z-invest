@@ -17,12 +17,12 @@ services:
       context: ./infra/nginx
     image: z-invest-nginx-proxy:latest
     container_name: z-invest-nginx-proxy
-    entrypoint: ["nginx", "-g", "daemon off;"]
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./infra/nginx/conf.d:/etc/nginx/conf.d
     depends_on:
       frontend-blue:
         condition: service_started
@@ -34,49 +34,33 @@ services:
       - z-invest-net
     restart: always
 
-  # 2. Frontend (무중단 배포 - 블루/그린)
-  frontend-blue:
-    image: chanyuj/frontend:latest
-    networks:
-      - z-invest-net
-    restart: always
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-    #  interval: 10s
-    #  retries: 5
-
-  frontend-green:
-    image: chanyuj/frontend:latest
-    networks:
-      - z-invest-net
-    restart: always
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-    #  interval: 10s
-    #  retries: 5
-
-  # 3. Backend (무중단 배포 - 블루/그린)
-  backend-blue:
+  # 2. BE 블루/그린
+  backend-blue: &backend-template
     image: chanyuj/backend:latest
     environment: *backend-env
     networks:
       - z-invest-net
     restart: always
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-    #  interval: 10s
-    #  retries: 5
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      retries: 5
 
   backend-green:
-    image: chanyuj/backend:latest
-    environment: *backend-env
+    <<: *backend-template
+
+  # 3. FE 블루/그린
+  frontend-blue: &frontend-template
+    image: chanyuj/frontend:latest
     networks:
       - z-invest-net
     restart: always
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-    #  interval: 10s
-    #  retries: 5
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      interval: 10s
+
+  frontend-green:
+    <<: *frontend-template
 
   # 4. DB (Postgres)
   db:
