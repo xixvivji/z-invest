@@ -150,7 +150,7 @@ deploy:
     # 1. 새 이미지를 내려받음 (이미 빌드된 아티팩트가 있더라도 최신 이미지 반영)
     - docker compose down 
     # 2. 중단 없이 서비스 교체 (Healthcheck가 통과해야 구버전 삭제됨)
-    - docker compose up -d --remove-orphans
+    - docker compose up -d --build --remove-orphans
     # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
     - docker image prune -f 
 
