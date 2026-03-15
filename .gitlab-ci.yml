@@ -200,12 +200,31 @@ deploy:
     - docker:dind
   script:
     - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker compose pull backend frontend ai redis db    
+    - docker compose pull backend-blue backend-green frontend-blue frontend-green ai redis db
     - docker compose build nginx-proxy
-    - docker compose up -d --scale backend=2 --scale frontend=2 --remove-orphans
-    # 안 쓰는 예전 이미지 정리 (용량 확보)
-    - docker image prune -f 
+    # Green 배포
+    - docker compose up -d backend-green frontend-green ai
+    # Healthcheck 확인
+    - |
+      for i in {1..10}; do
+        STATUS=$(docker inspect --format='{{.State.Health.Status}}' backend-green)
+        if [ "$STATUS" == "healthy" ]; then
+          echo "Green ready"
+          break
+        fi
+        sleep 5
+      done
+      if [ "$STATUS" != "healthy" ]; then
+        echo "Green failed, abort"
+        exit 1
+      fi
 
+    # Nginx reload (트래픽 전환)
+    - docker compose exec nginx-proxy nginx -s reload
+
+    # Blue 정리
+    - docker compose rm -sf backend-blue frontend-blue
+    
 ############################
 # SUCCESS NOTIFY
 ############################

@@ -22,48 +22,60 @@ services:
       - z-invest-net
     restart: always
 
-  # 2. Frontend
-  frontend:
+  # 2. Frontend (무중단 배포 - 블루/그린)
+  frontend-blue:
     image: chanyuj/frontend:latest
-    depends_on:
-      - backend
     networks:
       - z-invest-net
     restart: always
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-    #  interval: 10s
-    #  timeout: 5s
-    #  retries: 3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      interval: 10s
+      retries: 5
 
-  # 3. Backend
-  backend:
-    image: chanyuj/backend:latest
-    environment:
-      - SPRING_PROFILES_ACTIVE=prod
-      - DB_URL=jdbc:postgresql://db:5432/zinvest
-      - DB_USERNAME=${POSTGRES_USER}
-      - DB_PASSWORD=${POSTGRES_PASSWORD}
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      #- REDIS_PASSWORD=${REDIS_PASSWORD}
-      - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
-      - AUTH_JWT_EXPIRE_SECONDS=1800
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+  frontend-green:
+    image: chanyuj/frontend:latest
     networks:
       - z-invest-net
     restart: always
-    #healthcheck:
-      # Actuator health endpoint를 체크 (서버가 완전히 떴는지 확인)
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-    #  interval: 20s
-    #  timeout: 10s
-    #  retries: 5
-    #  start_period: 40s # 초기 실행 시 대기 시간
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      interval: 10s
+      retries: 5
+
+  # 3. Backend (무중단 배포 - 블루/그린)
+  backend-env: &backend-env
+    SPRING_PROFILES_ACTIVE: prod
+    DB_URL: jdbc:postgresql://db:5432/zinvest
+    DB_USERNAME: ${POSTGRES_USER}
+    DB_PASSWORD: ${POSTGRES_PASSWORD}
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    # REDIS_PASSWORD
+    AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+    AUTH_JWT_EXPIRE_SECONDS: 1800
+
+  backend-blue:
+    image: chanyuj/backend:latest
+    environment: *backend-env
+    networks:
+      - z-invest-net
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      retries: 5
+
+  backend-green:
+    image: chanyuj/backend:latest
+    environment: *backend-env
+    networks:
+      - z-invest-net
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      retries: 5
 
   # 4. DB (Postgres)
   db:
