@@ -175,6 +175,18 @@ frontend-docker-build:
     - docker push chanyuj/frontend:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/frontend:latest
 
+ai-docker-build:
+  stage: docker-build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
+    - docker build -t chanyuj/ai:${CI_COMMIT_SHORT_SHA} ./ai
+    - docker tag chanyuj/ai:${CI_COMMIT_SHORT_SHA} chanyuj/ai:latest
+    - docker push chanyuj/ai:${CI_COMMIT_SHORT_SHA}
+    - docker push chanyuj/ai:latest
+
 # smoke test
 
 ############################
