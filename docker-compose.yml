@@ -22,47 +22,39 @@ services:
       - z-invest-net
     restart: always
 
-  # 2. Frontend (2 Replicas)
+  # 2. Frontend
   frontend:
     image: ${IMAGE_FRONTEND:-frontend:latest}
     build:
       context: ./frontend/z-invest
       dockerfile: Dockerfile
-    container_name: z-invest-frontend
-    #healthcheck:
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-    #  interval: 10s
-    #  timeout: 5s
-    #  retries: 3
     depends_on:
       - backend
     networks:
       - z-invest-net
     restart: always
+    #healthcheck:
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+    #  interval: 10s
+    #  timeout: 5s
+    #  retries: 3
 
-  # 3. Backend (2 Replicas)
+  # 3. Backend
   backend:
     image: ${IMAGE_BACKEND:-backend:latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: z-invest-backend
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DB_URL=jdbc:postgresql://db:5432/zinvest
-      - DB_USERNAME=postgres
-      - DB_PASSWORD=postgres
+      - DB_USERNAME=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      #- REDIS_PASSWORD=${REDIS_PASSWORD}
       - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
       - AUTH_JWT_EXPIRE_SECONDS=1800
-    #healthcheck:
-      # Actuator health endpoint를 체크 (서버가 완전히 떴는지 확인)
-    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
-    #  interval: 20s
-    #  timeout: 10s
-    #  retries: 5
-    #  start_period: 40s # 초기 실행 시 대기 시간
     depends_on:
       db:
         condition: service_healthy
@@ -71,11 +63,17 @@ services:
     networks:
       - z-invest-net
     restart: always
+    #healthcheck:
+      # Actuator health endpoint를 체크 (서버가 완전히 떴는지 확인)
+    #  test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+    #  interval: 20s
+    #  timeout: 10s
+    #  retries: 5
+    #  start_period: 40s # 초기 실행 시 대기 시간
 
   # 4. DB (Postgres)
   db:
     image: postgres:15-alpine
-    container_name: z-invest-db
     ports:
       - "127.0.0.1:5432:5432"
     environment:
@@ -98,7 +96,6 @@ services:
     build:
       context: ./ai
       dockerfile: Dockerfile
-    container_name: z-invest-ai
     volumes:
       - ./ai/stt/uploads:/app/uploads
       - ./ai/stt/output:/app/output
@@ -111,7 +108,6 @@ services:
   # 6. Redis
   redis:
     image: redis:7-alpine
-    container_name: z-invest-redis
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
