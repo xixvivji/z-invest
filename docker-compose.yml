@@ -5,7 +5,7 @@ services:
       context: ./infra/nginx
     image: z-invest-nginx-proxy:latest
     container_name: z-invest-nginx-proxy
-    command: ["tail", "-f", "/dev/null"]
+    entrypoint: ["nginx", "-g", "daemon off;"]
     ports:
       - "80:80"
       - "443:443"
