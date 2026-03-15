@@ -74,6 +74,11 @@ backend-test:
 backend-build:
   stage: build
   image: gradle:8-jdk17
+  cache:
+    key: backend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/.gradle/
+      - backend/build/cache
   script:
     - cd $BACKEND_DIR
     - ./gradlew bootJar
@@ -84,6 +89,11 @@ backend-build:
 frontend-build:
   stage: build
   image: node:24
+  cache:
+    key: frontend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - frontend/z-invest/node_modules/
+      - frontend/z-invest/package-lock.json
   script:
     - cd $FRONTEND_DIR
     - npm ci
