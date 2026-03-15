@@ -209,7 +209,7 @@ deploy:
     - |
       echo "Checking backend-green health..."
       for i in {1..20}; do
-        STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Health.Status}}')
+        STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Status}}')  # .State.Health.Status여야함
         if [ "$STATUS" == "healthy" ]; then
           echo "backend-green is healthy ✅"
           break
