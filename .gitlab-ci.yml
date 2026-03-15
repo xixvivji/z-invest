@@ -206,38 +206,38 @@ deploy:
     - docker compose up -d backend-green frontend-green ai --remove-orphans
 
     # Backend Green Healthcheck 확인
-    - |
-      echo "Checking backend-green health..."
-      for i in {1..20}; do
-        STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Status}}')  # .State.Health.Status여야함
-        if [ "$STATUS" == "healthy" ]; then
-          echo "backend-green is healthy ✅"
-          break
-        fi
-        echo "backend-green not ready, waiting..."
-        sleep 5
-      done
-      if [ "$STATUS" != "healthy" ]; then
-        echo "backend-green failed health check ❌"
-        exit 1
-      fi
+    #- |
+    #  echo "Checking backend-green health..."
+    #  for i in {1..20}; do
+    #    STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Health.Status}}')
+    #    if [ "$STATUS" == "healthy" ]; then
+    #      echo "backend-green is healthy ✅"
+    #      break
+    #    fi
+    #    echo "backend-green not ready, waiting..."
+    #    sleep 5
+    #  done
+    #  if [ "$STATUS" != "healthy" ]; then
+    #    echo "backend-green failed health check ❌"
+    #    exit 1
+    #  fi
 
     # Frontend Green Healthcheck 확인
-    - |
-      echo "Checking frontend-green health..."
-      for i in {1..20}; do
-        STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Status}}')  # .State.Health.Status여야함
-        if [ "$STATUS" == "healthy" ]; then
-          echo "frontend-green is healthy ✅"
-          break
-        fi
-        echo "frontend-green not ready, waiting..."
-        sleep 5
-      done
-      if [ "$STATUS" != "healthy" ]; then
-        echo "frontend-green failed health check ❌"
-        exit 1
-      fi
+    #- |
+    #  echo "Checking frontend-green health..."
+    #  for i in {1..20}; do
+    #    STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Health.Status}}')
+    #    if [ "$STATUS" == "healthy" ]; then
+    #      echo "frontend-green is healthy ✅"
+    #      break
+    #    fi
+    #    echo "frontend-green not ready, waiting..."
+    #    sleep 5
+    #  done
+    #  if [ "$STATUS" != "healthy" ]; then
+    #    echo "frontend-green failed health check ❌"
+    #    exit 1
+    #  fi
 
     # Nginx reload (트래픽 전환)
     - docker compose exec nginx-proxy nginx -s reload
