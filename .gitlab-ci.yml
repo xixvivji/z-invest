@@ -157,6 +157,7 @@ backend-docker-build:
   services:
     - docker:dind
   script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
     - docker build -t chanyuj/backend:${CI_COMMIT_SHORT_SHA} ./backend
     - docker tag chanyuj/backend:${CI_COMMIT_SHORT_SHA} chanyuj/backend:latest
     - docker push chanyuj/backend:${CI_COMMIT_SHORT_SHA}
@@ -168,6 +169,7 @@ frontend-docker-build:
   services:
     - docker:dind
   script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
     - docker build -t chanyuj/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
     - docker tag chanyuj/frontend:${CI_COMMIT_SHORT_SHA} chanyuj/frontend:latest
     - docker push chanyuj/frontend:${CI_COMMIT_SHORT_SHA}
