@@ -107,7 +107,7 @@ services:
     networks:
       - z-invest-net
     depends_on:
-      - backend
+      - backend-blue
     restart: always
 
   # 6. Redis
