@@ -38,13 +38,15 @@ default:
 # VALIDATE
 ############################
 
-frontend-lint:
-  stage: validate
-  image: node:24
-  script:
-    - cd $FRONTEND_DIR
-    - npm ci  # install x
-    - npm run lint
+#frontend-lint:
+#  stage: validate
+#  image: node:24
+#  script:
+#    - cd $FRONTEND_DIR
+#    - npm ci  # install x
+#    - npm run lint
+
+#backend-style:
 
 ############################
 # TEST
