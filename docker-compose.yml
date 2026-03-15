@@ -1,3 +1,15 @@
+# yaml anchor 정의는 services 밖에 둔다
+x-backend-env: &backend-env
+  SPRING_PROFILES_ACTIVE: prod
+  DB_URL: jdbc:postgresql://db:5432/zinvest
+  DB_USERNAME: ${POSTGRES_USER}
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  #REDIS_PASSWORD
+  AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+  AUTH_JWT_EXPIRE_SECONDS: 1800
+
 services:
   # 1. Global Nginx (Gateway) - 모든 서비스가 건강(Healthy)할 때만 외부 요청을 받음
   nginx-proxy:
@@ -44,17 +56,6 @@ services:
       retries: 5
 
   # 3. Backend (무중단 배포 - 블루/그린)
-  backend-env: &backend-env
-    SPRING_PROFILES_ACTIVE: prod
-    DB_URL: jdbc:postgresql://db:5432/zinvest
-    DB_USERNAME: ${POSTGRES_USER}
-    DB_PASSWORD: ${POSTGRES_PASSWORD}
-    REDIS_HOST: redis
-    REDIS_PORT: 6379
-    # REDIS_PASSWORD
-    AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
-    AUTH_JWT_EXPIRE_SECONDS: 1800
-
   backend-blue:
     image: chanyuj/backend:latest
     environment: *backend-env
