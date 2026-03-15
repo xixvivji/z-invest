@@ -200,9 +200,10 @@ deploy:
     - docker:dind
   script:
     - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker compose pull # registry에서 최신 이미지 가져옴
+    - docker compose pull backend frontend ai redis db    
+    - docker compose build nginx-proxy
     - docker compose up -d --scale backend=2 --scale frontend=2 --remove-orphans
-    # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
+    # 안 쓰는 예전 이미지 정리 (용량 확보)
     - docker image prune -f 
 
 ############################
