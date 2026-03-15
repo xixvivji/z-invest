@@ -226,7 +226,7 @@ deploy:
     - |
       echo "Checking frontend-green health..."
       for i in {1..20}; do
-        STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Health.Status}}')
+        STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Status}}')  # .State.Health.Status여야함
         if [ "$STATUS" == "healthy" ]; then
           echo "frontend-green is healthy ✅"
           break
