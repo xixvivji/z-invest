@@ -1,28 +1,22 @@
 stages:
-  - validate  # (for CI 리소스, test는 build 포함하고 build는 리소스가 많이 투입됨)
-  - test  # build보다 먼저
+  - validate
+  - test
   - build
   - security
-  - docker
   - deploy
-#  - smoke_test  
   - notify
-  # 코드 검증 → 기능 검증 → artifact 생성 → 보안 검증 → 배포 이미지 생성 → 배포 -> 배포된 서비스 최소 기능 테스트
-  # 캐싱 전략과 security, 실행 흐름의 성능과 효율성 검증
+
 variables:
   FRONTEND_DIR: frontend/z-invest
   BACKEND_DIR: backend
-  AI_STT_DIR: ai/stt
-  IMAGE_BACKEND: backend:$CI_COMMIT_SHORT_SHA
-  IMAGE_FRONTEND: frontend/z-invest:$CI_COMMIT_SHORT_SHA
-  IMAGE_AI_STT: ai-stt:$CI_COMMIT_SHORT_SHA
+  AI_DIR: ai
 
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
 default:
-  after_script: # job 마다 실행환경(image) 다름
+  after_script:
     - |
       # curl 설치가 필요한 경우만 설치. 보통 환경엔 x
       if ! command -v curl >/dev/null 2>&1; then
@@ -33,7 +27,6 @@ default:
           apt-get update -y && apt-get install -y curl
         fi
       fi
-
     - |
       if [ "$CI_JOB_STATUS" == "failed" ]; then
         curl -X POST -H 'Content-Type: application/json' \
@@ -50,15 +43,8 @@ frontend-lint:
   image: node:24
   script:
     - cd $FRONTEND_DIR
-    - npm ci  # install x    - npm run lint
-
-#backend-style:
-#  stage: validate
-#  image: gradle:8-jdk17
-#  script:
-#    - cd $BACKEND_DIR
-#    - ./gradlew checkstyleMain # lint 역할
-
+    - npm ci  # install x
+    - npm run lint
 
 ############################
 # TEST
@@ -70,7 +56,6 @@ backend-test:
   script:
     - cd $BACKEND_DIR
     - ./gradlew test
-
 
 #frontend-test:
 #  stage: test
@@ -105,7 +90,6 @@ frontend-build:
     paths:
       - frontend/z-invest/dist
 
-
 ############################
 # SECURITY
 ############################
@@ -121,7 +105,7 @@ frontend-build:
 dependency-backend:
   stage: security
   image: owasp/dependency-check
-  cache:  # 너무 오래 걸림
+  cache:
     paths:
       - /usr/share/dependency-check/data
   script:
@@ -151,19 +135,8 @@ container-scan:
   script:
     - trivy fs .
 
-############################
-# DOCKER BUILD
-############################
-
-docker-build:
-  stage: docker
-  image: docker:24
-  script:
-    - docker build -t $IMAGE_BACKEND ./backend
-    - docker build -t $IMAGE_FRONTEND ./frontend/z-invest
-    - docker build -t $IMAGE_AI_STT ./ai/stt
-# 레지스트리 방식 버림 (docker login, push, pull, export)
-
+# 레지스트리 - docker-build 과정
+# smoke test
 ############################
 # DEPLOY
 ############################
@@ -173,23 +146,11 @@ deploy:
   image: docker:24
   script:
     # 1. 새 이미지를 내려받음 (이미 빌드된 아티팩트가 있더라도 최신 이미지 반영)
-    # - docker compose
     - docker compose down 
     # 2. 중단 없이 서비스 교체 (Healthcheck가 통과해야 구버전 삭제됨)
     - docker compose up -d --remove-orphans
     # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
-    #- docker image prune -f
-
-############################
-# SMOKE TEST
-############################
-
-#smoke-test:
-#  stage: smoke_test
-#  script:
-#    - |
-#      curl -f http://localhost/health || exit 1
-
+    - docker image prune -f 
 
 ############################
 # SUCCESS NOTIFY

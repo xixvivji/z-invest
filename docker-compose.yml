@@ -13,7 +13,7 @@ services:
         condition: service_started
       backend:
         condition: service_started
-      ai-stt:
+      ai:
         condition: service_started
     networks:
       - z-invest-net
@@ -84,11 +84,12 @@ services:
       - db-data:/var/lib/postgresql/data
     restart: always
 
-  # 5. AI STT
-  ai-stt:
+  # 5. AI Service (STT & News)
+  ai:
     build:
-      context: ./ai/stt
-    container_name: z-invest-ai-stt
+      context: ./ai
+      dockerfile: Dockerfile
+    container_name: z-invest-ai
     volumes:
       - ./ai/stt/uploads:/app/uploads
       - ./ai/stt/output:/app/output
