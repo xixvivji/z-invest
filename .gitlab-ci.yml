@@ -3,6 +3,7 @@ stages:
   - test
   - build
   - security
+  - docker-build
   - deploy
   - notify
 
@@ -78,7 +79,6 @@ backend-build:
     key: backend-${CI_COMMIT_REF_SLUG}
     paths:
       - backend/.gradle/
-      - backend/build/cache
   script:
     - cd $BACKEND_DIR
     - ./gradlew bootJar
@@ -147,8 +147,30 @@ container-scan:
   script:
     - trivy fs .
 
-# 레지스트리 - docker-build 과정
+############################
+# SECURITY
+############################
+
+backend-docker-build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/backend:${CI_COMMIT_SHORT_SHA} ./backend
+    - docker push registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/backend:${CI_COMMIT_SHORT_SHA}
+
+frontend-docker-build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker build -t registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
+    - docker push registry.ssafy.io/s14-fintech-finance-sub1/S14P21C101/frontend:${CI_COMMIT_SHORT_SHA}
+
 # smoke test
+
 ############################
 # DEPLOY
 ############################
@@ -157,9 +179,8 @@ deploy:
   stage: deploy
   image: docker:24
   script:
-    # 1. 새 이미지를 내려받음 (이미 빌드된 아티팩트가 있더라도 최신 이미지 반영)
-    - docker compose down 
-    # 2. 중단 없이 서비스 교체 (Healthcheck가 통과해야 구버전 삭제됨)
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD registry.ssafy.io
+    - docker compose pull # registry에서 최신 이미지 가져옴
     - docker compose up -d --scale backend=2 --scale frontend=2 --remove-orphans
     # 3. 안 쓰는 예전 이미지 정리 (용량 확보)
     - docker image prune -f 
