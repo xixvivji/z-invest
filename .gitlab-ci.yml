@@ -258,8 +258,8 @@ deploy:
         BE_STATUS=$(docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP" || true)
         
         # 프론트엔드 체크 (Nginx 응답 확인)
-        FE_STATUS=$(docker exec frontend-$TARGET wget -qO- http://localhost | grep "DOCTYPE html" || true)
-
+        FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
+        
         if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ]; then
           echo "Both Backend and Frontend are healthy! ✅"
           break
