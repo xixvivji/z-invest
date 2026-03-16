@@ -258,6 +258,18 @@ deploy:
       echo "server backend-$TARGET:8080;" > ./infra/nginx/conf.d/backend_target.inc
       echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
 
+    # 임시 Nginx가 안정화될 때까지 기다리는 단계
+    - |
+      echo "Waiting for Nginx to stabilize..."
+      for i in $(seq 1 10); do
+        if [ "$(docker inspect -f '{{.State.Running}}' z-invest-nginx-proxy)" == "true" ]; then
+          echo "Nginx is running! ✅"
+          break
+        fi
+        echo "Nginx is still starting... ($i/10)"
+        sleep 2
+      done
+
     # 2. 타겟 컨테이너 실행 (Nginx가 죽어있어도 여기서 살아남)
     - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai redis db
 
