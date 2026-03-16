@@ -163,24 +163,6 @@ function BellIcon() {
   );
 }
 
-function SettingsIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="3.5" />
-      <path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 0 1-4 0v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 0 1 0-4h.2a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2h.1a1 1 0 0 0 .5-.8V4a2 2 0 0 1 4 0v.2a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1v.1a1 1 0 0 0 .8.5H20a2 2 0 0 1 0 4h-.2a1 1 0 0 0-.9.6Z" />
-    </svg>
-  );
-}
-
 function TrendUpIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
     <svg
@@ -242,7 +224,7 @@ const PortfolioHomePage = () => {
 
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
-      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-10 pt-[calc(env(safe-area-inset-top,0px)+24px)]">
+      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+56px)]">
         <header className="flex items-center justify-between pb-4 pt-2">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#7d7bef]/10 bg-[#7d7bef]/15 text-[14px] font-normal text-[#7d7bef]">
@@ -263,13 +245,6 @@ const PortfolioHomePage = () => {
             >
               <BellIcon />
             </button>
-            <button
-              type="button"
-              className="rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100"
-              aria-label="설정"
-            >
-              <SettingsIcon />
-            </button>
           </div>
         </header>
 
@@ -279,7 +254,7 @@ const PortfolioHomePage = () => {
             {formatCurrency(12450000)}
           </h2>
 
-          <div className="inline-flex items-center gap-1 rounded-full bg-[#E8F6DF] px-4 py-2 text-[13px] font-normal text-[#67B357]">
+          <div className="inline-flex items-center gap-1 rounded-full bg-[#DDF2CC] px-4 py-2 text-[13px] font-normal text-[#4E9E39]">
             <TrendUpIcon />
             +₩145,000 (1.2%)
             <span className="ml-1 text-[10px] font-normal text-slate-400">오늘</span>
@@ -448,9 +423,9 @@ const PortfolioHomePage = () => {
                       </h4>
 
                       <div
-                        className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-[13px] font-normal ${
+                        className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
                           isFeatured
-                            ? "bg-white/14 text-white"
+                            ? "bg-[#9A95F3] text-white"
                             : "bg-[#EEF7E6] text-[#67B357]"
                         }`}
                       >
@@ -475,6 +450,7 @@ const PortfolioHomePage = () => {
               />
             ))}
           </div>
+
         </section>
 
         <section className="pb-6">
