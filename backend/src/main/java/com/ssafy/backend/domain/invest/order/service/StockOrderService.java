@@ -19,8 +19,6 @@ import com.ssafy.backend.domain.invest.order.entity.StockOrder;
 import com.ssafy.backend.domain.invest.order.entity.StockOrderExecution;
 import com.ssafy.backend.domain.invest.order.repository.StockOrderExecutionRepository;
 import com.ssafy.backend.domain.invest.order.repository.StockOrderRepository;
-import com.ssafy.backend.domain.invest.stockaccount.entity.StockAccount;
-import com.ssafy.backend.domain.invest.stockaccount.service.StockAccountService;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
 import com.ssafy.backend.domain.stock.entity.MarketType;
 import com.ssafy.backend.domain.stock.entity.Stock;
@@ -47,7 +45,6 @@ public class StockOrderService {
     private final AppUserResolver appUserResolver;
     private final StockRepository stockRepository;
     private final HoldingService holdingService;
-    private final StockAccountService stockAccountService;
     private final FinanceLinkService financeLinkService;
     private final DemandDepositService demandDepositService;
     private final AccountRepository accountRepository;
@@ -56,9 +53,7 @@ public class StockOrderService {
     @Transactional
     public List<StockOrderResponse> getOrders(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
-        migrateLegacyOrders(appUser, stockAccount);
-        return stockOrderRepository.findAllByStockAccountOrderByOrderedAtDesc(stockAccount)
+        return stockOrderRepository.findAllByAppUserOrderByOrderedAtDesc(appUser)
                 .stream()
                 .map(StockOrderResponse::from)
                 .toList();
@@ -67,9 +62,7 @@ public class StockOrderService {
     @Transactional
     public List<StockOrderExecutionResponse> getExecutions(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
-        migrateLegacyOrders(appUser, stockAccount);
-        return stockOrderExecutionRepository.findAllByStockOrderStockAccountOrderByExecutedAtDesc(stockAccount)
+        return stockOrderExecutionRepository.findAllByStockOrderAppUserOrderByExecutedAtDesc(appUser)
                 .stream()
                 .map(StockOrderExecutionResponse::from)
                 .toList();
@@ -78,14 +71,13 @@ public class StockOrderService {
     @Transactional
     public StockOrderResponse createOrder(String userId, String stockCode, StockOrderCreateRequest request) {
         AppUser appUser = appUserResolver.resolve(userId);
-        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
         Stock stock = getStock(stockCode);
         TradingAccount tradingAccount = getTradingAccount(appUser);
         long executionPrice = resolveExecutionPrice(stock, request);
 
         StockOrder stockOrder = request.getSide() == OrderSide.BUY
-                ? executeBuy(appUser, stockAccount, tradingAccount, stock, request, executionPrice)
-                : executeSell(appUser, stockAccount, tradingAccount, stock, request, executionPrice);
+                ? executeBuy(appUser, tradingAccount, stock, request, executionPrice)
+                : executeSell(appUser, tradingAccount, stock, request, executionPrice);
 
         StockOrder savedOrder = stockOrderRepository.save(stockOrder);
         stockOrderExecutionRepository.save(
@@ -104,7 +96,6 @@ public class StockOrderService {
 
     private StockOrder executeBuy(
             AppUser appUser,
-            StockAccount stockAccount,
             TradingAccount tradingAccount,
             Stock stock,
             StockOrderCreateRequest request,
@@ -118,11 +109,10 @@ public class StockOrderService {
                 buildSummary("BUY", stock.getCode(), stock.getName(), request.getQuantity())
         );
         validateFinanceResponse(response, "buy");
-        holdingService.applyExecutedBuy(appUser, stockAccount, stock, request.getQuantity(), executionPrice);
+        holdingService.applyExecutedBuy(appUser, stock, request.getQuantity(), executionPrice);
 
         return StockOrder.builder()
                 .appUser(appUser)
-                .stockAccount(stockAccount)
                 .stock(stock)
                 .side(OrderSide.BUY)
                 .orderType(request.getOrderType())
@@ -141,13 +131,12 @@ public class StockOrderService {
 
     private StockOrder executeSell(
             AppUser appUser,
-            StockAccount stockAccount,
             TradingAccount tradingAccount,
             Stock stock,
             StockOrderCreateRequest request,
             long executionPrice
     ) {
-        validateSellable(appUser, stockAccount, stock, request.getQuantity());
+        validateSellable(appUser, stock, request.getQuantity());
         long executedAmount = executionPrice * request.getQuantity();
         Map<String, Object> response = demandDepositService.deposit(
                 tradingAccount.userKey(),
@@ -156,11 +145,10 @@ public class StockOrderService {
                 buildSummary("SELL", stock.getCode(), stock.getName(), request.getQuantity())
         );
         validateFinanceResponse(response, "sell");
-        holdingService.applyExecutedSell(appUser, stockAccount, stock, request.getQuantity());
+        holdingService.applyExecutedSell(appUser, stock, request.getQuantity());
 
         return StockOrder.builder()
                 .appUser(appUser)
-                .stockAccount(stockAccount)
                 .stock(stock)
                 .side(OrderSide.SELL)
                 .orderType(request.getOrderType())
@@ -177,17 +165,6 @@ public class StockOrderService {
                 .build();
     }
 
-    private void migrateLegacyOrders(AppUser appUser, StockAccount stockAccount) {
-        List<StockOrder> legacyOrders = stockOrderRepository.findAllByAppUserOrderByOrderedAtDesc(appUser).stream()
-                .filter(order -> order.getStockAccount() == null)
-                .toList();
-
-        if (!legacyOrders.isEmpty()) {
-            legacyOrders.forEach(order -> order.setStockAccount(stockAccount));
-            stockOrderRepository.saveAll(legacyOrders);
-        }
-    }
-
     private TradingAccount getTradingAccount(AppUser appUser) {
         String userKey = financeLinkService.getOrProvisionUserKey(appUser);
         Account account = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL)
@@ -198,8 +175,8 @@ public class StockOrderService {
         return new TradingAccount(userKey, account.getAccountNo());
     }
 
-    private void validateSellable(AppUser appUser, StockAccount stockAccount, Stock stock, long quantity) {
-        var holding = holdingService.getHolding(appUser, stockAccount, stock);
+    private void validateSellable(AppUser appUser, Stock stock, long quantity) {
+        var holding = holdingService.getHolding(appUser, stock);
         if (holding == null || holding.getQuantity() < quantity) {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Not enough holding quantity for sell order.");
         }
