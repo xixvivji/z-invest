@@ -174,6 +174,10 @@ backend-docker-build:
     - docker tag chanyuj/backend:${CI_COMMIT_SHORT_SHA} chanyuj/backend:latest
     - docker push chanyuj/backend:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/backend:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - backend/**/*
 
 frontend-docker-build:
   stage: docker-build
@@ -186,6 +190,10 @@ frontend-docker-build:
     - docker tag chanyuj/frontend:${CI_COMMIT_SHORT_SHA} chanyuj/frontend:latest
     - docker push chanyuj/frontend:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/frontend:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - frontend/**/*
 
 ai-docker-build:
   stage: docker-build
@@ -198,6 +206,10 @@ ai-docker-build:
     - docker tag chanyuj/ai:${CI_COMMIT_SHORT_SHA} chanyuj/ai:latest
     - docker push chanyuj/ai:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/ai:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - ai/**/*
 
 nginx-docker-build:
   stage: docker-build
@@ -210,6 +222,10 @@ nginx-docker-build:
     - docker tag chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} chanyuj/nginx-proxy:latest
     - docker push chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/nginx-proxy:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - infra/**/*
 
 # smoke test
 
@@ -236,19 +252,14 @@ deploy:
       fi
       echo "Deploying to $TARGET, Old version is $OLD"
 
+    - |
+      echo "Pre-configuring Nginx upstreams..."
+      mkdir -p ./infra/nginx/conf.d
+      echo "server backend-$TARGET:8080;" > ./infra/nginx/conf.d/backend_target.inc
+      echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
+
     # 2. 타겟 컨테이너 실행 (Nginx가 죽어있어도 여기서 살아남)
     - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai redis db
-
-    # 임시 코드 삭제 요망
-    - |
-      echo "Waiting for Nginx container to be ready..."
-      for i in $(seq 1 10); do
-        if docker ps --format '{{.Names}}' | grep -q "^z-invest-nginx-proxy$"; then
-          echo "Nginx container found! ✅"
-          break
-        fi
-        sleep 2
-      done
 
     # 3. Health Check (seq 문법)
     - |
@@ -265,7 +276,7 @@ deploy:
           break
         fi
 
-        echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/20)"
+        echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/40)"
         sleep 5
         if [ $i -eq 40 ]; then 
           echo "Health check failed! ❌"
