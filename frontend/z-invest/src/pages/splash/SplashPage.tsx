@@ -24,9 +24,9 @@ export function SplashPage() {
 
         // 2. /feed 페이지로 이동
         // 약간의 지연(예: 300ms)을 주면 사용자가 100% 완료된 상태를 인지하기 더 좋습니다.
-        // setTimeout(() => {
-        //   navigate("/feed");
-        // }, 300);
+        setTimeout(() => {
+          navigate("/feed");
+        }, 300);
       }
     }, STEP_INTERVAL_MS);
 

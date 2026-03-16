@@ -43,8 +43,8 @@ const ChangeAccountNicknamePage = () => {
   const [nickname, setNickname] = useState(account.name);
 
   return (
-    <section className="min-h-[calc(100vh-56px)] bg-white px-4 pb-8 pt-8 text-slate-900">
-      <div className="mx-auto flex min-h-[calc(100vh-88px)] max-w-[480px] flex-col py-5">
+    <section className="h-[calc(100dvh-56px)] overflow-hidden bg-white px-4 pb-8 pt-3 text-slate-900">
+      <div className="mx-auto flex h-full max-w-[480px] flex-col overflow-hidden py-5">
         <main className="flex flex-1 flex-col gap-8">
           <section>
             <div className="flex items-center justify-between gap-4 rounded-[34px] border border-primary/5 bg-white p-6 shadow-[0_4px_20px_rgba(125,123,239,0.08)]">
@@ -60,7 +60,7 @@ const ChangeAccountNicknamePage = () => {
                 </p>
               </div>
               <div
-                className="aspect-square w-24 rounded-full bg-gradient-to-br from-primary to-primary/40 bg-cover bg-center"
+                className="aspect-square w-20 rounded-full bg-gradient-to-br from-primary to-primary/40 bg-cover bg-center"
                 style={{
                   backgroundImage:
                     "url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80')",
@@ -71,7 +71,7 @@ const ChangeAccountNicknamePage = () => {
 
           <section className="flex flex-col gap-4">
             <label className="flex flex-col gap-2">
-              <span className="ml-1 text-sm font-bold text-slate-600">
+              <span className="ml-3 text-sm font-bold text-slate-600">
                 새로운 계좌 별명
               </span>
               <div className="group relative">
@@ -80,7 +80,7 @@ const ChangeAccountNicknamePage = () => {
                   value={nickname}
                   maxLength={10}
                   onChange={(event) => setNickname(event.target.value)}
-                  className="h-16 w-full rounded-[28px] border border-slate-200 bg-slate-50 px-5 pr-14 text-base font-medium text-slate-900 outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary"
+                  className="box-border h-14 w-full rounded-[28px] border border-slate-200 bg-slate-50 px-5 pr-14 text-base font-medium text-slate-900 outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-inset focus:ring-primary"
                 />
                 <button
                   type="button"
@@ -91,7 +91,7 @@ const ChangeAccountNicknamePage = () => {
                   <span className="text-[12px] leading-none">✕</span>
                 </button>
               </div>
-              <p className="ml-1 text-xs text-slate-400">
+              <p className="ml-3 text-xs text-slate-400">
                 최대 10자 이내로 입력해주세요.
               </p>
             </label>

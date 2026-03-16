@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import sendConfirmIcon from "@/shared/assets/icons/send_confirm.svg";
 import { Button } from "@/shared/ui/button/Button";
 
 type TransferAccount = {
@@ -77,7 +76,10 @@ const TransferConfirmPage = () => {
   );
 
   const canSubmit = amount > 0;
-  const pinDots = Array.from({ length: PIN_LENGTH }, (_, idx) => idx < pin.length);
+  const pinDots = Array.from(
+    { length: PIN_LENGTH },
+    (_, idx) => idx < pin.length,
+  );
 
   useEffect(() => {
     if (!isPinSheetOpen) return;
@@ -134,13 +136,19 @@ const TransferConfirmPage = () => {
         }`}
       >
         <section className="mb-10 mt-12 flex flex-col items-center">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#F3FCEF]">
-            <img
-              src={sendConfirmIcon}
-              alt=""
+          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-secondary/20">
+            <svg
               aria-hidden="true"
-              className="h-8 w-8 object-contain"
-            />
+              viewBox="0 0 32 22"
+              className="h-8 w-8 text-secondary"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M8 21C5.68889 20.4 3.77778 19.1556 2.26667 17.2667C0.755556 15.3778 0 13.1778 0 10.6667C0 8.15556 0.755556 5.95556 2.26667 4.06667C3.77778 2.17778 5.68889 0.933333 8 0.333333V3.13333C6.42222 3.66667 5.13889 4.62222 4.15 6C3.16111 7.37778 2.66667 8.93333 2.66667 10.6667C2.66667 12.4 3.16111 13.9556 4.15 15.3333C5.13889 16.7111 6.42222 17.6667 8 18.2V21ZM18.6667 21.3333C15.7111 21.3333 13.1944 20.2944 11.1167 18.2167C9.03889 16.1389 8 13.6222 8 10.6667C8 7.71111 9.03889 5.19444 11.1167 3.11667C13.1944 1.03889 15.7111 0 18.6667 0C20.1333 0 21.5111 0.277778 22.8 0.833333C24.0889 1.38889 25.2222 2.15556 26.2 3.13333L24.3333 5C23.6 4.26667 22.75 3.69444 21.7833 3.28333C20.8167 2.87222 19.7778 2.66667 18.6667 2.66667C16.4444 2.66667 14.5556 3.44444 13 5C11.4444 6.55556 10.6667 8.44444 10.6667 10.6667C10.6667 12.8889 11.4444 14.7778 13 16.3333C14.5556 17.8889 16.4444 18.6667 18.6667 18.6667C19.7778 18.6667 20.8167 18.4611 21.7833 18.05C22.75 17.6389 23.6 17.0667 24.3333 16.3333L26.2 18.2C25.2222 19.1778 24.0889 19.9444 22.8 20.5C21.5111 21.0556 20.1333 21.3333 18.6667 21.3333ZM26.6667 16L24.8 14.1333L26.9333 12H17.3333V9.33333H26.9333L24.8 7.2L26.6667 5.33333L32 10.6667L26.6667 16Z"
+                fill="currentColor"
+              />
+            </svg>
           </div>
 
           <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[#191F28]">
@@ -150,7 +158,9 @@ const TransferConfirmPage = () => {
 
         <section className="mb-auto rounded-[24px] border border-gray-50 bg-[#F8F9FB] px-6 py-2 shadow-sm">
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-4">
-            <span className="text-base font-medium text-[#8B95A1]">받는 사람</span>
+            <span className="text-base font-medium text-[#8B95A1]">
+              받는 사람
+            </span>
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8F3FF] text-[10px] font-bold text-[#3182F6]">
                 {recipient.bank.slice(0, 1)}
@@ -162,14 +172,18 @@ const TransferConfirmPage = () => {
           </div>
 
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-4">
-            <span className="text-base font-medium text-[#8B95A1]">보낼 금액</span>
+            <span className="text-base font-medium text-[#8B95A1]">
+              보낼 금액
+            </span>
             <span className="text-xl font-bold text-[#191F28]">
               {formatAmount(amount)} 원
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-4">
-            <span className="text-base font-medium text-[#8B95A1]">출금 계좌</span>
+            <span className="text-base font-medium text-[#8B95A1]">
+              출금 계좌
+            </span>
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4FF] text-[12px] font-bold text-[#4E97FF]">
                 Z
@@ -208,7 +222,7 @@ const TransferConfirmPage = () => {
             onClick={openPinSheet}
             disabled={!canSubmit}
             variant="secondary"
-            className="h-[60px] rounded-[24px] text-[18px] shadow-[0_14px_28px_rgba(181,230,140,0.3)]"
+            className="h-[60px] rounded-[100px] text-[18px] shadow-[0_14px_28px_rgba(45,201,142,0.3)]"
           >
             보내기
           </Button>
@@ -234,7 +248,7 @@ const TransferConfirmPage = () => {
                 <div
                   key={idx}
                   className={`h-4 w-4 rounded-full transition-colors ${
-                    filled ? "bg-[#A7D77D]" : "bg-[#D9DCE3]"
+                    filled ? "bg-secondary" : "bg-[#D9DCE3]"
                   }`}
                 />
               ))}

@@ -10,8 +10,31 @@
 // AccountSettingsPage, AccountManagementPage, ChangeAccountPasswordPage, ChangeAccountNicknamePag, ChangeTransferLimitPage
 
 import type { ReactNode } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Header from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
+
+type HeaderTheme = {
+  wrapperClassName?: string;
+  mainClassName?: string;
+  backgroundClass?: string;
+  borderColor?: string;
+};
+
+const getHeaderTheme = (pathname: string): HeaderTheme => {
+  if (pathname.startsWith("/account/settings/password")) {
+    return {
+      wrapperClassName: "bg-transparent",
+      mainClassName: "min-h-screen bg-transparent pt-14",
+      backgroundClass: "bg-transparent backdrop-blur-0",
+      borderColor: "border-gray-100",
+    };
+  }
+
+  return {
+    mainClassName: "pt-14",
+  };
+};
 
 const getHeaderTitle = (pathname: string): ReactNode => {
   if (pathname.startsWith("/account/manage")) {
@@ -19,7 +42,11 @@ const getHeaderTitle = (pathname: string): ReactNode => {
       <span className="text-[17px] font-normal text-gray-900">계좌 관리</span>
     );
   }
-  if (pathname.startsWith("/transfer/history")) return "이체 내역";
+  if (pathname.startsWith("/transfer/history")) {
+    return (
+      <span className="text-[17px] font-normal text-gray-900">이체 내역</span>
+    );
+  }
   if (pathname === "/account/settings") {
     return (
       <span className="text-[17px] font-normal text-gray-900">계좌 설정</span>
@@ -31,14 +58,34 @@ const getHeaderTitle = (pathname: string): ReactNode => {
     );
   }
 
-  const titles: Record<string, string> = {
-    "/account/settings/limit": "이체 한도 변경",
-    "/account/settings/nickname": "계좌 별명 수정",
-    "/account/settings/password": "계좌 비밀번호 변경",
-    "/profile/edit": "프로필 편집",
-    "/profile/settings": "설정",
-    "/transfer/amount": "이체",
-    "/transfer/select": "이체",
+  const titles: Record<string, ReactNode> = {
+    "/account/settings/limit": (
+      <span className="text-[17px] font-normal text-gray-900">
+        이체 한도 변경
+      </span>
+    ),
+    "/account/settings/nickname": (
+      <span className="text-[17px] font-normal text-gray-900">
+        계좌 별명 수정
+      </span>
+    ),
+    "/account/settings/password": (
+      <span className="text-[17px] font-normal text-gray-900">
+        계좌 비밀번호 변경
+      </span>
+    ),
+    "/profile/edit": (
+      <span className="text-[17px] font-normal text-gray-900">프로필 편집</span>
+    ),
+    "/profile/settings": (
+      <span className="text-[17px] font-normal text-gray-900">설정</span>
+    ),
+    "/transfer/amount": (
+      <span className="text-[17px] font-normal text-gray-900">이체</span>
+    ),
+    "/transfer/select": (
+      <span className="text-[17px] font-normal text-gray-900">이체</span>
+    ),
   };
 
   return titles[pathname];
@@ -46,21 +93,42 @@ const getHeaderTitle = (pathname: string): ReactNode => {
 
 const HeaderLayout = () => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isStockRoute = pathname.startsWith("/stock");
   const isAccountOpenRoute = pathname.startsWith("/account-open/");
   const isInvestmentTestRoute = pathname.startsWith("/investment-test");
+  const headerTheme = getHeaderTheme(pathname);
+  const transferCompleteLeftContent =
+    pathname === "/transfer/complete" ? (
+      <button
+        type="button"
+        onClick={() => navigate("/transfer/history")}
+        className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
+        aria-label="이체 내역으로 이동"
+      >
+        <span
+          className="h-5 w-5 bg-current"
+          style={getIconStyle("/icons/header/back.svg")}
+        />
+      </button>
+    ) : undefined;
 
   if (isStockRoute || isAccountOpenRoute || isInvestmentTestRoute) {
     return <Outlet />;
   }
 
   return (
-    <>
-      <Header title={getHeaderTitle(pathname)} />
-      <main className="pt-14">
+    <div className={headerTheme.wrapperClassName}>
+      <Header
+        title={getHeaderTitle(pathname)}
+        backgroundClass={headerTheme.backgroundClass}
+        borderColor={headerTheme.borderColor}
+        leftContent={transferCompleteLeftContent}
+      />
+      <main className={headerTheme.mainClassName}>
         <Outlet />
       </main>
-    </>
+    </div>
   );
 };
 

@@ -66,8 +66,8 @@ const TransferSelectPage = () => {
 
   return (
     <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white">
-      <div className="px-5 pb-4 pt-7">
-        <h2 className="text-[22px] font-extrabold tracking-[-0.04em] text-[#202435]">
+      <div className="px-8 pb-4 pt-7">
+        <h2 className="text-[22px] font-semibold tracking-[-0.04em] text-[#202435]">
           누구에게 보낼까요?
         </h2>
       </div>
@@ -97,8 +97,8 @@ const TransferSelectPage = () => {
         </div>
       </div>
 
-      <div className="px-5 pb-2 pt-8">
-        <h3 className="text-[18px] font-extrabold text-[#202435]">최근 보낸 사람</h3>
+      <div className="px-8 pb-2 pt-8">
+        <h3 className="text-[16px] font-semibold text-[#202435]">최근 이체</h3>
       </div>
 
       <div className="no-scrollbar flex gap-5 overflow-x-auto px-5 py-3">
@@ -109,14 +109,16 @@ const TransferSelectPage = () => {
             onClick={() => moveToAmount(person.id)}
             className="flex min-w-[56px] flex-col items-center gap-2"
           >
-            <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[#EFE4CF] bg-[#F4E7D2]">
+            <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-[#EFE4CF] bg-[#F4E7D2]">
               <img
                 src={person.avatarUrl}
                 alt={person.name}
                 className="h-full w-full object-cover"
               />
             </div>
-            <p className="text-[13px] font-medium text-[#555C6E]">{person.name}</p>
+            <p className="text-[13px] font-medium text-[#555C6E]">
+              {person.name}
+            </p>
           </button>
         ))}
       </div>

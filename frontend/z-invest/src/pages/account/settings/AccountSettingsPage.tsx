@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
+import accountIcon from "@/shared/assets/icons/account.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 
 type AccountItem = {
@@ -62,17 +63,22 @@ function AccountRow({ accountId }: { accountId: string }) {
 
   return (
     <div className="space-y-3">
-      <article className="rounded-[28px] border border-[#E7E9F0] bg-white px-5 py-3 shadow-[0_8px_18px_rgba(31,35,52,0.04)]">
+      <article className="rounded-[24px] border border-[#E7E9F0] bg-white px-4 py-3 shadow-[0_8px_18px_rgba(31,35,52,0.04)]">
         <div className="flex items-center gap-3">
           {account.kind === "primary" ? (
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E9EEFF] text-[#6E72F3]">
-              <span className="text-[22px]">🏦</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E9EEFF] text-[#6E72F3]">
+              <img
+                src={accountIcon}
+                alt=""
+                aria-hidden="true"
+                className="h-5 w-5 object-contain"
+              />
             </span>
           ) : (
             <img
               src={account.thumbnailUrl}
               alt=""
-              className="h-14 w-14 rounded-sm object-cover"
+              className="h-10 w-10 rounded-sm object-cover"
             />
           )}
 
@@ -82,11 +88,13 @@ function AccountRow({ accountId }: { accountId: string }) {
                 {account.name}
               </p>
               {account.badge ? (
-                <span className="rounded-full bg-[#EEEBFF] px-2.5 py-1 text-[10px] font-normal text-[#7A73E8]">
+                <span className="ml-1 inline-flex h-5 items-center justify-center rounded-full bg-[#EEEBFF] px-2.5 text-[11px] font-regular leading-none text-primary">
                   {account.badge}
                 </span>
               ) : null}
-              {account.emoji ? <span className="text-[14px]">{account.emoji}</span> : null}
+              {account.emoji ? (
+                <span className="text-[14px]">{account.emoji}</span>
+              ) : null}
             </div>
             <p className="mt-1 text-[13px] font-normal text-[#71788D]">
               {account.accountNumber}
@@ -102,7 +110,7 @@ function AccountRow({ accountId }: { accountId: string }) {
       <div className="mt-3 flex justify-end gap-2">
         <Link
           to={`/account/manage/${account.id}`}
-          className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-[#7B73EA]"
+          className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-primary"
         >
           <img
             src={bankAddressIcon}
@@ -115,7 +123,7 @@ function AccountRow({ accountId }: { accountId: string }) {
 
         <Link
           to={`/transfer/history/${account.id}`}
-          className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-[#8BC34A]"
+          className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
         >
           <img
             src={sendIcon}
@@ -132,17 +140,17 @@ function AccountRow({ accountId }: { accountId: string }) {
 
 const AccountSettingsPage = () => {
   return (
-    <section className="min-h-screen bg-white pb-10">
-      <div className="space-y-8 px-4 pt-6">
+    <section className="h-[calc(100dvh-56px)] overflow-hidden bg-white">
+      <div className="h-full space-y-8 overflow-hidden px-4 pt-6">
         <section className="space-y-3">
-          <h2 className="text-[18px] font-semibold tracking-[-0.04em] text-[#25293A]">
+          <h2 className="text-[18px] font-medium tracking-[-0.04em] text-[#25293A]">
             내 계좌 설정
           </h2>
           {primaryAccount ? <AccountRow accountId={primaryAccount.id} /> : null}
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-[18px] font-semibold tracking-[-0.04em] text-[#25293A]">
+          <h2 className="text-[18px] font-medium tracking-[-0.04em] text-[#25293A]">
             모임 계좌 설정
           </h2>
           <div className="space-y-4">

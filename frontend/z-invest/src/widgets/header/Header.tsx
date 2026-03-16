@@ -8,7 +8,7 @@ interface HeaderProps {
   rightContent?: ReactNode; // 오른쪽 커스텀 요소 (아이콘 등)
   showBackButton?: boolean; // 뒤로가기 버튼 표시 여부
   borderColor?: string; // 테두리 색상 (기본값: border-gray-100)
-  backgroundClass?: string; // 배경/블러 클래스 (기본값: bg-white/80 backdrop-blur-md)
+  backgroundClass?: string; // 배경/블러 클래스 (기본값: bg-white)
   positionClass?: string; // 위치 클래스 (기본값: fixed top-0 left-0 right-0)
 }
 
@@ -18,7 +18,7 @@ export const Header = ({
   rightContent,
   showBackButton = true,
   borderColor = "border-gray-100",
-  backgroundClass = "bg-white/80 backdrop-blur-md",
+  backgroundClass = "bg-white",
   positionClass = "fixed top-0 left-0 right-0",
 }: HeaderProps) => {
   const navigate = useNavigate();

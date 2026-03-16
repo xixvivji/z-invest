@@ -3,19 +3,21 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 import BottomTab from "@/widgets/bottom-tab/BottomTab";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
+import testIcon from "@/shared/assets/icons/test.svg";
+import centerIcon from "@/shared/assets/icons/center.svg";
 
 const profileMenuItems = [
   {
     id: "investment-test",
     label: "투자 성향 테스트",
-    icon: "T",
+    icon: "test" as const,
     onClick: (navigate: ReturnType<typeof useNavigate>) =>
       navigate("/investment-test"),
   },
   {
     id: "support",
     label: "고객센터",
-    icon: "?",
+    icon: "center" as const,
     onClick: () => {},
   },
   {
@@ -103,6 +105,20 @@ const HeaderBottomLayout = () => {
                             className="h-4 w-4 bg-current"
                             style={getIconStyle("/icons/header/setting.svg")}
                           />
+                        ) : item.icon === "test" ? (
+                          <img
+                            src={testIcon}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-4 w-4 object-contain"
+                          />
+                        ) : item.icon === "center" ? (
+                          <img
+                            src={centerIcon}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-4 w-4 object-contain"
+                          />
                         ) : (
                           item.icon
                         )}
@@ -120,9 +136,7 @@ const HeaderBottomLayout = () => {
         </>
       ) : null}
 
-      <main
-        className={hasPageLevelHeader ? bottomSpacingClass : `${bottomSpacingClass} pt-14`}
-      >
+      <main className={hasPageLevelHeader ? "pb-32" : "pb-32 pt-14"}>
         <Outlet />
       </main>
       <BottomTab />
