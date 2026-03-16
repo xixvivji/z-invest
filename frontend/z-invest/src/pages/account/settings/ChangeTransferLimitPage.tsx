@@ -22,7 +22,7 @@ const ChangeTransferLimitPage = () => {
             </h2>
             <div className="rounded-[28px] border border-primary/10 bg-primary/5 p-5">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-2 text-white">
                   <svg
                     viewBox="0 0 24 24"
                     className="h-6 w-6"

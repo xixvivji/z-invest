@@ -112,9 +112,9 @@ const TransferAmountPage = () => {
 
   return (
     <section className="flex h-[calc(100vh-56px)] flex-col overflow-hidden bg-white">
-      <div className="px-5 pt-3">
-        <div className="rounded-[24px] border border-[#E5E8F0] bg-[#FBFBFD] px-5 py-6 text-center">
-          <p className="text-[22px] font-extrabold tracking-[-0.04em] text-[#232638]">
+      <div className="px-10 pt-3">
+        <div className="rounded-[24px] border border-[#E5E8F0] bg-secondary/10 px-5 py-3 text-center">
+          <p className="text-[22px] font-bold tracking-[-0.04em] text-[#232638]">
             {recipient.name}
           </p>
           <p className="mt-3 text-[13px] font-semibold text-[#97A0B5]">
@@ -139,16 +139,16 @@ const TransferAmountPage = () => {
 
           <div className="mt-10 rounded-[22px] border border-[#E8EBF1] bg-white px-4 py-4 shadow-[0_4px_12px_rgba(32,36,53,0.03)]">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[15px] font-extrabold text-[#2C3040]">
+              <p className="text-[15px] font-medium text-[#2C3040]">
                 {account.name}
               </p>
-              <p className="text-[15px] font-extrabold tracking-[-0.03em] text-[#232638]">
+              <p className="text-[15px] font-medium tracking-[-0.03em] text-[#232638]">
                 {formatAccountKRW(account.balanceKRW)}
               </p>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-4 gap-2">
+          <div className="mt-4 grid grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => handleQuickAdd(10000)}
@@ -173,7 +173,7 @@ const TransferAmountPage = () => {
             <button
               type="button"
               onClick={() => setAmount(account.balanceKRW)}
-              className="h-8 rounded-full bg-[#EEF7E5] text-[13px] font-bold text-[#9ACB69]"
+              className="h-8 rounded-full bg-secondary/30 text-[13px] font-bold text-secondary"
             >
               전액
             </button>
@@ -222,7 +222,7 @@ const TransferAmountPage = () => {
             type="button"
             onClick={handleNext}
             disabled={!canSubmit}
-            className="h-14 w-full rounded-[24px] bg-[#C7E3B1] text-[17px] font-bold text-white transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-14 w-full rounded-[24px] bg-secondary text-[17px] font-bold text-white transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             다음
           </button>

@@ -77,7 +77,11 @@ function maskAccountNumber(accountNumber: string) {
   return `${parts[0]}-${parts[1]}-***${parts[2].slice(-3)}`;
 }
 
-function MenuIcon({ type }: { type: (typeof menuRows)[number]["icon"] | "delete" }) {
+function MenuIcon({
+  type,
+}: {
+  type: (typeof menuRows)[number]["icon"] | "delete";
+}) {
   if (type === "password") {
     return (
       <img
@@ -91,7 +95,15 @@ function MenuIcon({ type }: { type: (typeof menuRows)[number]["icon"] | "delete"
 
   if (type === "nickname") {
     return (
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-6 w-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M3 21l3.8-1 10-10a2.2 2.2 0 0 0-3.1-3.1l-10 10L3 21z" />
         <path d="M13 6l4 4" />
       </svg>
@@ -128,23 +140,25 @@ const AccountManagementPage = () => {
   );
 
   return (
-    <section className="min-h-screen bg-white px-5 pb-10 pt-8">
-      <section className="rounded-[28px] border border-[#E5E7EF] bg-[#F3F4F8] px-6 py-5 shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
+    <section className="h-[calc(100dvh-56px)] overflow-hidden bg-white px-5 pb-10 pt-8">
+      <section className="rounded-[20px] border border-[#E5E7EF] bg-gray-100 px-6 py-5 shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
         <div className="flex items-center gap-2">
-          <p className="text-[24px] font-normal leading-tight tracking-[-0.04em] text-[#232638]">
+          <p className="text-[22px] font-semibold leading-tight tracking-[-0.04em] text-[#232638]">
             {account.name}
           </p>
           {account.badge ? (
-            <span className="rounded-full bg-[#EEEBFF] px-3 py-1 text-[11px] font-normal text-[#7A73E8]">
+            <span className="rounded-full bg-[#EEEBFF] px-3 py-1 text-[11px] font-normal text-primary">
               {account.badge}
             </span>
           ) : null}
-          {account.emoji ? <span className="text-[16px]">{account.emoji}</span> : null}
+          {account.emoji ? (
+            <span className="text-[16px]">{account.emoji}</span>
+          ) : null}
         </div>
         <p className="mt-2 text-[15px] font-normal text-[#7B8296]">
           {maskAccountNumber(account.accountNumber)}
         </p>
-        <p className="mt-5 text-[32px] font-normal leading-none tracking-[-0.04em] text-[#111319]">
+        <p className="mt-5 text-[27px] font-bold leading-none tracking-[-0.04em] text-[#111319]">
           {formatKRW(account.balanceKRW)}
         </p>
       </section>
@@ -156,7 +170,7 @@ const AccountManagementPage = () => {
             to={item.to}
             className="flex w-full items-center gap-4 text-left"
           >
-            <span className="flex h-8 w-8 items-center justify-center text-[#6F7484]">
+            <span className="flex h-4 w-4 items-center justify-center text-[#6F7484]">
               <MenuIcon type={item.icon} />
             </span>
             <span className="flex-1 text-[17px] font-normal text-[#25293A]">
@@ -170,9 +184,9 @@ const AccountManagementPage = () => {
       <div className="mt-10 border-t border-[#E8EAF0] pt-10">
         <button
           type="button"
-          className="inline-flex items-center gap-3 text-[17px] font-normal text-[#E07D79]"
+          className="inline-flex items-center gap-3 text-[17px] font-normal text-red"
         >
-          <span className="flex h-8 w-8 items-center justify-center text-[#E07D79]">
+          <span className="flex h-5 w-5 items-center justify-center text-red">
             <MenuIcon type="delete" />
           </span>
           계좌 삭제 하기

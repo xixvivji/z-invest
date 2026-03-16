@@ -1,5 +1,10 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
+import shopIcon from "@/shared/assets/icons/shop.svg";
+import transferInIcon from "@/shared/assets/icons/transfer-in.svg";
+import transferSendIcon from "@/shared/assets/icons/transfer-send.svg";
+import foodIcon from "@/shared/assets/icons/food.svg";
+import transportationIcon from "@/shared/assets/icons/transportation.svg";
 
 type AccountItem = {
   id: string;
@@ -15,7 +20,7 @@ type TransferHistoryItem = {
   time: string;
   amountKRW: number;
   accent: "in" | "out";
-  icon: "in" | "out" | "store" | "food" | "bus";
+  icon: "shop" | "send" | "food" | "transportation";
 };
 
 const accountItems: AccountItem[] = [
@@ -47,7 +52,7 @@ const transferHistoryItems: TransferHistoryItem[] = [
     time: "14:23",
     amountKRW: -4500,
     accent: "out",
-    icon: "store",
+    icon: "shop",
   },
   {
     id: "t2",
@@ -56,7 +61,7 @@ const transferHistoryItems: TransferHistoryItem[] = [
     time: "10:15",
     amountKRW: 50000,
     accent: "in",
-    icon: "out",
+    icon: "send",
   },
   {
     id: "y1",
@@ -74,7 +79,7 @@ const transferHistoryItems: TransferHistoryItem[] = [
     time: "08:30",
     amountKRW: -30000,
     accent: "out",
-    icon: "bus",
+    icon: "transportation",
   },
 ];
 
@@ -93,95 +98,29 @@ function formatAmount(value: number) {
   return `${sign}${new Intl.NumberFormat("ko-KR").format(absValue)}원`;
 }
 
-function TransferIcon({ type }: { type: TransferHistoryItem["icon"] }) {
-  if (type === "in") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M7 17 17 7" />
-        <path d="M9 7h8v8" />
-      </svg>
-    );
-  }
+function TransferIcon({
+  type,
+  accent,
+}: {
+  type: TransferHistoryItem["icon"];
+  accent: TransferHistoryItem["accent"];
+}) {
+  const iconByType = {
+    shop: shopIcon,
+    send: transferSendIcon,
+    food: foodIcon,
+    transportation: transportationIcon,
+  } as const;
 
-  if (type === "out") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M17 7 7 17" />
-        <path d="M15 17H7V9" />
-      </svg>
-    );
-  }
-
-  if (type === "store") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M4 10h16" />
-        <path d="M6 10V7h12v3" />
-        <path d="M6 10v7h12v-7" />
-        <path d="M9 17v-4h6v4" />
-      </svg>
-    );
-  }
-
-  if (type === "food") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6 3v8" />
-        <path d="M10 3v8" />
-        <path d="M8 3v18" />
-        <path d="M16 3c-1.5 2-1.5 5 0 7v11" />
-        <path d="M16 10h3" />
-      </svg>
-    );
-  }
+  const selectedIcon = accent === "in" ? transferInIcon : iconByType[type];
 
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="6" y="4" width="12" height="16" rx="2" />
-      <path d="M9 8h6" />
-      <path d="M9 12h6" />
-      <path d="M12 16h.01" />
-    </svg>
+    <img
+      src={selectedIcon}
+      alt=""
+      aria-hidden="true"
+      className="h-5 w-5 object-contain"
+    />
   );
 }
 
@@ -200,7 +139,7 @@ const TransferHistoryPage = () => {
   );
 
   return (
-    <section className="min-h-[calc(100vh-56px)] bg-[#F8F8FA] pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <section className="min-h-[calc(100vh-56px)] bg-white pb-[calc(96px+env(safe-area-inset-bottom))]">
       <main className="px-4 pb-24">
         <section className="flex flex-col items-center border-b-2 border-primary/80 px-2 py-10 text-center">
           <p className="mb-3 text-[14px] font-medium text-[#8D94A7]">
@@ -212,7 +151,7 @@ const TransferHistoryPage = () => {
         </section>
 
         <div className="mb-5 mt-6 flex items-center justify-between">
-          <h3 className="text-[19px] font-extrabold text-[#202435]">이체 내역</h3>
+          <h3 className="text-[19px] font-bold text-[#202435]">이체 내역</h3>
           <button
             type="button"
             className="flex items-center gap-1 text-[14px] font-semibold text-[#666D80]"
@@ -238,13 +177,15 @@ const TransferHistoryPage = () => {
                         : "bg-[#ECEEF3] text-[#2F3443]"
                     }`}
                   >
-                    <TransferIcon type={item.icon} />
+                    <TransferIcon type={item.icon} accent={item.accent} />
                   </span>
                   <div>
                     <p className="text-[16px] font-extrabold text-[#202435]">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-[#7F8699]">{item.time}</p>
+                    <p className="mt-0.5 text-[13px] text-[#7F8699]">
+                      {item.time}
+                    </p>
                   </div>
                 </div>
                 <p
@@ -269,13 +210,15 @@ const TransferHistoryPage = () => {
               >
                 <div className="flex items-center gap-4">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#ECEEF3] text-[#2F3443]">
-                    <TransferIcon type={item.icon} />
+                    <TransferIcon type={item.icon} accent={item.accent} />
                   </span>
                   <div>
                     <p className="text-[16px] font-extrabold text-[#202435]">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-[13px] text-[#7F8699]">{item.time}</p>
+                    <p className="mt-0.5 text-[13px] text-[#7F8699]">
+                      {item.time}
+                    </p>
                   </div>
                 </div>
                 <p
@@ -294,7 +237,7 @@ const TransferHistoryPage = () => {
       <div className="fixed bottom-0 left-1/2 w-full max-w-[420px] -translate-x-1/2 bg-gradient-to-t from-[#F8F8FA] via-[#F8F8FA]/92 to-transparent p-4">
         <Link
           to="/transfer/select"
-          className="flex h-14 w-full items-center justify-center rounded-[14px] bg-[#A7D77D] text-lg font-bold text-white shadow-lg shadow-[#A7D77D]/20"
+          className="flex h-14 w-full items-center justify-center rounded-[14px] bg-primary text-lg font-bold text-white shadow-lg shadow-[#A7D77D]/20"
         >
           이체하기
         </Link>
