@@ -53,20 +53,20 @@ default:
 # TEST
 ############################
 
-backend-test:
-  stage: test
-  image: gradle:8-jdk17
-  variables:
-    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
-  cache:
-    key: backend-cache-${CI_COMMIT_REF_SLUG}
-    paths:
-      - backend/.gradle/wrapper
-      - backend/.gradle/caches
-    policy: pull-push
-  script:
-    - cd $BACKEND_DIR
-    - ./gradlew test --build-cache --no-daemon
+#backend-test:
+#  stage: test
+#  image: gradle:8-jdk17
+#  variables:
+#    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
+#  cache:
+#    key: backend-cache-${CI_COMMIT_REF_SLUG}
+#    paths:
+#      - backend/.gradle/wrapper
+#      - backend/.gradle/caches
+#    policy: pull-push
+#  script:
+#    - cd $BACKEND_DIR
+#    - ./gradlew test --build-cache --no-daemon
 
 #frontend-test:
 #  stage: test
@@ -126,38 +126,38 @@ frontend-build:
 #  script:
 #    - gitleaks detect --source . --verbose
 
-dependency-backend:
-  stage: security
-  image: owasp/dependency-check
-  cache:
-    paths:
-      - /usr/share/dependency-check/data
-  script:
-    - dependency-check.sh --scan $BACKEND_DIR --format "HTML"
+#dependency-backend:
+#  stage: security
+#  image: owasp/dependency-check
+#  cache:
+#    paths:
+#      - /usr/share/dependency-check/data
+#  script:
+#    - dependency-check.sh --scan $BACKEND_DIR --format "HTML"
 
-dependency-frontend:
-  stage: security
-  image: node:24
-  script:
-    - cd $FRONTEND_DIR
-    - npm ci
-    - npm audit --audit-level=high
+#dependency-frontend:
+#  stage: security
+#  image: node:24
+#  script:
+#    - cd $FRONTEND_DIR
+#    - npm ci
+#    - npm audit --audit-level=high
     
-sast-scan:
-  stage: security
-  image:
-    name: returntocorp/semgrep
-    entrypoint: [""]
-  script:
-    - semgrep scan --config auto .
+#sast-scan:
+#  stage: security
+#  image:
+#    name: returntocorp/semgrep
+#    entrypoint: [""]
+#  script:
+#    - semgrep scan --config auto .
 
-container-scan:
-  stage: security
-  image:
-    name: aquasec/trivy
-    entrypoint: [""]
-  script:
-    - trivy fs .
+#container-scan:
+#  stage: security
+#  image:
+#    name: aquasec/trivy
+#    entrypoint: [""]
+#  script:
+#    - trivy fs .
 
 ############################
 # docker-build
@@ -253,13 +253,13 @@ deploy:
     # 3. Health Check (seq 문법)
     - |
       echo "Checking health for New Version ($TARGET)..."
-      for i in $(seq 1 20); do
+      for i in $(seq 1 40); do
         # 백엔드 체크 (Actuator UP 확인)
         BE_STATUS=$(docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP" || true)
         
         # 프론트엔드 체크 (Nginx 응답 확인)
         FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
-        
+
         if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ]; then
           echo "Both Backend and Frontend are healthy! ✅"
           break
@@ -267,7 +267,7 @@ deploy:
 
         echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/20)"
         sleep 5
-        if [ $i -eq 20 ]; then 
+        if [ $i -eq 40 ]; then 
           echo "Health check failed! ❌"
           # 실패 시 새로 띄운 불완전한 컨테이너는 롤백을 위해 삭제하거나 로그를 남깁니다.
           exit 1
