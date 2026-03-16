@@ -126,38 +126,38 @@ frontend-build:
 #  script:
 #    - gitleaks detect --source . --verbose
 
-#dependency-backend:
-#  stage: security
-#  image: owasp/dependency-check
-#  cache:
-#    paths:
-#      - /usr/share/dependency-check/data
-#  script:
-#    - dependency-check.sh --scan $BACKEND_DIR --format "HTML"
+dependency-backend:
+  stage: security
+  image: owasp/dependency-check
+  cache:
+    paths:
+      - /usr/share/dependency-check/data
+  script:
+    - dependency-check.sh --scan $BACKEND_DIR --format "HTML"
 
-#dependency-frontend:
-#  stage: security
-#  image: node:24
-#  script:
-#    - cd $FRONTEND_DIR
-#    - npm ci
-#    - npm audit --audit-level=high
-    
-#sast-scan:
-#  stage: security
-#  image:
-#    name: returntocorp/semgrep
-#    entrypoint: [""]
-#  script:
-#    - semgrep scan --config auto .
+dependency-frontend:
+  stage: security
+  image: node:24
+  script:
+    - cd $FRONTEND_DIR
+    - npm ci
+    - npm audit --audit-level=high
 
-#container-scan:
-#  stage: security
-#  image:
-#    name: aquasec/trivy
-#    entrypoint: [""]
-#  script:
-#    - trivy fs .
+sast-scan:
+  stage: security
+  image:
+    name: returntocorp/semgrep
+    entrypoint: [""]
+  script:
+    - semgrep scan --config auto .
+
+container-scan:
+  stage: security
+  image:
+    name: aquasec/trivy
+    entrypoint: [""]
+  script:
+    - trivy fs .
 
 ############################
 # docker-build
