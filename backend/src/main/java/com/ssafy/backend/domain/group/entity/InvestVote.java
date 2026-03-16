@@ -1,17 +1,25 @@
 package com.ssafy.backend.domain.group.entity;
 
 import com.ssafy.backend.domain.group.entity.enums.VoteStatus;
-import jakarta.persistence.*;
-import lombok.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-/**
- * 모임 투자 제안 투표 엔티티
- * - 멤버 누구나 제안 가능
- * - 전원 찬성 시 APPROVED → 모임 계좌에서 투자 금액 출금
- * - 1표라도 반대 시 즉시 REJECTED
- */
 @Entity
 @Table(name = "invest_vote")
 @Getter
@@ -29,27 +37,21 @@ public class InvestVote {
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
-    /** 제안자 userKey */
     @Column(nullable = false)
     private String proposerUserKey;
 
-    /** 투표 제목 */
     @Column(nullable = false)
     private String title;
 
-    /** 종목 코드 (ex. 005930) */
     @Column(nullable = false)
     private String stockCode;
 
-    /** 종목명 (ex. 삼성전자) */
     @Column(nullable = false)
     private String stockName;
 
-    /** 투자 제안 금액 */
     @Column(nullable = false)
     private Long amount;
 
-    /** 투자 사유 */
     @Column(length = 500)
     private String reason;
 
@@ -65,6 +67,6 @@ public class InvestVote {
 
     @PrePersist
     void prePersist() {
-        this.createdAt = LocalDateTime.now();
+        createdAt = LocalDateTime.now();
     }
 }

@@ -11,8 +11,6 @@ import com.ssafy.backend.domain.invest.holding.dto.HoldingResponse;
 import com.ssafy.backend.domain.invest.holding.dto.PortfolioSummaryResponse;
 import com.ssafy.backend.domain.invest.holding.entity.Holding;
 import com.ssafy.backend.domain.invest.holding.repository.HoldingRepository;
-import com.ssafy.backend.domain.invest.stockaccount.entity.StockAccount;
-import com.ssafy.backend.domain.invest.stockaccount.service.StockAccountService;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.service.StockMarketDataService;
@@ -30,7 +28,6 @@ public class HoldingService {
 
     private final HoldingRepository holdingRepository;
     private final AppUserResolver appUserResolver;
-    private final StockAccountService stockAccountService;
     private final StockMarketDataService stockMarketDataService;
     private final FinanceLinkService financeLinkService;
     private final AccountRepository accountRepository;
@@ -39,8 +36,7 @@ public class HoldingService {
     @Transactional
     public List<HoldingResponse> getHoldings(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
-        List<Holding> holdings = getAccountHoldings(appUser, stockAccount);
+        List<Holding> holdings = getUserHoldings(appUser);
 
         Map<String, StockPriceResponse> prices = stockMarketDataService.getCurrentPrices(
                 holdings.stream().map(Holding::getStock).toList()
@@ -74,18 +70,8 @@ public class HoldingService {
     }
 
     @Transactional(readOnly = true)
-    public Holding getHolding(AppUser appUser, StockAccount stockAccount, Stock stock) {
-        Holding accountHolding = holdingRepository.findByStockAccountAndStock(stockAccount, stock).orElse(null);
-        if (accountHolding != null) {
-            return accountHolding;
-        }
-
-        Holding legacyHolding = holdingRepository.findByAppUserAndStock(appUser, stock).orElse(null);
-        if (legacyHolding != null && legacyHolding.getStockAccount() == null) {
-            legacyHolding.setStockAccount(stockAccount);
-            return holdingRepository.save(legacyHolding);
-        }
-        return legacyHolding;
+    public Holding getHolding(AppUser appUser, Stock stock) {
+        return holdingRepository.findByAppUserAndStock(appUser, stock).orElse(null);
     }
 
     @Transactional
@@ -99,12 +85,11 @@ public class HoldingService {
     }
 
     @Transactional
-    public Holding applyExecutedBuy(AppUser appUser, StockAccount stockAccount, Stock stock, long quantity, long price) {
-        Holding holding = getHolding(appUser, stockAccount, stock);
+    public Holding applyExecutedBuy(AppUser appUser, Stock stock, long quantity, long price) {
+        Holding holding = getHolding(appUser, stock);
         if (holding == null) {
             holding = Holding.builder()
                     .appUser(appUser)
-                    .stockAccount(stockAccount)
                     .stock(stock)
                     .quantity(0L)
                     .averagePrice(0L)
@@ -116,16 +101,14 @@ public class HoldingService {
         long totalQuantity = holding.getQuantity() + quantity;
         long averagePrice = totalQuantity == 0L ? 0L : (previousAmount + newAmount) / totalQuantity;
 
-        holding.setAppUser(appUser);
-        holding.setStockAccount(stockAccount);
         holding.setQuantity(totalQuantity);
         holding.setAveragePrice(averagePrice);
         return saveHolding(holding);
     }
 
     @Transactional
-    public void applyExecutedSell(AppUser appUser, StockAccount stockAccount, Stock stock, long quantity) {
-        Holding holding = getHolding(appUser, stockAccount, stock);
+    public void applyExecutedSell(AppUser appUser, Stock stock, long quantity) {
+        Holding holding = getHolding(appUser, stock);
         if (holding == null || holding.getQuantity() < quantity) {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Not enough holding quantity for sell order.");
         }
@@ -136,32 +119,15 @@ public class HoldingService {
             return;
         }
 
-        holding.setStockAccount(stockAccount);
         holding.setQuantity(remainingQuantity);
         saveHolding(holding);
     }
 
-    private List<Holding> getAccountHoldings(AppUser appUser, StockAccount stockAccount) {
-        List<Holding> holdings = holdingRepository.findAllByStockAccountOrderByUpdatedAtDesc(stockAccount)
+    private List<Holding> getUserHoldings(AppUser appUser) {
+        return holdingRepository.findAllByAppUserOrderByUpdatedAtDesc(appUser)
                 .stream()
                 .filter(holding -> holding.getQuantity() > 0)
                 .toList();
-
-        if (!holdings.isEmpty()) {
-            return holdings;
-        }
-
-        List<Holding> legacyHoldings = holdingRepository.findAllByAppUserOrderByUpdatedAtDesc(appUser)
-                .stream()
-                .filter(holding -> holding.getQuantity() > 0)
-                .toList();
-        if (!legacyHoldings.isEmpty()) {
-            legacyHoldings.stream()
-                    .filter(holding -> holding.getStockAccount() == null)
-                    .forEach(holding -> holding.setStockAccount(stockAccount));
-            holdingRepository.saveAll(legacyHoldings);
-        }
-        return legacyHoldings;
     }
 
     private HoldingResponse toResponse(Holding holding, Map<String, StockPriceResponse> prices) {
