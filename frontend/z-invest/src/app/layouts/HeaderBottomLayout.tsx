@@ -38,13 +38,11 @@ const HeaderBottomLayout = () => {
   const isInvestRoute = location.pathname.startsWith("/invest/");
   const isGroupAccountRoute = location.pathname.startsWith("/group-account");
   const isGroupPortfolioRoute = location.pathname === "/portfolio/group";
-  const isPortfolioHomeRoute = location.pathname === "/portfolio";
   const isProfileRoute = location.pathname === "/profile";
   const isProfileMenuOpen =
     isProfileRoute && openMenuLocationKey === location.key;
   const hasPageLevelHeader =
     isInvestRoute || isGroupAccountRoute || isGroupPortfolioRoute;
-  const bottomSpacingClass = isPortfolioHomeRoute ? "pb-0" : "pb-32";
 
   return (
     <div className="relative min-h-screen bg-transparent">
@@ -119,9 +117,7 @@ const HeaderBottomLayout = () => {
                             aria-hidden="true"
                             className="h-4 w-4 object-contain"
                           />
-                        ) : (
-                          item.icon
-                        )}
+                        ) : null}
                       </span>
                       <span className="text-[14px] font-semibold text-[#1f2235]">
                         {item.label}
