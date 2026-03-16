@@ -257,6 +257,7 @@ deploy:
       mkdir -p ./infra/nginx/conf.d
       echo "server backend-$TARGET:8080;" > ./infra/nginx/conf.d/backend_target.inc
       echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
+      echo "server ai-$TARGET:8000;" > ./infra/nginx/conf.d/ai_target.inc
 
     # 임시 Nginx가 안정화될 때까지 기다리는 단계
     - |
@@ -270,8 +271,8 @@ deploy:
         sleep 2
       done
 
-    # 2. 타겟 컨테이너 실행 (Nginx가 죽어있어도 여기서 살아남)
-    - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai redis db
+    # 2. 타겟 컨테이너 실행 (AI 포함 및 모니터링 서비스 추가)
+    - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai-$TARGET redis db prometheus grafana loki promtail node-exporter
 
     # 3. Health Check (seq 문법)
     - |
@@ -282,17 +283,19 @@ deploy:
         
         # 프론트엔드 체크 (Nginx 응답 확인)
         FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
+        
+        # AI 체크 (Metrics 응답 확인)
+        AI_STATUS=$(docker exec ai-$TARGET curl -s http://localhost:8000/metrics || echo "")
 
-        if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ]; then
-          echo "Both Backend and Frontend are healthy! ✅"
+        if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ] && [ "$AI_STATUS" != "" ]; then
+          echo "All services (BE, FE, AI) are healthy! ✅"
           break
         fi
 
-        echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/40)"
+        echo "Waiting... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait"), AI: $([ "$AI_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/40)"
         sleep 5
         if [ $i -eq 40 ]; then 
           echo "Health check failed! ❌"
-          # 실패 시 새로 띄운 불완전한 컨테이너는 롤백을 위해 삭제하거나 로그를 남깁니다.
           exit 1
         fi
       done
@@ -300,11 +303,12 @@ deploy:
     # 4. Nginx 트래픽 전환 (동적 파일 생성)
     - docker exec z-invest-nginx-proxy sh -c "echo 'server backend-$TARGET:8080;' > /etc/nginx/conf.d/backend_target.inc"
     - docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$TARGET:80;' > /etc/nginx/conf.d/frontend_target.inc"
+    - docker exec z-invest-nginx-proxy sh -c "echo 'server ai-$TARGET:8000;' > /etc/nginx/conf.d/ai_target.inc"
     - docker exec z-invest-nginx-proxy nginx -s reload
     - echo "Traffic successfully switched to $TARGET"
 
     # 5. 구버전 삭제
-    - docker rm -f backend-$OLD frontend-$OLD || true
+    - docker rm -f backend-$OLD frontend-$OLD ai-$OLD || true
 
 ############################
 # SUCCESS NOTIFY
