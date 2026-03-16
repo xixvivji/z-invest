@@ -9,15 +9,23 @@ import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.auth.service.FinanceLinkService;
 import com.ssafy.backend.domain.invest.holding.service.HoldingService;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderCreateRequest;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderExecutionResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderResponse;
 import com.ssafy.backend.domain.invest.order.entity.OrderSide;
-import com.ssafy.backend.domain.invest.order.entity.OrderStatus;
 import com.ssafy.backend.domain.invest.order.entity.OrderSource;
+import com.ssafy.backend.domain.invest.order.entity.OrderStatus;
+import com.ssafy.backend.domain.invest.order.entity.OrderType;
 import com.ssafy.backend.domain.invest.order.entity.StockOrder;
+import com.ssafy.backend.domain.invest.order.entity.StockOrderExecution;
+import com.ssafy.backend.domain.invest.order.repository.StockOrderExecutionRepository;
 import com.ssafy.backend.domain.invest.order.repository.StockOrderRepository;
+import com.ssafy.backend.domain.invest.stockaccount.entity.StockAccount;
+import com.ssafy.backend.domain.invest.stockaccount.service.StockAccountService;
+import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
 import com.ssafy.backend.domain.stock.entity.MarketType;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.repository.StockRepository;
+import com.ssafy.backend.domain.stock.service.StockMarketDataService;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.exception.NotFoundException;
@@ -35,90 +43,149 @@ public class StockOrderService {
     private static final MarketType SERVICE_MARKET = MarketType.KOSPI;
 
     private final StockOrderRepository stockOrderRepository;
+    private final StockOrderExecutionRepository stockOrderExecutionRepository;
     private final AppUserResolver appUserResolver;
     private final StockRepository stockRepository;
     private final HoldingService holdingService;
+    private final StockAccountService stockAccountService;
     private final FinanceLinkService financeLinkService;
     private final DemandDepositService demandDepositService;
     private final AccountRepository accountRepository;
+    private final StockMarketDataService stockMarketDataService;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<StockOrderResponse> getOrders(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        return stockOrderRepository.findAllByAppUserOrderByOrderedAtDesc(appUser)
+        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
+        migrateLegacyOrders(appUser, stockAccount);
+        return stockOrderRepository.findAllByStockAccountOrderByOrderedAtDesc(stockAccount)
                 .stream()
                 .map(StockOrderResponse::from)
                 .toList();
     }
 
     @Transactional
-    public StockOrderResponse createOrder(String userId, String stockCode, StockOrderCreateRequest request) {
+    public List<StockOrderExecutionResponse> getExecutions(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        Stock stock = getStock(stockCode);
-        TradingAccount tradingAccount = getTradingAccount(appUser);
-
-        StockOrder stockOrder = request.getSide() == OrderSide.BUY
-                ? executeBuy(appUser, tradingAccount, stock, request)
-                : executeSell(appUser, tradingAccount, stock, request);
-
-        return StockOrderResponse.from(stockOrderRepository.save(stockOrder));
+        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
+        migrateLegacyOrders(appUser, stockAccount);
+        return stockOrderExecutionRepository.findAllByStockOrderStockAccountOrderByExecutedAtDesc(stockAccount)
+                .stream()
+                .map(StockOrderExecutionResponse::from)
+                .toList();
     }
 
-    private StockOrder executeBuy(AppUser appUser, TradingAccount tradingAccount, Stock stock, StockOrderCreateRequest request) {
-        long executedAmount = request.getPrice() * request.getQuantity();
+    @Transactional
+    public StockOrderResponse createOrder(String userId, String stockCode, StockOrderCreateRequest request) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        StockAccount stockAccount = stockAccountService.ensurePersonalStockAccount(appUser);
+        Stock stock = getStock(stockCode);
+        TradingAccount tradingAccount = getTradingAccount(appUser);
+        long executionPrice = resolveExecutionPrice(stock, request);
+
+        StockOrder stockOrder = request.getSide() == OrderSide.BUY
+                ? executeBuy(appUser, stockAccount, tradingAccount, stock, request, executionPrice)
+                : executeSell(appUser, stockAccount, tradingAccount, stock, request, executionPrice);
+
+        StockOrder savedOrder = stockOrderRepository.save(stockOrder);
+        stockOrderExecutionRepository.save(
+                StockOrderExecution.builder()
+                        .stockOrder(savedOrder)
+                        .quantity(savedOrder.getExecutedQuantity())
+                        .price(savedOrder.getExecutedPrice())
+                        .amount(savedOrder.getAmount())
+                        .externalExecutionId(savedOrder.getExternalOrderId())
+                        .message(savedOrder.getMessage())
+                        .executedAt(savedOrder.getExecutedAt())
+                        .build()
+        );
+        return StockOrderResponse.from(savedOrder);
+    }
+
+    private StockOrder executeBuy(
+            AppUser appUser,
+            StockAccount stockAccount,
+            TradingAccount tradingAccount,
+            Stock stock,
+            StockOrderCreateRequest request,
+            long executionPrice
+    ) {
+        long executedAmount = executionPrice * request.getQuantity();
         Map<String, Object> response = demandDepositService.withdraw(
                 tradingAccount.userKey(),
                 tradingAccount.accountNo(),
                 String.valueOf(executedAmount),
-                buildSummary("매수", stock.getCode(), stock.getName(), request.getQuantity())
+                buildSummary("BUY", stock.getCode(), stock.getName(), request.getQuantity())
         );
-        validateFinanceResponse(response, "매수");
-        holdingService.applyExecutedBuy(appUser, stock, request.getQuantity(), request.getPrice());
+        validateFinanceResponse(response, "buy");
+        holdingService.applyExecutedBuy(appUser, stockAccount, stock, request.getQuantity(), executionPrice);
 
         return StockOrder.builder()
                 .appUser(appUser)
+                .stockAccount(stockAccount)
                 .stock(stock)
                 .side(OrderSide.BUY)
+                .orderType(request.getOrderType())
                 .status(OrderStatus.FILLED)
                 .source(OrderSource.FINANCE)
                 .quantity(request.getQuantity())
                 .price(request.getPrice())
                 .amount(executedAmount)
                 .executedQuantity(request.getQuantity())
-                .executedPrice(request.getPrice())
+                .executedPrice(executionPrice)
                 .externalOrderId(extractExternalOrderId(response))
-                .message("금융망 계좌 출금이 완료되어 매수 주문이 체결되었습니다.")
+                .message(buildFilledMessage("buy", request.getOrderType(), executionPrice))
                 .executedAt(LocalDateTime.now())
                 .build();
     }
 
-    private StockOrder executeSell(AppUser appUser, TradingAccount tradingAccount, Stock stock, StockOrderCreateRequest request) {
-        validateSellable(appUser, stock, request.getQuantity());
-        long executedAmount = request.getPrice() * request.getQuantity();
+    private StockOrder executeSell(
+            AppUser appUser,
+            StockAccount stockAccount,
+            TradingAccount tradingAccount,
+            Stock stock,
+            StockOrderCreateRequest request,
+            long executionPrice
+    ) {
+        validateSellable(appUser, stockAccount, stock, request.getQuantity());
+        long executedAmount = executionPrice * request.getQuantity();
         Map<String, Object> response = demandDepositService.deposit(
                 tradingAccount.userKey(),
                 tradingAccount.accountNo(),
                 String.valueOf(executedAmount),
-                buildSummary("매도", stock.getCode(), stock.getName(), request.getQuantity())
+                buildSummary("SELL", stock.getCode(), stock.getName(), request.getQuantity())
         );
-        validateFinanceResponse(response, "매도");
-        holdingService.applyExecutedSell(appUser, stock, request.getQuantity());
+        validateFinanceResponse(response, "sell");
+        holdingService.applyExecutedSell(appUser, stockAccount, stock, request.getQuantity());
 
         return StockOrder.builder()
                 .appUser(appUser)
+                .stockAccount(stockAccount)
                 .stock(stock)
                 .side(OrderSide.SELL)
+                .orderType(request.getOrderType())
                 .status(OrderStatus.FILLED)
                 .source(OrderSource.FINANCE)
                 .quantity(request.getQuantity())
                 .price(request.getPrice())
                 .amount(executedAmount)
                 .executedQuantity(request.getQuantity())
-                .executedPrice(request.getPrice())
+                .executedPrice(executionPrice)
                 .externalOrderId(extractExternalOrderId(response))
-                .message("금융망 계좌 입금이 완료되어 매도 주문이 체결되었습니다.")
+                .message(buildFilledMessage("sell", request.getOrderType(), executionPrice))
                 .executedAt(LocalDateTime.now())
                 .build();
+    }
+
+    private void migrateLegacyOrders(AppUser appUser, StockAccount stockAccount) {
+        List<StockOrder> legacyOrders = stockOrderRepository.findAllByAppUserOrderByOrderedAtDesc(appUser).stream()
+                .filter(order -> order.getStockAccount() == null)
+                .toList();
+
+        if (!legacyOrders.isEmpty()) {
+            legacyOrders.forEach(order -> order.setStockAccount(stockAccount));
+            stockOrderRepository.saveAll(legacyOrders);
+        }
     }
 
     private TradingAccount getTradingAccount(AppUser appUser) {
@@ -126,15 +193,15 @@ public class StockOrderService {
         Account account = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL)
                 .orElseThrow(() -> BusinessException.of(
                         ErrorCode.UNPROCESSABLE_ENTITY,
-                        "실제 주문을 위해 먼저 PERSONAL 계좌를 개설해야 합니다."
+                        "Create a PERSONAL cash account first."
                 ));
         return new TradingAccount(userKey, account.getAccountNo());
     }
 
-    private void validateSellable(AppUser appUser, Stock stock, long quantity) {
-        var holding = holdingService.getHolding(appUser, stock);
+    private void validateSellable(AppUser appUser, StockAccount stockAccount, Stock stock, long quantity) {
+        var holding = holdingService.getHolding(appUser, stockAccount, stock);
         if (holding == null || holding.getQuantity() < quantity) {
-            throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "보유 수량이 부족해 매도할 수 없습니다.");
+            throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Not enough holding quantity for sell order.");
         }
     }
 
@@ -142,7 +209,7 @@ public class StockOrderService {
     private void validateFinanceResponse(Map<String, Object> response, String actionLabel) {
         Object headerObj = response == null ? null : response.get("Header");
         if (!(headerObj instanceof Map<?, ?> header)) {
-            throw BusinessException.of(ErrorCode.SERVICE_UNAVAILABLE, "금융망 " + actionLabel + " 응답을 해석할 수 없습니다.");
+            throw BusinessException.of(ErrorCode.SERVICE_UNAVAILABLE, "Finance " + actionLabel + " response is invalid.");
         }
 
         Object responseCode = header.get("responseCode");
@@ -151,7 +218,7 @@ public class StockOrderService {
         }
 
         String responseMessage = header.get("responseMessage") == null
-                ? "금융망 " + actionLabel + " 처리에 실패했습니다."
+                ? "Finance " + actionLabel + " request failed."
                 : header.get("responseMessage").toString();
         throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, responseMessage);
     }
@@ -181,16 +248,38 @@ public class StockOrderService {
     }
 
     private String buildSummary(String action, String stockCode, String stockName, long quantity) {
-        return String.format("주식 %s %s(%s) %d주", action, stockName, stockCode, quantity);
+        return String.format("Stock %s %s(%s) x%d", action, stockName, stockCode, quantity);
+    }
+
+    private long resolveExecutionPrice(Stock stock, StockOrderCreateRequest request) {
+        if (request.getOrderType() == OrderType.LIMIT) {
+            if (request.getPrice() == null || request.getPrice() <= 0L) {
+                throw BusinessException.of(ErrorCode.INVALID_INPUT_VALUE, "Limit order requires a positive price.");
+            }
+            return request.getPrice();
+        }
+
+        StockPriceResponse currentPrice = stockMarketDataService.getCurrentPrice(stock);
+        if (currentPrice.getCurrentPrice() <= 0L) {
+            throw BusinessException.of(ErrorCode.SERVICE_UNAVAILABLE, "Failed to resolve current market price.");
+        }
+        return currentPrice.getCurrentPrice();
+    }
+
+    private String buildFilledMessage(String action, OrderType orderType, long executionPrice) {
+        if (orderType == OrderType.MARKET) {
+            return String.format("Market %s order filled at %d.", action, executionPrice);
+        }
+        return String.format("Limit %s order filled at %d.", action, executionPrice);
     }
 
     private Stock getStock(String stockCode) {
         String normalizedCode = stockCode == null ? "" : stockCode.trim();
         if (!StringUtils.hasText(normalizedCode)) {
-            throw BusinessException.of(ErrorCode.INVALID_INPUT_VALUE, "종목 코드는 비어 있을 수 없습니다.");
+            throw BusinessException.of(ErrorCode.INVALID_INPUT_VALUE, "Stock code is required.");
         }
         return stockRepository.findByCodeAndMarketAndActiveTrue(normalizedCode, SERVICE_MARKET)
-                .orElseThrow(() -> new NotFoundException("KOSPI 종목을 찾을 수 없습니다."));
+                .orElseThrow(() -> new NotFoundException("Stock not found."));
     }
 
     private record TradingAccount(String userKey, String accountNo) {
