@@ -1,0 +1,23 @@
+package com.ssafy.backend.domain.feed.repository;
+
+import com.ssafy.backend.domain.feed.entity.FeedPost;
+import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface FeedPostRepository extends JpaRepository<FeedPost, Long> {
+
+    List<FeedPost> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    @Query("""
+            select f
+            from FeedPost f
+            where lower(f.title) like lower(concat('%', :keyword, '%'))
+               or lower(f.content) like lower(concat('%', :keyword, '%'))
+               or lower(coalesce(f.stockCodes, '')) like lower(concat('%', :keyword, '%'))
+            order by f.createdAt desc
+            """)
+    List<FeedPost> search(@Param("keyword") String keyword, Pageable pageable);
+}
