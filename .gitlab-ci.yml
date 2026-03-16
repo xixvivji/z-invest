@@ -56,9 +56,17 @@ default:
 backend-test:
   stage: test
   image: gradle:8-jdk17
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
+  cache:
+    key: backend-cache-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/.gradle/wrapper
+      - backend/.gradle/caches
+    policy: pull
   script:
     - cd $BACKEND_DIR
-    - ./gradlew test
+    - ./gradlew test --build-cache --no-daemon
 
 #frontend-test:
 #  stage: test
@@ -75,13 +83,17 @@ backend-test:
 backend-build:
   stage: build
   image: gradle:8-jdk17
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
   cache:
-    key: backend-${CI_COMMIT_REF_SLUG}
+    key: backend-cache-${CI_COMMIT_REF_SLUG}
     paths:
-      - backend/.gradle/
+      - backend/.gradle/wrapper
+      - backend/.gradle/caches
+    policy: pull-push
   script:
     - cd $BACKEND_DIR
-    - ./gradlew bootJar
+    - ./gradlew bootJar -x test --build-cache --no-daemon
   artifacts:
     paths:
       - backend/build/libs/*.jar
@@ -212,51 +224,42 @@ deploy:
     - docker:dind
   script:
     - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker compose pull backend-blue backend-green frontend-blue frontend-green ai redis db
-    - docker compose build nginx-proxy
-    # Green 배포
-    - docker compose up -d nginx-proxy backend-green frontend-green ai --remove-orphans
-
-    # Backend Green Healthcheck 확인
-    #- |
-    #  echo "Checking backend-green health..."
-    #  for i in {1..20}; do
-    #    STATUS=$(docker compose ps -q backend-green | xargs docker inspect --format='{{.State.Health.Status}}')
-    #    if [ "$STATUS" == "healthy" ]; then
-    #      echo "backend-green is healthy ✅"
-    #      break
-    #    fi
-    #    echo "backend-green not ready, waiting..."
-    #    sleep 5
-    #  done
-    #  if [ "$STATUS" != "healthy" ]; then
-    #    echo "backend-green failed health check ❌"
-    #    exit 1
-    #  fi
-
-    # Frontend Green Healthcheck 확인
-    #- |
-    #  echo "Checking frontend-green health..."
-    #  for i in {1..20}; do
-    #    STATUS=$(docker compose ps -q frontend-green | xargs docker inspect --format='{{.State.Health.Status}}')
-    #    if [ "$STATUS" == "healthy" ]; then
-    #      echo "frontend-green is healthy ✅"
-    #      break
-    #    fi
-    #    echo "frontend-green not ready, waiting..."
-    #    sleep 5
-    #  done
-    #  if [ "$STATUS" != "healthy" ]; then
-    #    echo "frontend-green failed health check ❌"
-    #    exit 1
-    #  fi
-
-    # Nginx reload (트래픽 전환)
-    #- docker compose exec nginx-proxy nginx -s reload
-
-    # Blue 정리
-    - docker compose rm -sf backend-blue frontend-blue
     
+    # 1. 현재 실행 중인 색상 파악 (중요!)
+    - |
+      if docker ps | grep -q "backend-blue"; then
+        TARGET="green"
+        OLD="blue"
+      else
+        TARGET="blue"
+        OLD="green"
+      fi
+      echo "Deploying to $TARGET, will replace $OLD"
+
+    # 2. 타겟 색상 이미지 풀 및 실행
+    - docker compose pull backend-$TARGET frontend-$TARGET ai redis db
+    - docker compose up -d backend-$TARGET frontend-$TARGET ai redis db --remove-orphans
+
+    # 3. Health Check (신규 서버가 뜰 때까지 대기)
+    - |
+      echo "Checking health for $TARGET..."
+      for i in {1..20}; do
+        if docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP"; then
+          echo "$TARGET is Ready! ✅"
+          break
+        fi
+        sleep 5
+        if [ $i -eq 20 ]; then echo "Health Check Failed ❌"; exit 1; fi
+      done
+
+    # 4. Nginx 트래픽 전환 (동적 파일 생성 및 리로드)
+    - docker exec z-invest-nginx-proxy sh -c "echo 'server backend-$TARGET:8080;' > /etc/nginx/conf.d/backend_target.inc"
+    - docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$TARGET:80;' > /etc/nginx/conf.d/frontend_target.inc"
+    - docker exec z-invest-nginx-proxy nginx -s reload
+
+    # 5. 구버전 삭제
+    - docker compose rm -sf backend-$OLD frontend-$OLD
+
 ############################
 # SUCCESS NOTIFY
 ############################
