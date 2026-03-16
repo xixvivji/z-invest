@@ -58,8 +58,19 @@ public class MemberService {
         return memberRepository.findByUserId(userId);
     }
 
-    public List<Member> listMembers() {
-        return memberRepository.findAll();
+    public List<Map<String, Object>> listMembers() {
+        return memberRepository.findAll().stream()
+                .map(member -> Map.<String, Object>of(
+                        "id", member.getId(),
+                        "userId", member.getUserId(),
+                        "userName", member.getUserName() == null ? "" : member.getUserName(),
+                        "institutionCode", member.getInstitutionCode() == null ? "" : member.getInstitutionCode(),
+                        "userKey", member.getUserKey() == null ? "" : member.getUserKey(),
+                        "financeLinkStatus", member.getFinanceLinkStatus() == null ? "" : member.getFinanceLinkStatus(),
+                        "financeLinkedAt", member.getFinanceLinkedAt(),
+                        "appUserId", member.getAppUser() == null ? null : member.getAppUser().getId()
+                ))
+                .toList();
     }
 
     // ============================================================
