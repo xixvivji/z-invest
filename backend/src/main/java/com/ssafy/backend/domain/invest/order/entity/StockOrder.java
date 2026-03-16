@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.order.entity;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.invest.stockaccount.entity.StockAccount;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,10 +19,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "virtual_order")
 @Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -35,6 +38,10 @@ public class StockOrder {
     @JoinColumn(name = "app_user_id", nullable = false)
     private AppUser appUser;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stock_account_id")
+    private StockAccount stockAccount;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "stock_id", nullable = false)
     private Stock stock;
@@ -43,13 +50,16 @@ public class StockOrder {
     private OrderSide side;
 
     @Enumerated(EnumType.STRING)
+    private OrderType orderType;
+
+    @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
     @Enumerated(EnumType.STRING)
     private OrderSource source;
 
     private long quantity;
-    private long price;
+    private Long price;
     private long amount;
     private long executedQuantity;
     private long executedPrice;
