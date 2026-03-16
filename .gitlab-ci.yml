@@ -225,7 +225,35 @@ nginx-docker-build:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
       changes:
-        - infra/**/*
+        - infra/nginx/**/*
+
+monitoring-docker-build:
+  stage: docker-build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
+    # Prometheus
+    - docker build -t chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/prometheus
+    - docker tag chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} chanyuj/prometheus:latest
+    - docker push chanyuj/prometheus:latest
+    # Loki
+    - docker build -t chanyuj/loki:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/loki
+    - docker tag chanyuj/loki:${CI_COMMIT_SHORT_SHA} chanyuj/loki:latest
+    - docker push chanyuj/loki:latest
+    # Promtail
+    - docker build -t chanyuj/promtail:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/promtail
+    - docker tag chanyuj/promtail:${CI_COMMIT_SHORT_SHA} chanyuj/promtail:latest
+    - docker push chanyuj/promtail:latest
+    # Grafana
+    - docker build -t chanyuj/grafana:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/grafana
+    - docker tag chanyuj/grafana:${CI_COMMIT_SHORT_SHA} chanyuj/grafana:latest
+    - docker push chanyuj/grafana:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - infra/monitoring/**/*
 
 # smoke test
 
