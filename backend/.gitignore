@@ -7,8 +7,8 @@ out/
 .env.*
 
 # Local-only Spring config override
-src/main/resources/application-secret.properties
-src/main/resources/application-local-secret.properties
+src/main/resources/application.properties
+src/main/resources/application-local.properties
 
 # Logs
 *.log
