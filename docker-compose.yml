@@ -1,4 +1,3 @@
-# yaml anchor 정의는 services 밖에 둔다
 x-backend-env: &backend-env
   SPRING_PROFILES_ACTIVE: prod
   DB_URL: jdbc:postgresql://db:5432/zinvest
@@ -11,11 +10,9 @@ x-backend-env: &backend-env
   AUTH_JWT_EXPIRE_SECONDS: 1800
 
 services:
-  # 1. Global Nginx (Gateway) - 모든 서비스가 건강(Healthy)할 때만 외부 요청을 받음
   nginx-proxy:
-    build:
-      context: ./infra/nginx
-    image: z-invest-nginx-proxy:latest
+    build: ./infra/nginx
+    image: chanyuj/nginx-proxy:latest
     container_name: z-invest-nginx-proxy
     ports:
       - "80:80"
@@ -23,20 +20,13 @@ services:
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - ./infra/nginx/conf.d:/etc/nginx/conf.d
-    depends_on:
-      frontend-blue:
-        condition: service_started
-      backend-blue:
-        condition: service_started
-      ai:
-        condition: service_started
     networks:
       - z-invest-net
     restart: always
 
-  # 2. BE 블루/그린
-  backend-blue: &backend-template
+  backend-blue:
     image: chanyuj/backend:latest
+    container_name: backend-blue
     environment: *backend-env
     networks:
       - z-invest-net
@@ -47,61 +37,54 @@ services:
       retries: 5
 
   backend-green:
-    <<: *backend-template
-
-  # 3. FE 블루/그린
-  frontend-blue: &frontend-template
-    image: chanyuj/frontend:latest
+    image: chanyuj/backend:latest
+    container_name: backend-green
+    environment: *backend-env
     networks:
       - z-invest-net
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
       interval: 10s
+      retries: 5
+
+  frontend-blue:
+    image: chanyuj/frontend:latest
+    container_name: frontend-blue
+    networks:
+      - z-invest-net
+    restart: always
 
   frontend-green:
-    <<: *frontend-template
+    image: chanyuj/frontend:latest
+    container_name: frontend-green
+    networks:
+      - z-invest-net
+    restart: always
 
-  # 4. DB (Postgres)
   db:
     image: postgres:15-alpine
-    ports:
-      - "127.0.0.1:5432:5432"
+    container_name: db
     environment:
       - POSTGRES_DB=zinvest
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-    #healthcheck:
-    #  test: ["CMD-SHELL", "pg_isready -U postgres"]
-    #  interval: 10s
-    #  timeout: 5s
-    #  retries: 5
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     networks:
       - z-invest-net
     volumes:
       - db-data:/var/lib/postgresql/data
     restart: always
 
-  # 5. AI Service (STT & News)
   ai:
     image: chanyuj/ai:latest
-    volumes:
-      - ./ai/stt/uploads:/app/uploads
-      - ./ai/stt/output:/app/output
+    container_name: ai
     networks:
       - z-invest-net
-    depends_on:
-      - backend-blue
     restart: always
 
-  # 6. Redis
   redis:
     image: redis:7-alpine
-    #healthcheck:
-    #  test: ["CMD", "redis-cli", "ping"]
-    #  interval: 10s
-    #  timeout: 5s
-    #  retries: 5
+    container_name: redis
     networks:
       - z-invest-net
     volumes:

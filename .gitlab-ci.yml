@@ -225,40 +225,63 @@ deploy:
   script:
     - docker login -u chanyuj -p $DOCKERHUB_TOKEN
     
-    # 1. 현재 실행 중인 색상 파악 (중요!)
+    # 1. 현재 어떤 색상이 떠있는지 이름으로 확인
     - |
-      if docker ps | grep -q "backend-blue"; then
+      if docker ps --format '{{.Names}}' | grep -q "^backend-blue$"; then
         TARGET="green"
         OLD="blue"
       else
         TARGET="blue"
         OLD="green"
       fi
-      echo "Deploying to $TARGET, will replace $OLD"
+      echo "Deploying to $TARGET, Old version is $OLD"
 
-    # 2. 타겟 색상 이미지 풀 및 실행
-    - docker compose pull backend-$TARGET frontend-$TARGET ai redis db
-    - docker compose up -d backend-$TARGET frontend-$TARGET ai redis db --remove-orphans
+    # 2. 타겟 컨테이너 실행 (Nginx가 죽어있어도 여기서 살아남)
+    - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai redis db
 
-    # 3. Health Check (신규 서버가 뜰 때까지 대기)
+    # 임시 코드 삭제 요망
     - |
-      echo "Checking health for $TARGET..."
-      for i in {1..20}; do
-        if docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP"; then
-          echo "$TARGET is Ready! ✅"
+      echo "Waiting for Nginx container to be ready..."
+      for i in $(seq 1 10); do
+        if docker ps --format '{{.Names}}' | grep -q "^z-invest-nginx-proxy$"; then
+          echo "Nginx container found! ✅"
           break
         fi
-        sleep 5
-        if [ $i -eq 20 ]; then echo "Health Check Failed ❌"; exit 1; fi
+        sleep 2
       done
 
-    # 4. Nginx 트래픽 전환 (동적 파일 생성 및 리로드)
+    # 3. Health Check (seq 문법)
+    - |
+      echo "Checking health for New Version ($TARGET)..."
+      for i in $(seq 1 20); do
+        # 백엔드 체크 (Actuator UP 확인)
+        BE_STATUS=$(docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP" || true)
+        
+        # 프론트엔드 체크 (Nginx 응답 확인)
+        FE_STATUS=$(docker exec frontend-$TARGET wget -qO- http://localhost | grep "DOCTYPE html" || true)
+
+        if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ]; then
+          echo "Both Backend and Frontend are healthy! ✅"
+          break
+        fi
+
+        echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/20)"
+        sleep 5
+        if [ $i -eq 20 ]; then 
+          echo "Health check failed! ❌"
+          # 실패 시 새로 띄운 불완전한 컨테이너는 롤백을 위해 삭제하거나 로그를 남깁니다.
+          exit 1
+        fi
+      done
+
+    # 4. Nginx 트래픽 전환 (동적 파일 생성)
     - docker exec z-invest-nginx-proxy sh -c "echo 'server backend-$TARGET:8080;' > /etc/nginx/conf.d/backend_target.inc"
     - docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$TARGET:80;' > /etc/nginx/conf.d/frontend_target.inc"
     - docker exec z-invest-nginx-proxy nginx -s reload
+    - echo "Traffic successfully switched to $TARGET"
 
     # 5. 구버전 삭제
-    - docker compose rm -sf backend-$OLD frontend-$OLD
+    - docker rm -f backend-$OLD frontend-$OLD || true
 
 ############################
 # SUCCESS NOTIFY
