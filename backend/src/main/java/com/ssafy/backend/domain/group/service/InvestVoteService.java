@@ -240,18 +240,13 @@ public class InvestVoteService {
     }
 
     private void executeInvestment(InvestVote vote, Group group) {
-        Account groupAccount = group.getAccount();
         long balance = getGroupBalance(group);
         if (balance < vote.getAmount()) {
             throw new IllegalStateException("최종 실행 시점에 그룹 계좌 잔액이 부족합니다. 현재 잔액: " + balance + "원");
         }
 
-        depositService.withdraw(
-                group.getLeaderUserKey(),
-                groupAccount.getAccountNo(),
-                String.valueOf(vote.getAmount()),
-                "[투자] " + vote.getStockName() + " " + vote.getAmount() + "원"
-        );
+        group.setCashBalance(group.getCashBalance() - vote.getAmount());
+        groupRepository.save(group);
 
         vote.setStatus(VoteStatus.EXECUTED);
         vote.setCompletedAt(LocalDateTime.now());
@@ -266,8 +261,9 @@ public class InvestVoteService {
                         "stockCode", vote.getStockCode(),
                         "stockName", vote.getStockName(),
                         "amount", vote.getAmount(),
+                        "cashBalance", group.getCashBalance(),
                         "status", vote.getStatus().name(),
-                        "message", "최종 실행이 확정되어 실제 투자 금액이 출금되었습니다."
+                        "message", "최종 실행이 확정되어 그룹 예수금이 차감되었습니다."
                 )
         );
 
@@ -289,26 +285,6 @@ public class InvestVoteService {
     }
 
     private long getGroupBalance(Group group) {
-        Map<String, Object> balanceRes = depositService.getBalance(
-                group.getLeaderUserKey(),
-                group.getAccount().getAccountNo()
-        );
-        return extractBalance(balanceRes);
-    }
-
-    @SuppressWarnings("unchecked")
-    private long extractBalance(Map<String, Object> balanceRes) {
-        try {
-            Object rec = balanceRes.get("REC");
-            if (rec instanceof Map) {
-                Object balance = ((Map<String, Object>) rec).get("accountBalance");
-                if (balance != null) {
-                    return Long.parseLong(balance.toString());
-                }
-            }
-        } catch (Exception e) {
-            log.warn("그룹 계좌 잔액 조회 실패: {}", e.getMessage());
-        }
-        return 0L;
+        return group.getCashBalance();
     }
 }

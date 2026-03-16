@@ -1,6 +1,5 @@
 package com.ssafy.backend.domain.member.controller;
 
-import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -115,7 +114,7 @@ public class MemberController {
         description = "로컬 DB에 저장된 회원 목록을 조회합니다. SSAFY API 호출 없이 DB에서 직접 반환합니다."
     )
     @GetMapping
-    public List<Member> listMembers() {
+    public List<Map<String, Object>> listMembers() {
         return memberService.listMembers();
     }
 }
