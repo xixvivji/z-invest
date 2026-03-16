@@ -1,7 +1,7 @@
 package com.ssafy.backend.domain.invest.favorite.service;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
-import com.ssafy.backend.domain.auth.repository.AppUserRepository;
+import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.invest.favorite.dto.FavoriteStockResponse;
 import com.ssafy.backend.domain.invest.favorite.entity.FavoriteStock;
 import com.ssafy.backend.domain.invest.favorite.repository.FavoriteStockRepository;
@@ -14,6 +14,7 @@ import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.exception.NotFoundException;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,22 +26,31 @@ public class FavoriteStockService {
     private static final MarketType SERVICE_MARKET = MarketType.KOSPI;
 
     private final FavoriteStockRepository favoriteStockRepository;
-    private final AppUserRepository appUserRepository;
+    private final AppUserResolver appUserResolver;
     private final StockRepository stockRepository;
     private final StockMarketDataService stockMarketDataService;
 
     @Transactional(readOnly = true)
     public List<FavoriteStockResponse> getFavorites(String userId) {
-        AppUser appUser = getUser(userId);
-        return favoriteStockRepository.findAllByAppUserOrderByCreatedAtDesc(appUser)
-                .stream()
-                .map(this::toResponse)
+        AppUser appUser = appUserResolver.resolve(userId);
+        List<FavoriteStock> favorites = favoriteStockRepository.findAllByAppUserOrderByCreatedAtDesc(appUser);
+        Map<String, StockPriceResponse> prices = stockMarketDataService.getCurrentPrices(
+                favorites.stream().map(FavoriteStock::getStock).toList()
+        );
+        return favorites.stream()
+                .map(favorite -> FavoriteStockResponse.from(
+                        favorite,
+                        prices.getOrDefault(
+                                favorite.getStock().getCode(),
+                                stockMarketDataService.getCurrentPrice(favorite.getStock())
+                        )
+                ))
                 .toList();
     }
 
     @Transactional
     public FavoriteStockResponse addFavorite(String userId, String stockCode) {
-        AppUser appUser = getUser(userId);
+        AppUser appUser = appUserResolver.resolve(userId);
         Stock stock = getStock(stockCode);
 
         if (favoriteStockRepository.existsByAppUserAndStock(appUser, stock)) {
@@ -52,37 +62,19 @@ public class FavoriteStockService {
                 .stock(stock)
                 .build());
 
-        return toResponse(favoriteStock);
+        return FavoriteStockResponse.from(favoriteStock, stockMarketDataService.getCurrentPrice(stock));
     }
 
     @Transactional
     public void removeFavorite(String userId, String stockCode) {
-        AppUser appUser = getUser(userId);
+        AppUser appUser = appUserResolver.resolve(userId);
         Stock stock = getStock(stockCode);
 
         if (!favoriteStockRepository.existsByAppUserAndStock(appUser, stock)) {
-            throw new NotFoundException("관심종목에 없는 종목입니다.");
+            throw new NotFoundException("관심종목에서 찾을 수 없는 종목입니다.");
         }
 
         favoriteStockRepository.deleteByAppUserAndStock(appUser, stock);
-    }
-
-    private FavoriteStockResponse toResponse(FavoriteStock favoriteStock) {
-        StockPriceResponse priceResponse = stockMarketDataService.getCurrentPrice(favoriteStock.getStock());
-        return FavoriteStockResponse.from(favoriteStock, priceResponse);
-    }
-
-    private AppUser getUser(String userId) {
-        if (!StringUtils.hasText(userId)) {
-            throw BusinessException.of(ErrorCode.UNAUTHORIZED, "인증된 사용자 정보가 없습니다.");
-        }
-
-        try {
-            return appUserRepository.findById(Long.valueOf(userId))
-                    .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
-        } catch (NumberFormatException exception) {
-            throw BusinessException.of(ErrorCode.UNAUTHORIZED, "인증된 사용자 정보가 올바르지 않습니다.");
-        }
     }
 
     private Stock getStock(String stockCode) {

@@ -11,7 +11,10 @@ import com.ssafy.backend.domain.stock.kis.KisStockClient;
 import com.ssafy.backend.domain.stock.repository.StockDailyCandleRepository;
 import com.ssafy.backend.domain.stock.repository.StockMinuteCandleRepository;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -19,12 +22,31 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class StockMarketDataService {
+    private static final long PRICE_CACHE_TTL_MILLIS = 3_000L;
+
     private final KisStockClient kisStockClient;
     private final StockDailyCandleRepository stockDailyCandleRepository;
     private final StockMinuteCandleRepository stockMinuteCandleRepository;
+    private final Map<String, CachedPrice> priceCache = new ConcurrentHashMap<>();
 
     public StockPriceResponse getCurrentPrice(Stock stock) {
-        return kisStockClient.getCurrentPrice(stock);
+        long now = System.currentTimeMillis();
+        CachedPrice cachedPrice = priceCache.get(stock.getCode());
+        if (cachedPrice != null && cachedPrice.expiresAt() > now) {
+            return cachedPrice.response();
+        }
+
+        StockPriceResponse response = kisStockClient.getCurrentPrice(stock);
+        priceCache.put(stock.getCode(), new CachedPrice(response, now + PRICE_CACHE_TTL_MILLIS));
+        return response;
+    }
+
+    public Map<String, StockPriceResponse> getCurrentPrices(List<Stock> stocks) {
+        Map<String, StockPriceResponse> prices = new LinkedHashMap<>();
+        for (Stock stock : stocks) {
+            prices.putIfAbsent(stock.getCode(), getCurrentPrice(stock));
+        }
+        return prices;
     }
 
     public StockChartResponse getChart(Stock stock, ChartInterval interval, int count) {
@@ -93,5 +115,8 @@ public class StockMarketDataService {
         List<StockCandleResponse> copy = new java.util.ArrayList<>(candles);
         Collections.reverse(copy);
         return copy;
+    }
+
+    private record CachedPrice(StockPriceResponse response, long expiresAt) {
     }
 }
