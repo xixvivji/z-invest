@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
-import robotIcon from "@/shared/assets/icons/robot.svg";
+import { Button } from "@/shared/ui/button";
 
 type PortfolioWeight = {
   id: string;
@@ -47,15 +47,15 @@ const portfolioWeights: PortfolioWeight[] = [
     id: "etf",
     label: "ETF (지수 추종)",
     percent: 30,
-    color: "#34D399",
-    textClassName: "text-emerald-400",
+    color: "#9AD36A",
+    textClassName: "text-[#9AD36A]",
   },
   {
     id: "bond",
     label: "단기 채권/현금",
     percent: 20,
-    color: "#38BDF8",
-    textClassName: "text-sky-400",
+    color: "#73B6F0",
+    textClassName: "text-[#73B6F0]",
   },
 ];
 
@@ -323,12 +323,13 @@ const InvestmentTestResultPage = () => {
     <>
       <Header
         title="나의 투자 페르소나"
+        showBackButton={false}
         backgroundClass="bg-white/80 backdrop-blur-md"
       />
 
       <div className="min-h-screen bg-[#F6F6F8] font-['Manrope',sans-serif] text-slate-900 antialiased">
         <div className="relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-white shadow-xl">
-          <main className="flex-1 overflow-y-auto px-6 pb-[120px] pt-[72px]">
+          <main className="flex-1 overflow-y-auto px-6 pb-10 pt-[72px]">
             <section className="flex flex-col items-center px-2 py-8 text-center">
               <div className="relative mb-6">
                 <div className="h-32 w-32 rounded-full bg-gradient-to-tr from-[#7D7BEF] to-[#8D92FF] p-1 shadow-[0_12px_32px_rgba(125,123,239,0.22)]">
@@ -339,7 +340,7 @@ const InvestmentTestResultPage = () => {
                 </div>
               </div>
 
-              <h2 className="text-[28px] font-extrabold tracking-[-0.04em] text-slate-900">
+              <h2 className="text-[28px] font-normal tracking-[-0.04em] text-slate-900">
                 냉철한 데이터 분석가
               </h2>
               <p className="mt-2 text-[15px] text-slate-500">
@@ -348,7 +349,7 @@ const InvestmentTestResultPage = () => {
             </section>
 
             <section className="py-4">
-              <h3 className="mb-4 text-[18px] font-bold text-slate-900">
+              <h3 className="mb-4 text-[18px] font-normal text-slate-900">
                 투자 성향 육각형 분석
               </h3>
 
@@ -415,76 +416,92 @@ const InvestmentTestResultPage = () => {
             </section>
 
             <section className="py-6">
-              <h3 className="mb-6 text-[18px] font-bold text-slate-900">
+              <h3 className="mb-4 text-[18px] font-normal text-slate-900">
                 추천 포트폴리오 비중
               </h3>
 
-              <div className="flex items-center gap-8">
-                <div className="relative h-32 w-32 shrink-0">
-                  <svg className="h-full w-full" viewBox="0 0 36 36" aria-hidden="true">
-                    <path
-                      d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      className="text-slate-100"
-                    />
-                    <path
-                      d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
-                      fill="none"
-                      stroke={portfolioWeights[0].color}
-                      strokeWidth="4"
-                      strokeDasharray="50, 100"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
-                      fill="none"
-                      stroke={portfolioWeights[1].color}
-                      strokeWidth="4"
-                      strokeDasharray="30, 100"
-                      strokeDashoffset="-50"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
-                      fill="none"
-                      stroke={portfolioWeights[2].color}
-                      strokeWidth="4"
-                      strokeDasharray="20, 100"
-                      strokeDashoffset="-80"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[10px] font-bold text-slate-400">AI 추천</span>
-                    <img src={robotIcon} alt="" className="mt-1 h-6 w-6" aria-hidden="true" />
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  {portfolioWeights.map((weight) => (
-                    <div key={weight.id} className="flex items-center gap-2">
-                      <div
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: weight.color }}
-                        aria-hidden="true"
+              <div className="rounded-[28px] border border-[#D9E1EE] bg-white px-4 py-5 shadow-[0_10px_24px_rgba(15,23,42,0.06)]">
+                <div className="flex items-center gap-4">
+                  <div className="relative h-[100px] w-[100px] shrink-0">
+                    <svg
+                      className="h-full w-full -rotate-90"
+                      viewBox="0 0 36 36"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        className="text-slate-100"
                       />
-                      <p className="text-[14px] font-medium text-slate-600">
-                        {weight.label}{" "}
-                        <span className="font-bold text-slate-900">
-                          {weight.percent}%
-                        </span>
-                      </p>
+                      <path
+                        d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
+                        fill="none"
+                        stroke={portfolioWeights[0].color}
+                        strokeWidth="4"
+                        strokeDasharray="50 100"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
+                        fill="none"
+                        stroke={portfolioWeights[1].color}
+                        strokeWidth="4"
+                        strokeDasharray="30 100"
+                        strokeDashoffset="-50"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M18 2.0845a15.9155 15.9155 0 0 1 0 31.831a15.9155 15.9155 0 0 1 0-31.831"
+                        fill="none"
+                        stroke={portfolioWeights[2].color}
+                        strokeWidth="4"
+                        strokeDasharray="20 100"
+                        strokeDashoffset="-80"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-[10px] font-bold leading-none text-slate-500">
+                        AI
+                      </span>
+                      <span className="mt-1 text-[14px] font-extrabold leading-none text-slate-700">
+                        추천
+                      </span>
+                    </div>
+                  </div>
+
+                <div className="min-w-0 flex-1 space-y-4">
+                  {portfolioWeights.map((weight) => (
+                    <div
+                      key={weight.id}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className="h-3.5 w-3.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: weight.color }}
+                          aria-hidden="true"
+                        />
+                        <p className="truncate text-[12px] font-semibold text-slate-800">
+                          {weight.label}
+                        </p>
+                      </div>
+
+                      <span className="shrink-0 text-[12px] font-extrabold text-slate-900">
+                        {weight.percent}%
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
+              </div>
             </section>
 
             <section className="py-6">
-              <h3 className="mb-4 text-[18px] font-bold text-slate-900">
+              <h3 className="mb-4 text-[18px] font-normal text-slate-900">
                 나와 잘 맞는 종목
               </h3>
 
@@ -522,11 +539,23 @@ const InvestmentTestResultPage = () => {
                 ))}
               </div>
             </section>
+            <section className="pt-8">
+              <Button
+                type="button"
+                width="full"
+                variant="ghost"
+                onClick={() => navigate("/profile")}
+                className="rounded-[20px] text-[18px] font-bold shadow-[0_14px_28px_rgba(191,170,255,0.3)]"
+                style={{ backgroundColor: "#AFE283", color: "#FFFFFF" }}
+              >
+                확인
+              </Button>
+            </section>
           </main>
 
           <nav
             aria-label="분석 하단 네비게이션"
-            className="absolute bottom-0 left-0 right-0 flex border-t border-slate-100 bg-white/90 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] pt-3 backdrop-blur-lg"
+            className="hidden"
           >
             {bottomNavItems.map((item) => {
               const isActive = item.active === true;
