@@ -67,12 +67,20 @@ const InvestmentTest1Page = () => {
 
   return (
     <>
-      <Header title="투자 성향 테스트" />
+      <Header
+        title={
+          <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
+            투자 성향 테스트
+          </span>
+        }
+        borderColor="border-[#ECEFF5]"
+        backgroundClass="bg-white"
+      />
 
-      <div className="min-h-screen bg-[#F6F6F8] font-['Manrope',sans-serif] text-slate-900">
-        <div className="relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col overflow-hidden bg-white">
-          <main className="flex-1 overflow-y-auto px-6 pb-10 pt-[72px]">
-            <section className="mb-8">
+      <div className="h-[100dvh] bg-[#F6F6F8] font-['Manrope',sans-serif] text-slate-900">
+        <div className="relative mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col overflow-hidden bg-white">
+          <main className="flex h-full flex-col overflow-hidden px-6 pb-10 pt-[72px]">
+            <section className="mb-6">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#7D7BEF]">
                   Question 3
@@ -88,15 +96,17 @@ const InvestmentTest1Page = () => {
               </div>
             </section>
 
-            <section className="mx-auto mb-24 mt-20 max-w-[320px] text-center">
-              <h1 className="text-[27px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
+            <section className="flex flex-1 items-center justify-center px-4">
+              <div className="mx-auto max-w-[320px] text-center">
+              <h1 className="text-[25px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
                 급격한 시장 변동이 있을 때,
                 <br />
                 <span className="text-[#7D7BEF]">당신의 반응은?</span>
               </h1>
+              </div>
             </section>
 
-            <section className="mt-20 flex flex-col gap-5">
+            <section className="flex flex-col gap-4">
               {options.map((option) => {
                 const isBlue = option.tone === "blue";
 
@@ -105,11 +115,11 @@ const InvestmentTest1Page = () => {
                     key={option.id}
                     type="button"
                     onClick={() => navigate("/investment-test/result")}
-                    className="group flex min-h-[176px] flex-col items-center justify-center gap-6 rounded-[28px] border-2 border-slate-100 bg-white px-6 py-4 text-center transition-all hover:border-[#7D7BEF]"
+                    className="group flex min-h-[140px] flex-col items-center justify-center gap-4 rounded-[28px] border-2 border-slate-100 bg-white px-5 py-4 text-center transition-all hover:border-[#7D7BEF]"
                     aria-label={`${option.title} 선택`}
                   >
                     <div
-                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
                         isBlue
                           ? "bg-blue-100 text-blue-600"
                           : "bg-red-100 text-red-500"
@@ -119,10 +129,10 @@ const InvestmentTest1Page = () => {
                     </div>
 
                     <div className="flex min-w-0 flex-col items-center text-center">
-                      <span className="text-[20px] font-bold text-slate-900 transition-colors group-hover:text-[#7D7BEF]">
+                      <span className="text-[18px] font-normal text-slate-900 transition-colors group-hover:text-[#7D7BEF]">
                         {option.title}
                       </span>
-                      <span className="mt-1 text-[14px] text-slate-500">
+                      <span className="mt-1 text-[13px] text-slate-500">
                         {option.description}
                       </span>
                     </div>

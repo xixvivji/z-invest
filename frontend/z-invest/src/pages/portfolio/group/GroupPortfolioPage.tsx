@@ -139,11 +139,15 @@ function AssetIcon({ icon }: { icon: PortfolioAsset["icon"] }) {
 const GroupPortfolioPage = () => {
   return (
     <>
-      <Header title="포트폴리오 상세" />
+      <Header
+        title="포트폴리오 상세"
+        borderColor="border-[#E3E7EF]"
+        backgroundClass="bg-[#F4F6F9]"
+      />
 
       <div className="min-h-screen bg-[#F4F6F9]">
-        <main className="mx-auto w-full max-w-[480px] px-5 pb-8 pt-[72px]">
-          <section className="px-1 pb-4 pt-2">
+        <main className="mx-auto w-full max-w-[480px] px-5 pb-8 pt-[65px]">
+          <section className="px-1 pb-4">
             <div className="mb-1 flex items-center gap-2">
               <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[12px] font-bold text-[#6674F4]">
                 {summary.dday}
@@ -153,7 +157,7 @@ const GroupPortfolioPage = () => {
               </span>
             </div>
 
-            <h2 className="text-[28px] font-bold tracking-[-0.04em] text-[#242B3D]">
+            <h2 className="text-[28px] font-normal tracking-[-0.04em] text-[#242B3D]">
               {summary.title}
             </h2>
           </section>
@@ -169,7 +173,7 @@ const GroupPortfolioPage = () => {
                 </p>
 
                 <div className="flex items-end gap-2">
-                  <span className="text-[32px] font-bold tracking-[-0.04em] text-[#111827]">
+                  <span className="text-[32px] font-semibold tracking-[-0.04em] text-[#111827]">
                     {formatKRW(summary.totalValue)}
                   </span>
                   <span className="mb-1 rounded-md bg-[#FFF1F1] px-2 py-1 text-[12px] font-bold text-[#F06767]">
@@ -243,7 +247,7 @@ const GroupPortfolioPage = () => {
               {assets.map((asset) => (
                 <article
                   key={asset.id}
-                  className={`flex items-center rounded-[24px] bg-white p-4 ${cardShadowClass}`}
+                  className={`flex items-center rounded-[24px] bg-white px-4 py-3 ${cardShadowClass}`}
                 >
                   <div
                     className={`mr-4 flex h-12 w-12 items-center justify-center rounded-full ${asset.iconToneClassName}`}
@@ -252,7 +256,7 @@ const GroupPortfolioPage = () => {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-bold text-[#242B3D]">
+                    <p className="truncate text-[16px] font-normal text-[#242B3D]">
                       {asset.name}
                     </p>
                     <p className="mt-0.5 text-[12px] text-[#A0A8B8]">
@@ -279,7 +283,7 @@ const GroupPortfolioPage = () => {
             </h3>
 
             <article
-              className={`flex items-start rounded-[24px] bg-white p-5 ${cardShadowClass}`}
+              className={`flex items-center rounded-[24px] bg-white px-5 py-2 ${cardShadowClass}`}
             >
               <div className="mr-3 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#F4F6F9] text-[#A0A8B8]">
                 <RefreshIcon />

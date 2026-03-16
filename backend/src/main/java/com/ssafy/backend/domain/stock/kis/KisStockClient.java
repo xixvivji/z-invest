@@ -43,6 +43,7 @@ public class KisStockClient {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmmss");
     private static final int DAILY_PAGE_SIZE = 100;
     private static final int MINUTE_PAGE_SIZE = 120;
+    private static final int MINUTES_PER_TRADING_DAY = 390;
 
     private final KisProperties kisProperties;
     private final KisTokenService kisTokenService;
@@ -68,7 +69,7 @@ public class KisStockClient {
     }
 
     public StockChartResponse getChart(Stock stock, ChartInterval interval, int count) {
-        int maxCount = interval == ChartInterval.DAILY ? 600 : 390;
+        int maxCount = interval == ChartInterval.DAILY ? 600 : MINUTES_PER_TRADING_DAY * 30;
         int safeCount = Math.max(1, Math.min(count, maxCount));
         List<StockCandleResponse> candles = interval == ChartInterval.DAILY
                 ? requestDailyCandles(stock.getCode(), safeCount)
@@ -148,35 +149,42 @@ public class KisStockClient {
     }
 
     private List<StockCandleResponse> requestMinuteCandles(String stockCode, int count) {
-        LocalDateTime targetStartDateTime = LocalDateTime.now().minusDays(30);
-        LocalDateTime cursorDateTime = LocalDateTime.now();
         Map<LocalDateTime, StockCandleResponse> uniqueCandles = new LinkedHashMap<>();
+        LocalDate cursorDate = LocalDate.now();
+        LocalDate targetStartDate = cursorDate.minusDays(30);
 
-        while (uniqueCandles.size() < count && !cursorDateTime.isBefore(targetStartDateTime)) {
-            List<StockCandleResponse> page = requestMinuteCandlesPage(stockCode, targetStartDateTime, cursorDateTime);
-            if (page.isEmpty()) {
-                break;
-            }
+        while (uniqueCandles.size() < count && !cursorDate.isBefore(targetStartDate)) {
+            LocalDateTime cursorDateTime = cursorDate.atTime(15, 30);
+            LocalDateTime dayStartDateTime = cursorDate.atTime(9, 0);
 
-            LocalDateTime oldestDateTimeInPage = null;
-            for (StockCandleResponse candle : page) {
-                LocalDateTime candleTime = candle.getTimestamp();
-                uniqueCandles.putIfAbsent(candleTime, candle);
-                if (oldestDateTimeInPage == null || candleTime.isBefore(oldestDateTimeInPage)) {
-                    oldestDateTimeInPage = candleTime;
-                }
-                if (uniqueCandles.size() >= count) {
+            while (uniqueCandles.size() < count && !cursorDateTime.isBefore(dayStartDateTime)) {
+                List<StockCandleResponse> page = requestMinuteCandlesPage(stockCode, cursorDate, cursorDateTime);
+                if (page.isEmpty()) {
                     break;
                 }
+
+                LocalDateTime oldestDateTimeInPage = null;
+                for (StockCandleResponse candle : page) {
+                    LocalDateTime candleTime = candle.getTimestamp();
+                    uniqueCandles.putIfAbsent(candleTime, candle);
+                    if (oldestDateTimeInPage == null || candleTime.isBefore(oldestDateTimeInPage)) {
+                        oldestDateTimeInPage = candleTime;
+                    }
+                    if (uniqueCandles.size() >= count) {
+                        break;
+                    }
+                }
+
+                if (oldestDateTimeInPage == null || oldestDateTimeInPage.equals(cursorDateTime)) {
+                    break;
+                }
+                if (page.size() < MINUTE_PAGE_SIZE || !oldestDateTimeInPage.isAfter(dayStartDateTime)) {
+                    break;
+                }
+                cursorDateTime = oldestDateTimeInPage.minusMinutes(1);
             }
 
-            if (oldestDateTimeInPage == null) {
-                break;
-            }
-            if (page.size() < MINUTE_PAGE_SIZE || !oldestDateTimeInPage.isAfter(targetStartDateTime)) {
-                break;
-            }
-            cursorDateTime = oldestDateTimeInPage.minusMinutes(1);
+            cursorDate = cursorDate.minusDays(1);
         }
 
         List<StockCandleResponse> candles = new ArrayList<>(uniqueCandles.values());
@@ -184,7 +192,7 @@ public class KisStockClient {
         return candles.size() > count ? new ArrayList<>(candles.subList(candles.size() - count, candles.size())) : candles;
     }
 
-    private List<StockCandleResponse> requestMinuteCandlesPage(String stockCode, LocalDateTime startDateTime, LocalDateTime endDateTime) {
+    private List<StockCandleResponse> requestMinuteCandlesPage(String stockCode, LocalDate tradeDate, LocalDateTime endDateTime) {
         String intradayPath = StringUtils.hasText(kisProperties.getPathIntraday())
                 ? kisProperties.getPathIntraday()
                 : DEFAULT_INTRADAY_PATH;
@@ -193,8 +201,8 @@ public class KisStockClient {
                 .queryParam("fid_etc_cls_code", "")
                 .queryParam("fid_cond_mrkt_div_code", MARKET_CODE)
                 .queryParam("fid_input_iscd", stockCode)
-                .queryParam("fid_input_date_1", startDateTime.toLocalDate().format(DATE_FORMATTER))
-                .queryParam("fid_input_date_2", endDateTime.toLocalDate().format(DATE_FORMATTER))
+                .queryParam("fid_input_date_1", tradeDate.format(DATE_FORMATTER))
+                .queryParam("fid_input_date_2", tradeDate.format(DATE_FORMATTER))
                 .queryParam("fid_input_hour_1", endDateTime.toLocalTime().format(TIME_FORMATTER))
                 .queryParam("fid_pw_data_incu_yn", "Y")
                 .queryParam("fid_fake_tick_incu_yn", "N")

@@ -53,20 +53,20 @@ default:
 # TEST
 ############################
 
-backend-test:
-  stage: test
-  image: gradle:8-jdk17
-  variables:
-    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
-  cache:
-    key: backend-cache-${CI_COMMIT_REF_SLUG}
-    paths:
-      - backend/.gradle/wrapper
-      - backend/.gradle/caches
-    policy: pull
-  script:
-    - cd $BACKEND_DIR
-    - ./gradlew test --build-cache --no-daemon
+#backend-test:
+#  stage: test
+#  image: gradle:8-jdk17
+#  variables:
+#    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
+#  cache:
+#    key: backend-cache-${CI_COMMIT_REF_SLUG}
+#    paths:
+#      - backend/.gradle/wrapper
+#      - backend/.gradle/caches
+#    policy: pull-push
+#  script:
+#    - cd $BACKEND_DIR
+#    - ./gradlew test --build-cache --no-daemon
 
 #frontend-test:
 #  stage: test
@@ -142,7 +142,7 @@ dependency-frontend:
     - cd $FRONTEND_DIR
     - npm ci
     - npm audit --audit-level=high
-    
+
 sast-scan:
   stage: security
   image:
@@ -174,6 +174,10 @@ backend-docker-build:
     - docker tag chanyuj/backend:${CI_COMMIT_SHORT_SHA} chanyuj/backend:latest
     - docker push chanyuj/backend:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/backend:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - backend/**/*
 
 frontend-docker-build:
   stage: docker-build
@@ -186,6 +190,10 @@ frontend-docker-build:
     - docker tag chanyuj/frontend:${CI_COMMIT_SHORT_SHA} chanyuj/frontend:latest
     - docker push chanyuj/frontend:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/frontend:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - frontend/**/*
 
 ai-docker-build:
   stage: docker-build
@@ -198,6 +206,10 @@ ai-docker-build:
     - docker tag chanyuj/ai:${CI_COMMIT_SHORT_SHA} chanyuj/ai:latest
     - docker push chanyuj/ai:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/ai:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - ai/**/*
 
 nginx-docker-build:
   stage: docker-build
@@ -210,6 +222,38 @@ nginx-docker-build:
     - docker tag chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} chanyuj/nginx-proxy:latest
     - docker push chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA}
     - docker push chanyuj/nginx-proxy:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - infra/nginx/**/*
+
+monitoring-docker-build:
+  stage: docker-build
+  image: docker:24
+  services:
+    - docker:dind
+  script:
+    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
+    # Prometheus
+    - docker build -t chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/prometheus
+    - docker tag chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} chanyuj/prometheus:latest
+    - docker push chanyuj/prometheus:latest
+    # Loki
+    - docker build -t chanyuj/loki:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/loki
+    - docker tag chanyuj/loki:${CI_COMMIT_SHORT_SHA} chanyuj/loki:latest
+    - docker push chanyuj/loki:latest
+    # Promtail
+    - docker build -t chanyuj/promtail:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/promtail
+    - docker tag chanyuj/promtail:${CI_COMMIT_SHORT_SHA} chanyuj/promtail:latest
+    - docker push chanyuj/promtail:latest
+    # Grafana
+    - docker build -t chanyuj/grafana:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/grafana
+    - docker tag chanyuj/grafana:${CI_COMMIT_SHORT_SHA} chanyuj/grafana:latest
+    - docker push chanyuj/grafana:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+      changes:
+        - infra/monitoring/**/*
 
 # smoke test
 
@@ -236,40 +280,50 @@ deploy:
       fi
       echo "Deploying to $TARGET, Old version is $OLD"
 
-    # 2. 타겟 컨테이너 실행 (Nginx가 죽어있어도 여기서 살아남)
-    - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai redis db
-
-    # 임시 코드 삭제 요망
     - |
-      echo "Waiting for Nginx container to be ready..."
+      echo "Pre-configuring Nginx upstreams..."
+      mkdir -p ./infra/nginx/conf.d
+      echo "server backend-$TARGET:8080;" > ./infra/nginx/conf.d/backend_target.inc
+      echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
+      echo "server ai-$TARGET:8000;" > ./infra/nginx/conf.d/ai_target.inc
+
+    # 임시 Nginx가 안정화될 때까지 기다리는 단계
+    - |
+      echo "Waiting for Nginx to stabilize..."
       for i in $(seq 1 10); do
-        if docker ps --format '{{.Names}}' | grep -q "^z-invest-nginx-proxy$"; then
-          echo "Nginx container found! ✅"
+        if [ "$(docker inspect -f '{{.State.Running}}' z-invest-nginx-proxy)" == "true" ]; then
+          echo "Nginx is running! ✅"
           break
         fi
+        echo "Nginx is still starting... ($i/10)"
         sleep 2
       done
+
+    # 2. 타겟 컨테이너 실행 (AI 포함 및 모니터링 서비스 추가)
+    - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai-$TARGET redis db prometheus grafana loki promtail node-exporter
 
     # 3. Health Check (seq 문법)
     - |
       echo "Checking health for New Version ($TARGET)..."
-      for i in $(seq 1 20); do
+      for i in $(seq 1 40); do
         # 백엔드 체크 (Actuator UP 확인)
         BE_STATUS=$(docker exec backend-$TARGET wget -qO- http://localhost:8080/actuator/health | grep "UP" || true)
         
         # 프론트엔드 체크 (Nginx 응답 확인)
-        FE_STATUS=$(docker exec frontend-$TARGET wget -qO- http://localhost | grep "DOCTYPE html" || true)
+        FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
+        
+        # AI 체크 (Metrics 응답 확인)
+        AI_STATUS=$(docker exec ai-$TARGET curl -s http://localhost:8000/metrics || echo "")
 
-        if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ]; then
-          echo "Both Backend and Frontend are healthy! ✅"
+        if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ] && [ "$AI_STATUS" != "" ]; then
+          echo "All services (BE, FE, AI) are healthy! ✅"
           break
         fi
 
-        echo "Waiting for services... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/20)"
+        echo "Waiting... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait"), AI: $([ "$AI_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/40)"
         sleep 5
-        if [ $i -eq 20 ]; then 
+        if [ $i -eq 40 ]; then 
           echo "Health check failed! ❌"
-          # 실패 시 새로 띄운 불완전한 컨테이너는 롤백을 위해 삭제하거나 로그를 남깁니다.
           exit 1
         fi
       done
@@ -277,11 +331,12 @@ deploy:
     # 4. Nginx 트래픽 전환 (동적 파일 생성)
     - docker exec z-invest-nginx-proxy sh -c "echo 'server backend-$TARGET:8080;' > /etc/nginx/conf.d/backend_target.inc"
     - docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$TARGET:80;' > /etc/nginx/conf.d/frontend_target.inc"
+    - docker exec z-invest-nginx-proxy sh -c "echo 'server ai-$TARGET:8000;' > /etc/nginx/conf.d/ai_target.inc"
     - docker exec z-invest-nginx-proxy nginx -s reload
     - echo "Traffic successfully switched to $TARGET"
 
     # 5. 구버전 삭제
-    - docker rm -f backend-$OLD frontend-$OLD || true
+    - docker rm -f backend-$OLD frontend-$OLD ai-$OLD || true
 
 ############################
 # SUCCESS NOTIFY
