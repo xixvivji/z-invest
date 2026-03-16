@@ -29,19 +29,24 @@ services:
     container_name: backend-blue
     environment: *backend-env
     networks:
-      - z-invest-net
+      z-invest-net:
+        aliases:
+          - backend
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
       interval: 10s
       retries: 5
+    
 
   backend-green:
     image: chanyuj/backend:latest
     container_name: backend-green
     environment: *backend-env
     networks:
-      - z-invest-net
+      z-invest-net:
+        aliases:
+          - backend
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]

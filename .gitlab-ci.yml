@@ -63,7 +63,7 @@ backend-test:
     paths:
       - backend/.gradle/wrapper
       - backend/.gradle/caches
-    policy: pull
+    policy: pull-push
   script:
     - cd $BACKEND_DIR
     - ./gradlew test --build-cache --no-daemon
