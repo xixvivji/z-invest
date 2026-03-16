@@ -29,7 +29,7 @@ import org.springframework.util.StringUtils;
 public class StockBackfillService {
     private static final MarketType SERVICE_MARKET = MarketType.KOSPI;
     private static final int DAILY_BACKFILL_LIMIT = 600;
-    private static final int MINUTE_BACKFILL_LIMIT = 390;
+    private static final int MINUTE_BACKFILL_LIMIT = 390 * 30;
 
     private final StockRepository stockRepository;
     private final StockDailyCandleRepository stockDailyCandleRepository;

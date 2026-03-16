@@ -1,14 +1,11 @@
 package com.ssafy.backend.domain.feed.service;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
-import com.ssafy.backend.domain.auth.repository.AppUserRepository;
+import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.feed.dto.FeedPostCreateRequest;
 import com.ssafy.backend.domain.feed.dto.FeedPostResponse;
 import com.ssafy.backend.domain.feed.entity.FeedPost;
 import com.ssafy.backend.domain.feed.repository.FeedPostRepository;
-import com.ssafy.backend.global.exception.BusinessException;
-import com.ssafy.backend.global.exception.ErrorCode;
-import com.ssafy.backend.global.exception.NotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -22,7 +19,7 @@ public class FeedPostService {
     private static final int FEED_LIMIT = 20;
 
     private final FeedPostRepository feedPostRepository;
-    private final AppUserRepository appUserRepository;
+    private final AppUserResolver appUserResolver;
 
     @Transactional(readOnly = true)
     public List<FeedPostResponse> getFeeds() {
@@ -43,7 +40,7 @@ public class FeedPostService {
 
     @Transactional
     public FeedPostResponse createFeed(String userId, FeedPostCreateRequest request) {
-        AppUser appUser = getUser(userId);
+        AppUser appUser = appUserResolver.resolve(userId);
         FeedPost feedPost = feedPostRepository.save(FeedPost.builder()
                 .appUser(appUser)
                 .title(request.getTitle().trim())
@@ -53,18 +50,6 @@ public class FeedPostService {
                 .stockCodes(joinStockCodes(request.getStockCodes()))
                 .build());
         return FeedPostResponse.from(feedPost);
-    }
-
-    private AppUser getUser(String userId) {
-        if (!StringUtils.hasText(userId)) {
-            throw BusinessException.of(ErrorCode.UNAUTHORIZED, "Authenticated user is required.");
-        }
-        try {
-            return appUserRepository.findById(Long.valueOf(userId))
-                    .orElseThrow(() -> new NotFoundException("User not found."));
-        } catch (NumberFormatException exception) {
-            throw BusinessException.of(ErrorCode.UNAUTHORIZED, "Authenticated user is invalid.");
-        }
     }
 
     private String blankToNull(String value) {
