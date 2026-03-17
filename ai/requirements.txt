@@ -6,3 +6,5 @@ faster-whisper==1.1.1
 openai==1.107.2
 python-dotenv==1.0.1
 requests==2.32.5
+transformers>=4.45,<5
+torch>=2.2,<3
