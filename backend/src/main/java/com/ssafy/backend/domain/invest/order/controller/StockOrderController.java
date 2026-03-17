@@ -2,6 +2,8 @@ package com.ssafy.backend.domain.invest.order.controller;
 
 import com.ssafy.backend.domain.invest.order.dto.StockOrderCreateRequest;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderExecutionResponse;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderOverviewResponse;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderPreviewResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderResponse;
 import com.ssafy.backend.domain.invest.order.service.StockOrderService;
 import com.ssafy.backend.global.response.ApiResponse;
@@ -43,6 +45,24 @@ public class StockOrderController {
             @AuthenticationPrincipal String userId
     ) {
         return ApiResponses.ok(stockOrderService.getExecutions(userId));
+    }
+
+    @Operation(summary = "주문내역 화면용 요약", description = "대기 주문 수, 체결 주문 수, 대기 주문 목록, 날짜별 체결 목록을 함께 조회합니다.")
+    @GetMapping("/overview")
+    public ResponseEntity<ApiResponse<StockOrderOverviewResponse>> getOrderOverview(
+            @AuthenticationPrincipal String userId
+    ) {
+        return ApiResponses.ok(stockOrderService.getOrderOverview(userId));
+    }
+
+    @Operation(summary = "주문 미리보기", description = "시장가/지정가 기준 예상 체결가, 예상 금액, 주문 가능 여부를 조회합니다.")
+    @PostMapping("/preview/{stockCode}")
+    public ResponseEntity<ApiResponse<StockOrderPreviewResponse>> previewOrder(
+            @AuthenticationPrincipal String userId,
+            @PathVariable String stockCode,
+            @Valid @RequestBody StockOrderCreateRequest request
+    ) {
+        return ApiResponses.ok(stockOrderService.previewOrder(userId, stockCode, request));
     }
 
     @Operation(summary = "주식 주문 생성", description = "개인 주식계좌에서 시장가 또는 지정가 주문을 생성합니다.")

@@ -18,6 +18,7 @@ public class FeedPostResponse {
     private String thumbnailUrl;
     private String videoUrl;
     private List<String> stockCodes;
+    private boolean official;
     private long likeCount;
     private long commentCount;
     private String createdAt;
@@ -32,6 +33,7 @@ public class FeedPostResponse {
                 .thumbnailUrl(feedPost.getThumbnailUrl())
                 .videoUrl(feedPost.getVideoUrl())
                 .stockCodes(splitStockCodes(feedPost.getStockCodes()))
+                .official(feedPost.isOfficial())
                 .likeCount(feedPost.getLikeCount())
                 .commentCount(feedPost.getCommentCount())
                 .createdAt(feedPost.getCreatedAt().toString())

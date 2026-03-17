@@ -10,6 +10,8 @@ import com.ssafy.backend.domain.auth.service.FinanceLinkService;
 import com.ssafy.backend.domain.invest.holding.service.HoldingService;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderCreateRequest;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderExecutionResponse;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderOverviewResponse;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderPreviewResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderResponse;
 import com.ssafy.backend.domain.invest.order.entity.OrderSide;
 import com.ssafy.backend.domain.invest.order.entity.OrderSource;
@@ -30,6 +32,7 @@ import com.ssafy.backend.global.exception.NotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +69,64 @@ public class StockOrderService {
                 .stream()
                 .map(StockOrderExecutionResponse::from)
                 .toList();
+    }
+
+    @Transactional
+    public StockOrderOverviewResponse getOrderOverview(String userId) {
+        List<StockOrderResponse> orders = getOrders(userId);
+        List<StockOrderExecutionResponse> executions = getExecutions(userId);
+
+        List<StockOrderResponse> pendingOrders = orders.stream()
+                .filter(order -> "PENDING".equals(order.getStatus()) || "SUBMITTED".equals(order.getStatus()))
+                .toList();
+
+        List<StockOrderOverviewResponse.FilledOrderGroup> filledGroups = executions.stream()
+                .collect(Collectors.groupingBy(
+                        execution -> execution.getExecutedAt().substring(0, 10),
+                        java.util.LinkedHashMap::new,
+                        Collectors.toList()
+                ))
+                .entrySet()
+                .stream()
+                .map(entry -> StockOrderOverviewResponse.FilledOrderGroup.builder()
+                        .label(entry.getKey())
+                        .executions(entry.getValue())
+                        .build())
+                .toList();
+
+        return StockOrderOverviewResponse.builder()
+                .pendingCount(pendingOrders.size())
+                .filledCount(executions.size())
+                .pendingOrders(pendingOrders)
+                .filledGroups(filledGroups)
+                .build();
+    }
+
+    @Transactional
+    public StockOrderPreviewResponse previewOrder(String userId, String stockCode, StockOrderCreateRequest request) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        Stock stock = getStock(stockCode);
+        long executionPrice = resolveExecutionPrice(stock, request);
+        long estimatedAmount = executionPrice * request.getQuantity();
+        long orderableCash = getOrderableCash(appUser);
+        boolean orderable = request.getSide() == OrderSide.SELL || orderableCash >= estimatedAmount;
+        String message = orderable
+                ? "주문 가능 금액 기준으로 주문 가능합니다."
+                : "주문 가능 금액이 부족합니다.";
+
+        return StockOrderPreviewResponse.builder()
+                .stockCode(stock.getCode())
+                .stockName(stock.getName())
+                .side(request.getSide().name())
+                .orderType(request.getOrderType().name())
+                .quantity(request.getQuantity())
+                .requestedPrice(request.getOrderType() == OrderType.MARKET ? null : request.getPrice())
+                .estimatedExecutionPrice(executionPrice)
+                .estimatedAmount(estimatedAmount)
+                .orderableCash(orderableCash)
+                .orderable(orderable)
+                .message(message)
+                .build();
     }
 
     @Transactional
@@ -260,5 +321,23 @@ public class StockOrderService {
     }
 
     private record TradingAccount(String userKey, String accountNo) {
+    }
+
+    @SuppressWarnings("unchecked")
+    private long getOrderableCash(AppUser appUser) {
+        try {
+            TradingAccount tradingAccount = getTradingAccount(appUser);
+            Map<String, Object> response = demandDepositService.getBalance(tradingAccount.userKey(), tradingAccount.accountNo());
+            Object recObj = response.get("REC");
+            if (recObj instanceof Map<?, ?> rec) {
+                Object balance = rec.get("accountBalance");
+                if (balance != null) {
+                    return Long.parseLong(balance.toString());
+                }
+            }
+        } catch (Exception ignored) {
+            // Preview should remain available even if live balance lookup fails.
+        }
+        return 0L;
     }
 }

@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.holding.controller;
 
 import com.ssafy.backend.domain.invest.holding.dto.HoldingResponse;
+import com.ssafy.backend.domain.invest.holding.dto.PortfolioDashboardResponse;
 import com.ssafy.backend.domain.invest.holding.dto.PortfolioSummaryResponse;
 import com.ssafy.backend.domain.invest.holding.service.HoldingService;
 import com.ssafy.backend.global.response.ApiResponse;
@@ -37,5 +38,13 @@ public class HoldingController {
             @AuthenticationPrincipal String userId
     ) {
         return ApiResponses.ok(holdingService.getPortfolioSummary(userId));
+    }
+
+    @Operation(summary = "포트폴리오 홈 대시보드", description = "총자산, 차트, 자산 비중, 대표 보유종목, 참여 중인 그룹 포트폴리오 카드를 함께 조회합니다.")
+    @GetMapping("/portfolio/dashboard")
+    public ResponseEntity<ApiResponse<PortfolioDashboardResponse>> getPortfolioDashboard(
+            @AuthenticationPrincipal String userId
+    ) {
+        return ApiResponses.ok(holdingService.getPortfolioDashboard(userId));
     }
 }
