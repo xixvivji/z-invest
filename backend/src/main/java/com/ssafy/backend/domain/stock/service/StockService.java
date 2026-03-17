@@ -34,7 +34,8 @@ public class StockService {
     }
 
     public StockDetailResponse getDetail(String stockCode) {
-        return StockDetailResponse.from(getStock(stockCode));
+        Stock stock = getStock(stockCode);
+        return StockDetailResponse.from(stock, stockMarketDataService.getCurrentPrice(stock));
     }
 
     public StockPriceResponse getCurrentPrice(String stockCode) {

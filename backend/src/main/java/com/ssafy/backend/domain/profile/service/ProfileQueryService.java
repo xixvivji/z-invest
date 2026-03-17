@@ -1,0 +1,107 @@
+package com.ssafy.backend.domain.profile.service;
+
+import com.ssafy.backend.domain.account.entity.Account;
+import com.ssafy.backend.domain.account.entity.enums.AccountType;
+import com.ssafy.backend.domain.account.repository.AccountRepository;
+import com.ssafy.backend.domain.account.service.DemandDepositService;
+import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.auth.repository.AppUserRepository;
+import com.ssafy.backend.domain.auth.service.AppUserResolver;
+import com.ssafy.backend.domain.feed.repository.FeedPostRepository;
+import com.ssafy.backend.domain.member.entity.Member;
+import com.ssafy.backend.domain.member.repository.MemberRepository;
+import com.ssafy.backend.domain.profile.dto.ProfileAccountSummaryResponse;
+import com.ssafy.backend.domain.profile.dto.ProfileResponse;
+import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
+import com.ssafy.backend.global.exception.NotFoundException;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileQueryService {
+
+    private final AppUserRepository appUserRepository;
+    private final MemberRepository memberRepository;
+    private final AccountRepository accountRepository;
+    private final DemandDepositService demandDepositService;
+    private final FeedPostRepository feedPostRepository;
+    private final UserFollowRepository userFollowRepository;
+    private final AppUserResolver appUserResolver;
+
+    @Transactional(readOnly = true)
+    public ProfileResponse getMyProfile(String userId) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        return buildProfile(appUser, appUser);
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileResponse getPublicProfile(String viewerUserId, Long appUserId) {
+        AppUser targetUser = appUserRepository.findById(appUserId)
+                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
+        return buildProfile(targetUser, resolveViewer(viewerUserId));
+    }
+
+    private ProfileResponse buildProfile(AppUser appUser, AppUser viewer) {
+        Member member = memberRepository.findByAppUser(appUser).orElse(null);
+        String userKey = member != null ? member.getUserKey() : null;
+
+        ProfileAccountSummaryResponse primaryAccount = null;
+        int accountCount = 0;
+        if (userKey != null) {
+            accountCount = accountRepository.findAllByUserKey(userKey).size();
+            Account account = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL).orElse(null);
+            if (account != null) {
+                primaryAccount = ProfileAccountSummaryResponse.builder()
+                        .accountNo(account.getAccountNo())
+                        .accountName(account.getAccountName())
+                        .accountType(account.getAccountType().name())
+                        .balance(extractBalanceSafe(userKey, account.getAccountNo()))
+                        .build();
+            }
+        }
+
+        return ProfileResponse.builder()
+                .appUserId(appUser.getId())
+                .email(appUser.getEmail())
+                .name(appUser.getName())
+                .provider(appUser.getProvider())
+                .userKey(member != null ? member.getUserKey() : null)
+                .userId(member != null ? member.getUserId() : appUser.getEmail())
+                .financeLinkStatus(member != null ? member.getFinanceLinkStatus() : null)
+                .financeLinkedAt(member != null ? member.getFinanceLinkedAt() : null)
+                .accountCount(accountCount)
+                .feedCount((int) feedPostRepository.countByAppUser(appUser))
+                .followerCount(userFollowRepository.countByFollowee(appUser))
+                .followingCount(userFollowRepository.countByFollower(appUser))
+                .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, appUser))
+                .primaryAccount(primaryAccount)
+                .build();
+    }
+
+    private AppUser resolveViewer(String viewerUserId) {
+        try {
+            return appUserResolver.resolve(viewerUserId);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+
+    private long extractBalanceSafe(String userKey, String accountNo) {
+        try {
+            Object rec = demandDepositService.getBalance(userKey, accountNo).get("REC");
+            if (rec instanceof Map<?, ?> map) {
+                Object balance = ((Map<String, Object>) map).get("accountBalance");
+                if (balance != null) {
+                    return Long.parseLong(balance.toString());
+                }
+            }
+        } catch (Exception ignored) {
+
+        }
+        return 0L;
+    }
+}

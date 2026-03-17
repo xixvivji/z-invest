@@ -1,6 +1,12 @@
 package com.ssafy.backend.domain.account.service;
 
 import com.ssafy.backend.domain.account.client.SsafyDemandDepositClient;
+import com.ssafy.backend.domain.account.dto.AccountManagementResponse;
+import com.ssafy.backend.domain.account.dto.AccountSummaryResponse;
+import com.ssafy.backend.domain.account.dto.TransferRecentRecipientResponse;
+import com.ssafy.backend.domain.account.dto.TransferRecentTransactionResponse;
+import com.ssafy.backend.domain.account.dto.TransferCompletionResponse;
+import com.ssafy.backend.domain.account.dto.TransferSetupResponse;
 import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.entity.enums.AccountType;
 import com.ssafy.backend.domain.account.repository.AccountRepository;
@@ -11,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -69,6 +78,122 @@ public class DemandDepositService {
     /** 로컬 DB에 저장된 내 계좌 목록 */
     public List<Account> listLocalAccounts(String userKey) {
         return accountRepository.findAllByUserKey(userKey);
+    }
+
+    public List<AccountSummaryResponse> getAccountSummaries(String userKey) {
+        return accountRepository.findAllByUserKey(userKey).stream()
+                .map(account -> AccountSummaryResponse.builder()
+                        .id(account.getId())
+                        .accountNo(account.getAccountNo())
+                        .accountName(account.getAccountName())
+                        .accountType(account.getAccountType().name())
+                        .currency(account.getCurrency())
+                        .balance(loadBalance(userKey, account.getAccountNo()))
+                        .build())
+                .toList();
+    }
+
+    public AccountManagementResponse getAccountManagement(String userKey, String accountNo) {
+        Account account = accountRepository.findByAccountNo(accountNo)
+                .filter(found -> userKey.equals(found.getUserKey()))
+                .orElseThrow(() -> new IllegalArgumentException("계좌 정보를 찾을 수 없습니다."));
+
+        return AccountManagementResponse.builder()
+                .id(account.getId())
+                .accountNo(account.getAccountNo())
+                .maskedAccountNo(maskAccountNo(account.getAccountNo()))
+                .accountName(account.getAccountName())
+                .accountType(account.getAccountType().name())
+                .currency(account.getCurrency())
+                .balance(loadBalance(userKey, accountNo))
+                .build();
+    }
+
+    @Transactional
+    public AccountManagementResponse updateAccountNickname(String userKey, String accountNo, String accountName) {
+        Account account = accountRepository.findByAccountNo(accountNo)
+                .filter(found -> userKey.equals(found.getUserKey()))
+                .orElseThrow(() -> new IllegalArgumentException("계좌 정보를 찾을 수 없습니다."));
+
+        account.setAccountName(accountName);
+        accountRepository.save(account);
+
+        return getAccountManagement(userKey, accountNo);
+    }
+
+    public TransferSetupResponse getTransferSetup(String userKey) {
+        List<Account> accounts = accountRepository.findAllByUserKey(userKey);
+        List<AccountSummaryResponse> accountSummaries = accounts.stream()
+                .map(account -> AccountSummaryResponse.builder()
+                        .id(account.getId())
+                        .accountNo(account.getAccountNo())
+                        .accountName(account.getAccountName())
+                        .accountType(account.getAccountType().name())
+                        .currency(account.getCurrency())
+                        .balance(loadBalance(userKey, account.getAccountNo()))
+                        .build())
+                .toList();
+
+        List<TransferRecentTransactionResponse> transactions = new ArrayList<>();
+        for (Account account : accounts) {
+            transactions.addAll(loadRecentTransactions(userKey, account.getAccountNo()));
+        }
+
+        List<TransferRecentTransactionResponse> recentTransfers = transactions.stream()
+                .sorted(Comparator.comparing(
+                        item -> (item.transactionDate() == null ? "" : item.transactionDate()) +
+                                (item.transactionTime() == null ? "" : item.transactionTime()),
+                        Comparator.reverseOrder()
+                ))
+                .limit(10)
+                .toList();
+
+        Map<String, TransferRecentRecipientResponse> recipientMap = new LinkedHashMap<>();
+        for (TransferRecentTransactionResponse transaction : recentTransfers) {
+            if (transaction.counterpartyName() == null && transaction.summary() == null) {
+                continue;
+            }
+            String accountNo = transaction.accountNo() == null ? "" : transaction.accountNo();
+            String recipientName = transaction.counterpartyName() != null ? transaction.counterpartyName() : transaction.summary();
+            String key = recipientName + "|" + accountNo;
+            recipientMap.putIfAbsent(
+                    key,
+                    TransferRecentRecipientResponse.builder()
+                            .name(recipientName)
+                            .bankName("SSAFY")
+                            .accountNo(accountNo)
+                            .lastTransferredAt(joinDateTime(transaction.transactionDate(), transaction.transactionTime()))
+                            .build()
+            );
+        }
+
+        return TransferSetupResponse.builder()
+                .accounts(accountSummaries)
+                .recentRecipients(recipientMap.values().stream().limit(5).toList())
+                .recentTransfers(recentTransfers)
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    public TransferCompletionResponse getTransferCompletion(String userKey, String accountNo, String transactionUniqueNo) {
+        Map<String, Object> response = getTransactionHistorySingle(userKey, accountNo, transactionUniqueNo);
+        Object rec = client.getRec(response);
+        if (!(rec instanceof Map<?, ?> rawMap)) {
+            throw new IllegalArgumentException("이체 완료 정보를 찾을 수 없습니다.");
+        }
+
+        Map<String, Object> row = (Map<String, Object>) rawMap;
+        return TransferCompletionResponse.builder()
+                .transactionUniqueNo(firstString(row, "transactionUniqueNo", "tranNo", "transactionNumber", "transactionId"))
+                .accountNo(firstString(row, "transactionAccountNo", "accountNo", "withdrawalAccountNo"))
+                .transactionDate(firstString(row, "transactionDate", "tranDate"))
+                .transactionTime(firstString(row, "transactionTime", "tranTime", "transactionTimeStamp"))
+                .amount(firstLong(row, "transactionBalance", "transactionAmount", "tranAmt"))
+                .summary(firstString(row, "transactionSummary", "summary", "content"))
+                .recipientName(firstString(row, "transactionMemo", "counterpartyName", "opponentName", "accountHolderName"))
+                .recipientAccountNo(firstString(row, "opponentAccountNo", "depositAccountNo", "transactionAccountNo"))
+                .status(client.isSuccess(response) ? "SUCCESS" : "FAILED")
+                .build();
     }
 
     // ============================================================
@@ -198,5 +323,87 @@ public class DemandDepositService {
     private String str(Map<String, Object> map, String key) {
         Object val = map.get(key);
         return val != null ? val.toString() : null;
+    }
+
+    private long loadBalance(String userKey, String accountNo) {
+        Map<String, Object> response = getBalance(userKey, accountNo);
+        return extractBalance(response);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<TransferRecentTransactionResponse> loadRecentTransactions(String userKey, String accountNo) {
+        String endDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String startDate = LocalDateTime.now().minusDays(30).format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        Map<String, Object> response = getTransactionHistory(userKey, accountNo, startDate, endDate, "M", "DESC");
+        Object rec = client.getRec(response);
+        if (!(rec instanceof List<?> recList)) {
+            return List.of();
+        }
+
+        List<TransferRecentTransactionResponse> results = new ArrayList<>();
+        for (Object item : recList) {
+            if (!(item instanceof Map<?, ?> rawMap)) {
+                continue;
+            }
+            Map<String, Object> row = (Map<String, Object>) rawMap;
+            results.add(
+                    TransferRecentTransactionResponse.builder()
+                            .transactionUniqueNo(firstString(row, "transactionUniqueNo", "tranNo", "transactionNumber"))
+                            .accountNo(firstString(row, "transactionAccountNo", "accountNo", "opponentAccountNo"))
+                            .transactionDate(firstString(row, "transactionDate", "tranDate"))
+                            .transactionTime(firstString(row, "transactionTime", "tranTime", "transactionTimeStamp"))
+                            .transactionType(firstString(row, "transactionType", "transactionTypeName", "transactionClassification"))
+                            .amount(firstLong(row, "transactionBalance", "transactionAmount", "tranAmt"))
+                            .summary(firstString(row, "transactionSummary", "summary", "content"))
+                            .counterpartyName(firstString(row, "transactionMemo", "counterpartyName", "opponentName", "accountHolderName"))
+                            .build()
+            );
+        }
+        return results;
+    }
+
+    private String firstString(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value != null && !value.toString().isBlank()) {
+                return value.toString();
+            }
+        }
+        return null;
+    }
+
+    private long firstLong(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            Object value = row.get(key);
+            if (value == null) {
+                continue;
+            }
+            try {
+                return Long.parseLong(value.toString());
+            } catch (NumberFormatException ignored) {
+                // try next key
+            }
+        }
+        return 0L;
+    }
+
+    private String maskAccountNo(String accountNo) {
+        if (accountNo == null || accountNo.length() < 4) {
+            return accountNo;
+        }
+        return accountNo.substring(0, Math.min(3, accountNo.length())) + "-****-" + accountNo.substring(accountNo.length() - 3);
+    }
+
+    private String joinDateTime(String date, String time) {
+        if (date == null && time == null) {
+            return null;
+        }
+        if (date == null) {
+            return time;
+        }
+        if (time == null) {
+            return date;
+        }
+        return date + " " + time;
     }
 }

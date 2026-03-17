@@ -10,11 +10,15 @@ import org.springframework.data.repository.query.Param;
 
 public interface FeedPostRepository extends JpaRepository<FeedPost, Long> {
 
+    long countByAppUser(AppUser appUser);
+
     List<FeedPost> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     List<FeedPost> findAllByOfficialTrueOrderByCreatedAtDesc(Pageable pageable);
 
     List<FeedPost> findAllByAppUserOrderByCreatedAtDesc(AppUser appUser, Pageable pageable);
+
+    List<FeedPost> findAllByAppUserInOrderByCreatedAtDesc(List<AppUser> appUsers, Pageable pageable);
 
     @Query("""
             select f

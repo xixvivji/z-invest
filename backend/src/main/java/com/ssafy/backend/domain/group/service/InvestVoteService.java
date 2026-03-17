@@ -1,8 +1,10 @@
 package com.ssafy.backend.domain.group.service;
 
-import com.ssafy.backend.domain.account.entity.Account;
-import com.ssafy.backend.domain.account.service.DemandDepositService;
+import com.ssafy.backend.domain.group.dto.GroupVoteDetailResponse;
+import com.ssafy.backend.domain.group.dto.GroupVoteMemberStatusResponse;
+import com.ssafy.backend.domain.group.dto.GroupVoteSummaryResponse;
 import com.ssafy.backend.domain.group.entity.Group;
+import com.ssafy.backend.domain.group.entity.GroupMember;
 import com.ssafy.backend.domain.group.entity.InvestVote;
 import com.ssafy.backend.domain.group.entity.InvestVoteRecord;
 import com.ssafy.backend.domain.group.entity.enums.GroupStatus;
@@ -11,10 +13,12 @@ import com.ssafy.backend.domain.group.repository.GroupMemberRepository;
 import com.ssafy.backend.domain.group.repository.GroupRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
+import com.ssafy.backend.domain.member.repository.MemberRepository;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -30,7 +34,7 @@ public class InvestVoteService {
     private final InvestVoteRecordRepository investVoteRecordRepository;
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
-    private final DemandDepositService depositService;
+    private final MemberRepository memberRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -44,14 +48,11 @@ public class InvestVoteService {
             String reason
     ) {
         Group group = getActiveGroup(groupId);
+        validateGroupMember(group, proposerUserKey);
 
-        if (!groupMemberRepository.existsByGroupAndUserKey(group, proposerUserKey)) {
-            throw new IllegalStateException("그룹 멤버만 투자 제안을 등록할 수 있습니다.");
-        }
-
-        long balance = getGroupBalance(group);
+        long balance = group.getCashBalance();
         if (balance < amount) {
-            throw new IllegalStateException("그룹 계좌 잔액이 부족합니다. 현재 잔액: " + balance + "원");
+            throw new IllegalStateException("그룹 예수금이 부족합니다. 현재 예수금: " + balance + "원");
         }
 
         InvestVote vote = investVoteRepository.save(
@@ -83,7 +84,6 @@ public class InvestVoteService {
         payload.put("status", vote.getStatus().name());
         messagingTemplate.convertAndSend("/topic/group/" + groupId + "/invest-vote", payload);
 
-        log.info("투자 제안 등록: groupId={}, voteId={}, stock={}, amount={}", groupId, vote.getId(), stockCode, amount);
         return vote;
     }
 
@@ -91,15 +91,13 @@ public class InvestVoteService {
     public void vote(String userKey, Long voteId, boolean agreed) {
         InvestVote vote = getInvestVote(voteId);
         if (vote.getStatus() != VoteStatus.IN_PROGRESS) {
-            throw new IllegalStateException("진행 중인 투자 제안에만 투표할 수 있습니다.");
+            throw new IllegalStateException("이미 종료된 투자 제안입니다.");
         }
 
         Group group = vote.getGroup();
-        if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("그룹 멤버만 투표할 수 있습니다.");
-        }
+        validateGroupMember(group, userKey);
         if (investVoteRecordRepository.existsByInvestVoteAndUserKey(vote, userKey)) {
-            throw new IllegalStateException("이미 투표를 완료했습니다.");
+            throw new IllegalStateException("이미 투표에 참여했습니다.");
         }
 
         investVoteRecordRepository.save(
@@ -111,13 +109,12 @@ public class InvestVoteService {
         );
 
         if (!agreed) {
-            rejectVote(vote, "반대 투표가 발생하여 투자 제안이 종료되었습니다.");
+            rejectVote(vote, "한 명이라도 반대하면 투자 제안은 종료됩니다.");
             return;
         }
 
         long totalMembers = groupMemberRepository.countByGroup(group);
         long agreedCount = investVoteRecordRepository.countByInvestVoteAndAgreed(vote, true);
-
         if (agreedCount == totalMembers) {
             markAwaitingExecutionConfirm(vote);
             return;
@@ -142,10 +139,10 @@ public class InvestVoteService {
         Group group = vote.getGroup();
 
         if (!group.getLeaderUserKey().equals(userKey)) {
-            throw new IllegalStateException("최종 실행 확정은 그룹 리더만 할 수 있습니다.");
+            throw new IllegalStateException("그룹 리더만 최종 실행을 확정할 수 있습니다.");
         }
         if (vote.getStatus() != VoteStatus.AWAITING_EXECUTION_CONFIRM) {
-            throw new IllegalStateException("최종 실행 확인 대기 상태의 제안만 확정할 수 있습니다.");
+            throw new IllegalStateException("최종 확정 대기 상태의 제안만 실행할 수 있습니다.");
         }
 
         if (!confirmed) {
@@ -170,33 +167,61 @@ public class InvestVoteService {
     }
 
     @Transactional(readOnly = true)
-    public List<InvestVote> getVotes(Long groupId) {
+    public List<GroupVoteSummaryResponse> getVotes(Long groupId) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다."));
-        return investVoteRepository.findByGroupOrderByCreatedAtDesc(group);
+
+        int totalMembers = (int) groupMemberRepository.countByGroup(group);
+        return investVoteRepository.findByGroupOrderByCreatedAtDesc(group).stream()
+                .map(vote -> toVoteSummary(vote, totalMembers))
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getVoteDetail(Long voteId) {
+    public GroupVoteDetailResponse getVoteDetail(Long voteId) {
         InvestVote vote = getInvestVote(voteId);
-        long totalMembers = groupMemberRepository.countByGroup(vote.getGroup());
-        long agreedCount = investVoteRecordRepository.countByInvestVoteAndAgreed(vote, true);
+        Group group = vote.getGroup();
+        List<GroupMember> members = groupMemberRepository.findByGroup(group);
+        List<InvestVoteRecord> records = investVoteRecordRepository.findByInvestVote(vote);
 
-        Map<String, Object> detail = new HashMap<>();
-        detail.put("voteId", vote.getId());
-        detail.put("groupId", vote.getGroup().getId());
-        detail.put("title", vote.getTitle());
-        detail.put("stockCode", vote.getStockCode());
-        detail.put("stockName", vote.getStockName());
-        detail.put("amount", vote.getAmount());
-        detail.put("reason", vote.getReason() == null ? "" : vote.getReason());
-        detail.put("proposer", vote.getProposerUserKey());
-        detail.put("status", vote.getStatus().name());
-        detail.put("totalMembers", totalMembers);
-        detail.put("agreedCount", agreedCount);
-        detail.put("createdAt", vote.getCreatedAt().toString());
-        detail.put("completedAt", vote.getCompletedAt() == null ? null : vote.getCompletedAt().toString());
-        return detail;
+        Map<String, Boolean> voteMap = records.stream()
+                .collect(Collectors.toMap(InvestVoteRecord::getUserKey, InvestVoteRecord::getAgreed));
+
+        int totalMembers = members.size();
+        int agreedCount = (int) records.stream().filter(InvestVoteRecord::getAgreed).count();
+        int rejectedCount = (int) records.stream().filter(record -> !record.getAgreed()).count();
+        int pendingCount = Math.max(totalMembers - agreedCount - rejectedCount, 0);
+
+        List<GroupVoteMemberStatusResponse> memberStatuses = members.stream()
+                .map(member -> GroupVoteMemberStatusResponse.builder()
+                        .userKey(member.getUserKey())
+                        .userId(member.getUserId())
+                        .name(memberRepository.findByUserKey(member.getUserKey())
+                                .map(found -> found.getUserName() != null ? found.getUserName() : found.getUserId())
+                                .orElse(member.getUserId()))
+                        .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
+                        .voteStatus(resolveVoteStatus(voteMap, member.getUserKey()))
+                        .build())
+                .toList();
+
+        return GroupVoteDetailResponse.builder()
+                .voteId(vote.getId())
+                .groupId(group.getId())
+                .title(vote.getTitle())
+                .stockCode(vote.getStockCode())
+                .stockName(vote.getStockName())
+                .amount(vote.getAmount())
+                .reason(vote.getReason() == null ? "" : vote.getReason())
+                .proposerUserKey(vote.getProposerUserKey())
+                .status(vote.getStatus().name())
+                .totalMembers(totalMembers)
+                .agreedCount(agreedCount)
+                .rejectedCount(rejectedCount)
+                .pendingCount(pendingCount)
+                .createdAt(vote.getCreatedAt())
+                .completedAt(vote.getCompletedAt())
+                .members(memberStatuses)
+                .build();
     }
 
     private void rejectVote(InvestVote vote, String reason) {
@@ -214,8 +239,6 @@ public class InvestVoteService {
                         "status", vote.getStatus().name()
                 )
         );
-
-        log.info("투자 제안 무효: voteId={}, reason={}", vote.getId(), reason);
     }
 
     private void markAwaitingExecutionConfirm(InvestVote vote) {
@@ -232,17 +255,15 @@ public class InvestVoteService {
                         "totalMembers", totalMembers,
                         "agreedCount", totalMembers,
                         "status", vote.getStatus().name(),
-                        "message", "만장일치가 완료되었습니다. 리더의 최종 실행 확인을 기다립니다."
+                        "message", "전원 찬성이 완료되었습니다. 리더의 최종 실행 확정이 필요합니다."
                 )
         );
-
-        log.info("투자 제안 만장일치 완료: voteId={}", vote.getId());
     }
 
     private void executeInvestment(InvestVote vote, Group group) {
-        long balance = getGroupBalance(group);
+        long balance = group.getCashBalance();
         if (balance < vote.getAmount()) {
-            throw new IllegalStateException("최종 실행 시점에 그룹 계좌 잔액이 부족합니다. 현재 잔액: " + balance + "원");
+            throw new IllegalStateException("최종 실행 시점에 그룹 예수금이 부족합니다. 현재 예수금: " + balance + "원");
         }
 
         group.setCashBalance(group.getCashBalance() - vote.getAmount());
@@ -263,16 +284,14 @@ public class InvestVoteService {
                         "amount", vote.getAmount(),
                         "cashBalance", group.getCashBalance(),
                         "status", vote.getStatus().name(),
-                        "message", "최종 실행이 확정되어 그룹 예수금이 차감되었습니다."
+                        "message", "그룹 예수금 차감과 최종 실행이 완료되었습니다."
                 )
         );
-
-        log.info("투자 실행 완료: voteId={}, stock={}, amount={}", vote.getId(), vote.getStockCode(), vote.getAmount());
     }
 
     private InvestVote getInvestVote(Long voteId) {
         return investVoteRepository.findById(voteId)
-                .orElseThrow(() -> new IllegalArgumentException("투자 제안을 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("투자 제안 정보를 찾을 수 없습니다."));
     }
 
     private Group getActiveGroup(Long groupId) {
@@ -284,7 +303,37 @@ public class InvestVoteService {
         return group;
     }
 
-    private long getGroupBalance(Group group) {
-        return group.getCashBalance();
+    private void validateGroupMember(Group group, String userKey) {
+        if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
+            throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
+        }
+    }
+
+    private GroupVoteSummaryResponse toVoteSummary(InvestVote vote, int totalMembers) {
+        int agreedCount = (int) investVoteRecordRepository.countByInvestVoteAndAgreed(vote, true);
+        int rejectedCount = (int) investVoteRecordRepository.countByInvestVoteAndAgreed(vote, false);
+        int pendingCount = Math.max(totalMembers - agreedCount - rejectedCount, 0);
+
+        return GroupVoteSummaryResponse.builder()
+                .voteId(vote.getId())
+                .title(vote.getTitle())
+                .stockCode(vote.getStockCode())
+                .stockName(vote.getStockName())
+                .amount(vote.getAmount())
+                .status(vote.getStatus().name())
+                .proposerUserKey(vote.getProposerUserKey())
+                .agreedCount(agreedCount)
+                .pendingCount(pendingCount)
+                .totalMembers(totalMembers)
+                .createdAt(vote.getCreatedAt())
+                .completedAt(vote.getCompletedAt())
+                .build();
+    }
+
+    private String resolveVoteStatus(Map<String, Boolean> voteMap, String userKey) {
+        if (!voteMap.containsKey(userKey)) {
+            return "PENDING";
+        }
+        return voteMap.get(userKey) ? "APPROVED" : "REJECTED";
     }
 }

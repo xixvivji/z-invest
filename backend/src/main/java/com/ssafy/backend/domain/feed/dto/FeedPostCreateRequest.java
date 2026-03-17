@@ -9,7 +9,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Schema(description = "피드 등록 요청")
+@Schema(description = "피드 등록 요청 정보")
 public class FeedPostCreateRequest {
 
     @NotBlank
@@ -18,16 +18,16 @@ public class FeedPostCreateRequest {
     private String title;
 
     @NotBlank
-    @Schema(description = "피드 본문", example = "최근 실적과 수급을 기준으로 매수 관점을 정리했습니다.")
+    @Schema(description = "피드 본문 설명", example = "최근 실적과 수급 흐름을 기준으로 매수 관점을 정리했습니다.")
     private String content;
 
-    @Schema(description = "썸네일 URL", example = "https://cdn.example.com/thumbnail.png")
+    @Schema(description = "피드 썸네일 이미지 URL", example = "https://cdn.example.com/thumbnail.png")
     private String thumbnailUrl;
 
-    @Schema(description = "영상 URL", example = "https://cdn.example.com/video.mp4")
+    @Schema(description = "피드 영상 URL", example = "https://cdn.example.com/video.mp4")
     private String videoUrl;
 
-    @Schema(description = "관련 종목 코드 목록", example = "[\"005930\",\"000660\"]")
+    @Schema(description = "연관 종목코드 목록", example = "[\"005930\", \"000660\"]")
     private List<String> stockCodes;
 
     @Schema(description = "공식 피드 여부", example = "false")

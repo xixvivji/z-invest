@@ -1,21 +1,26 @@
 package com.ssafy.backend.domain.account.controller;
 
-import com.ssafy.backend.global.config.SsafyApiProperties;
 import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
+import com.ssafy.backend.global.config.SsafyApiProperties;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "2. 수시입출금 API", description = "SSAFY 금융망 수시입출금 14개 API - 상품/계좌/입출금/이체/거래내역/해지")
+@Tag(name = "입출금계좌", description = "SSAFY 수시입출금 계좌 생성, 조회, 이체, 거래내역, 화면용 계좌 정보를 제공하는 API입니다.")
 @RestController
 @RequestMapping("/api/demand-deposit")
 @RequiredArgsConstructor
@@ -24,57 +29,26 @@ public class DemandDepositController {
     private final DemandDepositService service;
     private final SsafyApiProperties props;
 
-    // ============================================================
-    // 상품
-    // ============================================================
-
-    @Operation(
-        summary = "수시입출금 상품 등록",
-        description = "은행별 수시입출금 상품을 등록합니다. userKey 불필요.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "bankCode": "999",
-                  "accountName": "테스트 상품",
-                  "accountDescription": "테스트용 수시입출금 상품"
-                }
-                """))
-        )
-    )
+    @Operation(summary = "입출금 상품 생성", description = "수시입출금 상품을 생성합니다. 운영 또는 초기 세팅 용도로 사용하는 API입니다.")
     @PostMapping("/product")
     public Map<String, Object> createProduct(@RequestBody Map<String, String> req) {
         return service.createProduct(req.get("bankCode"), req.get("accountName"), req.get("accountDescription"));
     }
 
-    @Operation(
-        summary = "수시입출금 상품 목록 조회",
-        description = "등록된 수시입출금 상품 전체 목록을 조회합니다. userKey 불필요.\n\n" +
-                      "응답의 `REC[].accountTypeUniqueNo` 값을 계좌 생성 시 사용합니다.\n\n" +
-                      "**기본 accountTypeUniqueNo**: `999-1-b1a1b45d31ca4c`"
-    )
+    @Operation(summary = "입출금 상품 목록 조회", description = "등록된 수시입출금 상품 목록을 조회합니다.")
     @GetMapping("/product")
     public Map<String, Object> listProducts() {
         return service.listProducts();
     }
 
-    // ============================================================
-    // 계좌
-    // ============================================================
-
     @Operation(
-        summary = "계좌 생성",
-        description = "사용자 계좌를 생성합니다. 성공 시 accountNo를 로컬 DB에 저장합니다.\n\n" +
-                      "- `accountTypeUniqueNo` 미입력 시 기본값 `999-1-b1a1b45d31ca4c` 사용\n" +
-                      "- 개인 계좌는 1인 1개 제한 (서비스 레이어에서 검증)\n" +
-                      "- 모임 계좌는 리더 기준 최대 5개",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountTypeUniqueNo": "999-1-b1a1b45d31ca4c"
-                }
-                """))
-        )
+            summary = "입출금 계좌 생성",
+            description = """
+                    PERSONAL 입출금 계좌를 생성합니다.
+
+                    accountTypeUniqueNo를 전달하지 않으면 기본 상품 번호를 사용합니다.
+                    생성이 완료되면 금융망 응답을 로컬 account 테이블에도 반영합니다.
+                    """
     )
     @PostMapping("/account")
     public Map<String, Object> createAccount(@RequestBody Map<String, String> req) {
@@ -82,152 +56,132 @@ public class DemandDepositController {
         return service.createAccount(req.get("userKey"), typeNo);
     }
 
-    @Operation(
-        summary = "계좌 목록 조회 (SSAFY)",
-        description = "SSAFY 금융망에서 해당 userKey의 계좌 전체 목록을 조회합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e"
-                }
-                """))
-        )
-    )
+    @Operation(summary = "금융망 계좌 목록 조회", description = "금융망 기준 계좌 목록을 조회합니다.")
     @PostMapping("/account/list")
     public Map<String, Object> listAccounts(@RequestBody Map<String, String> req) {
         return service.listAccounts(req.get("userKey"));
     }
 
-    @Operation(
-        summary = "계좌 목록 조회 (로컬 DB)",
-        description = "로컬 DB에 저장된 계좌 목록을 조회합니다. SSAFY API 호출 없이 DB에서 직접 반환.",
-        parameters = @Parameter(name = "userKey", description = "사용자 userKey", required = true, example = "cf1d49ba-663b-495d-9227-fc2643aa7c5e")
-    )
+    @Operation(summary = "로컬 계좌 목록 조회", description = "로컬 DB account 테이블 기준 계좌 목록을 조회합니다.")
     @GetMapping("/account/local")
     public List<Account> listLocalAccounts(@RequestParam String userKey) {
         return service.listLocalAccounts(userKey);
     }
 
     @Operation(
-        summary = "계좌 단건 조회",
-        description = "특정 계좌번호의 상세 정보를 조회합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890"
-                }
-                """))
-        )
+            summary = "계좌 요약 목록 조회",
+            description = """
+                    이체 화면과 계좌 선택 화면에 사용할 계좌 요약 목록을 조회합니다.
+
+                    응답에는 계좌번호, 계좌명, 계좌 유형, 현재 잔액 등의 핵심 정보가 포함됩니다.
+                    """
     )
+    @GetMapping("/ui/accounts")
+    public Object getAccountSummaries(@RequestParam String userKey) {
+        return service.getAccountSummaries(userKey);
+    }
+
+    @Operation(
+            summary = "이체 화면 초기 데이터 조회",
+            description = """
+                    이체 화면 진입 시 필요한 초기 데이터를 한 번에 조회합니다.
+
+                    응답에는 계좌 목록, 최근 수취인 목록, 최근 이체내역 요약이 포함됩니다.
+                    """
+    )
+    @GetMapping("/ui/transfer-setup")
+    public Object getTransferSetup(@RequestParam String userKey) {
+        return service.getTransferSetup(userKey);
+    }
+
+    @Operation(
+            summary = "계좌 관리 상세 조회",
+            description = """
+                    계좌 관리 화면에 필요한 단일 계좌 상세 정보를 조회합니다.
+
+                    응답에는 계좌번호, 계좌명, 계좌 종류, 통화, 잔액 등이 포함됩니다.
+                    """
+    )
+    @GetMapping("/ui/accounts/{accountNo}")
+    public Object getAccountManagement(@RequestParam String userKey, @PathVariable String accountNo) {
+        return service.getAccountManagement(userKey, accountNo);
+    }
+
+    @Operation(
+            summary = "계좌 닉네임 변경",
+            description = """
+                    로컬 DB에 저장된 계좌 이름을 변경합니다.
+
+                    이 API는 화면 표시용 닉네임을 바꾸는 용도이며,
+                    금융망 원본 계좌명 자체를 변경하는 것은 아닙니다.
+                    """
+    )
+    @PatchMapping("/ui/accounts/{accountNo}/nickname")
+    public Object updateAccountNickname(@PathVariable String accountNo, @RequestBody Map<String, String> req) {
+        return service.updateAccountNickname(req.get("userKey"), accountNo, req.get("accountName"));
+    }
+
+    @Operation(summary = "계좌 상세 조회", description = "금융망 기준 계좌 상세 정보를 조회합니다.")
     @PostMapping("/account/detail")
     public Map<String, Object> getAccount(@RequestBody Map<String, String> req) {
         return service.getAccount(req.get("userKey"), req.get("accountNo"));
     }
 
-    @Operation(
-        summary = "예금주 조회",
-        description = "계좌번호로 예금주명을 조회합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890"
-                }
-                """))
-        )
-    )
+    @Operation(summary = "예금주 조회", description = "계좌번호 기준 예금주명을 조회합니다.")
     @PostMapping("/account/holder")
     public Map<String, Object> getHolder(@RequestBody Map<String, String> req) {
         return service.getAccountHolder(req.get("userKey"), req.get("accountNo"));
     }
 
-    @Operation(
-        summary = "계좌 잔액 조회",
-        description = "특정 계좌의 현재 잔액을 조회합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890"
-                }
-                """))
-        )
-    )
+    @Operation(summary = "계좌 잔액 조회", description = "계좌의 현재 잔액을 조회합니다.")
     @PostMapping("/account/balance")
     public Map<String, Object> getBalance(@RequestBody Map<String, String> req) {
         return service.getBalance(req.get("userKey"), req.get("accountNo"));
     }
 
-    // ============================================================
-    // 입출금/이체
-    // ============================================================
-
     @Operation(
-        summary = "계좌 출금",
-        description = "계좌에서 금액을 출금합니다.\n\n" +
-                      "**실패 케이스**\n" +
-                      "- 잔액 부족\n" +
-                      "- 1회 이체 한도 초과\n" +
-                      "- 1일 이체 한도 초과",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "transactionBalance": "10000",
-                  "transactionSummary": "테스트 출금"
-                }
-                """))
-        )
+            summary = "계좌 출금",
+            description = """
+                    지정한 계좌에서 금액을 출금합니다.
+
+                    주식 매수, 그룹 예수금 충전, 테스트용 자금 이동 등에 재사용되는 기본 출금 API입니다.
+                    """
     )
     @PostMapping("/account/withdrawal")
     public Map<String, Object> withdraw(@RequestBody Map<String, String> req) {
-        return service.withdraw(req.get("userKey"), req.get("accountNo"),
-                req.get("transactionBalance"), req.get("transactionSummary"));
+        return service.withdraw(
+                req.get("userKey"),
+                req.get("accountNo"),
+                req.get("transactionBalance"),
+                req.get("transactionSummary")
+        );
     }
 
     @Operation(
-        summary = "계좌 입금",
-        description = "계좌에 금액을 입금합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "transactionBalance": "50000",
-                  "transactionSummary": "테스트 입금"
-                }
-                """))
-        )
+            summary = "계좌 입금",
+            description = """
+                    지정한 계좌에 금액을 입금합니다.
+
+                    주식 매도 정산, 그룹 예수금 정산, 테스트용 자금 입금 등에 재사용되는 기본 입금 API입니다.
+                    """
     )
     @PostMapping("/account/deposit")
     public Map<String, Object> deposit(@RequestBody Map<String, String> req) {
-        return service.deposit(req.get("userKey"), req.get("accountNo"),
-                req.get("transactionBalance"), req.get("transactionSummary"));
+        return service.deposit(
+                req.get("userKey"),
+                req.get("accountNo"),
+                req.get("transactionBalance"),
+                req.get("transactionSummary")
+        );
     }
 
     @Operation(
-        summary = "계좌 이체",
-        description = "출금 계좌에서 입금 계좌로 금액을 이체합니다.\n\n" +
-                      "- `userKey`: 출금 계좌 소유자의 userKey\n" +
-                      "- `withdrawalAccountNo`: 출금 계좌번호\n" +
-                      "- `depositAccountNo`: 입금 계좌번호\n\n" +
-                      "**실패 케이스**\n" +
-                      "- 잔액 부족\n" +
-                      "- 이체 한도 초과",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "withdrawalAccountNo": "0011234567890",
-                  "depositAccountNo": "0019876543210",
-                  "transactionBalance": "30000",
-                  "withdrawalTransactionSummary": "이체 출금",
-                  "depositTransactionSummary": "이체 입금"
-                }
-                """))
-        )
+            summary = "계좌 이체",
+            description = """
+                    출금 계좌에서 입금 계좌로 금액을 이체합니다.
+
+                    이체 금액, 출금 계좌, 입금 계좌, 입출금 요약 문구를 함께 전달해야 합니다.
+                    """
     )
     @PostMapping("/account/transfer")
     public Map<String, Object> transfer(@RequestBody Map<String, String> req) {
@@ -242,100 +196,79 @@ public class DemandDepositController {
     }
 
     @Operation(
-        summary = "계좌 이체 한도 변경",
-        description = "1회/1일 이체 한도를 변경합니다.\n\n" +
-                      "- 1회 이체 한도 범위: 1원 ~ 100억\n" +
-                      "- 1일 이체 한도 범위: 1원 ~ 2,000억",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "oneTimeTransferLimit": "1000000000",
-                  "dailyTransferLimit": "10000000000"
-                }
-                """))
-        )
+            summary = "이체 한도 변경",
+            description = "계좌의 1회 이체 한도와 1일 이체 한도를 변경합니다."
     )
     @PostMapping("/account/transfer-limit")
     public Map<String, Object> updateTransferLimit(@RequestBody Map<String, String> req) {
         return service.updateTransferLimit(
-                req.get("userKey"), req.get("accountNo"),
-                req.get("oneTimeTransferLimit"), req.get("dailyTransferLimit")
+                req.get("userKey"),
+                req.get("accountNo"),
+                req.get("oneTimeTransferLimit"),
+                req.get("dailyTransferLimit")
         );
     }
 
-    // ============================================================
-    // 거래내역
-    // ============================================================
-
     @Operation(
-        summary = "거래 내역 목록 조회",
-        description = "기간/유형/정렬 조건으로 거래내역을 조회합니다.\n\n" +
-                      "- `startDate` / `endDate`: `yyyyMMdd` 형식\n" +
-                      "- `transactionType`: `M`(전체), `D`(출금), `C`(입금)\n" +
-                      "- `orderByType`: `ASC`(오래된순), `DESC`(최신순)",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "startDate": "20240101",
-                  "endDate": "20261231",
-                  "transactionType": "M",
-                  "orderByType": "DESC"
-                }
-                """))
-        )
+            summary = "거래내역 목록 조회",
+            description = """
+                    계좌의 거래내역 목록을 조회합니다.
+
+                    조회 기간, 거래 유형, 정렬 방향을 전달할 수 있으며,
+                    입금·출금·이체 내역을 화면 목록 형태로 구성할 때 사용합니다.
+                    """
     )
     @PostMapping("/account/history")
     public Map<String, Object> getHistory(@RequestBody Map<String, String> req) {
         return service.getTransactionHistory(
-                req.get("userKey"), req.get("accountNo"),
-                req.get("startDate"), req.get("endDate"),
+                req.get("userKey"),
+                req.get("accountNo"),
+                req.get("startDate"),
+                req.get("endDate"),
                 req.getOrDefault("transactionType", "M"),
                 req.getOrDefault("orderByType", "DESC")
         );
     }
 
     @Operation(
-        summary = "거래 내역 단건 조회",
-        description = "거래고유번호(`transactionUniqueNo`)로 특정 거래내역 1건을 조회합니다.",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "transactionUniqueNo": "20260309143022000001"
-                }
-                """))
-        )
+            summary = "거래내역 상세 조회",
+            description = "transactionUniqueNo를 기준으로 단일 거래 상세 정보를 조회합니다."
     )
     @PostMapping("/account/history/detail")
     public Map<String, Object> getHistoryDetail(@RequestBody Map<String, String> req) {
         return service.getTransactionHistorySingle(
-                req.get("userKey"), req.get("accountNo"), req.get("transactionUniqueNo")
+                req.get("userKey"),
+                req.get("accountNo"),
+                req.get("transactionUniqueNo")
         );
     }
 
-    // ============================================================
-    // 계좌 해지
-    // ============================================================
+    @Operation(
+            summary = "이체 완료 화면용 단건 조회",
+            description = """
+                    이체 완료 화면에 필요한 단일 거래 상세 정보를 조회합니다.
+
+                    거래 고유번호와 출금 계좌번호를 기반으로 거래 결과를 조회하며,
+                    거래일시, 금액, 요약 문구, 수취인 정보, 처리 상태를 반환합니다.
+                    """
+    )
+    @GetMapping("/ui/transfer-completion")
+    public Object getTransferCompletion(
+            @RequestParam String userKey,
+            @RequestParam String accountNo,
+            @RequestParam String transactionUniqueNo
+    ) {
+        return service.getTransferCompletion(userKey, accountNo, transactionUniqueNo);
+    }
 
     @Operation(
-        summary = "계좌 해지",
-        description = "계좌를 해지합니다.\n\n" +
-                      "- 잔액이 0원이면 `refundAccountNo` 생략 가능\n" +
-                      "- 잔액이 있으면 `refundAccountNo`(환급 계좌) 필수",
-        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            content = @Content(examples = @ExampleObject(value = """
-                {
-                  "userKey": "cf1d49ba-663b-495d-9227-fc2643aa7c5e",
-                  "accountNo": "0011234567890",
-                  "refundAccountNo": "0019876543210"
-                }
-                """))
-        )
+            summary = "계좌 해지",
+            description = """
+                    지정한 계좌를 해지하고 잔액을 환급 계좌로 돌려보냅니다.
+
+                    환급 계좌번호를 함께 전달해야 하며,
+                    금융망 해지 처리 결과를 그대로 반환합니다.
+                    """
     )
     @PostMapping("/account/close")
     public Map<String, Object> closeAccount(@RequestBody Map<String, String> req) {

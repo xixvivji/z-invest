@@ -10,7 +10,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Schema(description = "주식 주문 요청")
+@Schema(description = "주식 주문 생성 요청")
 public class StockOrderCreateRequest {
 
     @NotNull
@@ -25,6 +25,6 @@ public class StockOrderCreateRequest {
     @Schema(description = "주문 수량", example = "3")
     private long quantity;
 
-    @Schema(description = "지정가 주문에서만 사용하는 요청 가격", example = "72100", nullable = true)
+    @Schema(description = "지정가 주문일 때 사용하는 요청 가격", example = "72100", nullable = true)
     private Long price;
 }

@@ -7,25 +7,25 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "차트 응답")
+@Schema(description = "종목 차트 응답")
 public class StockChartResponse {
 
-    @Schema(description = "종목 코드", example = "005930")
+    @Schema(description = "종목코드", example = "005930")
     private String code;
 
-    @Schema(description = "종목명", example = "Samsung Electronics")
+    @Schema(description = "종목명", example = "삼성전자")
     private String name;
 
     @Schema(description = "시장 구분", example = "KOSPI")
     private String market;
 
-    @Schema(description = "차트 interval", example = "DAILY")
+    @Schema(description = "차트 구간", example = "DAILY")
     private ChartInterval interval;
 
-    @Schema(description = "요청 개수", example = "120")
+    @Schema(description = "요청한 캔들 수", example = "120")
     private int requestedCount;
 
-    @Schema(description = "실제 반환 개수", example = "120")
+    @Schema(description = "실제로 반환된 캔들 수", example = "120")
     private int candleCount;
 
     @Schema(description = "데이터 출처", example = "DB")

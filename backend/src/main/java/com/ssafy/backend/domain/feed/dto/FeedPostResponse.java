@@ -21,9 +21,10 @@ public class FeedPostResponse {
     private boolean official;
     private long likeCount;
     private long commentCount;
+    private boolean likedByMe;
     private String createdAt;
 
-    public static FeedPostResponse from(FeedPost feedPost) {
+    public static FeedPostResponse from(FeedPost feedPost, boolean likedByMe) {
         return FeedPostResponse.builder()
                 .feedId(feedPost.getId())
                 .userId(feedPost.getAppUser().getId())
@@ -36,6 +37,7 @@ public class FeedPostResponse {
                 .official(feedPost.isOfficial())
                 .likeCount(feedPost.getLikeCount())
                 .commentCount(feedPost.getCommentCount())
+                .likedByMe(likedByMe)
                 .createdAt(feedPost.getCreatedAt().toString())
                 .build();
     }

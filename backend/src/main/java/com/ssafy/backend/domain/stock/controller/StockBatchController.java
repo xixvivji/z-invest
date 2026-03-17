@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "주식 배치", description = "코스피 종목 마스터 적재 및 차트 백필 관리 API")
+@Tag(name = "주식 배치", description = "종목 마스터 적재와 차트 백필을 수행하는 운영용 API입니다.")
 @RestController
 @RequestMapping("/api/v1/stocks/admin")
 @RequiredArgsConstructor
@@ -26,13 +26,13 @@ public class StockBatchController {
     private final StockMasterImportService stockMasterImportService;
     private final StockBackfillService stockBackfillService;
 
-    @Operation(summary = "코스피 종목 마스터 적재", description = "코스피 전 종목 메타 정보를 읽어 신규 추가, 변경 반영, 비활성화를 수행합니다.")
+    @Operation(summary = "코스피 종목 마스터 적재", description = "코스피 종목 메타 정보를 읽어 신규 추가, 변경 반영, 비활성화를 수행합니다.")
     @PostMapping("/master/import")
     public ResponseEntity<ApiResponse<StockMasterImportResponse>> importKospiMaster() {
         return ApiResponses.ok(stockMasterImportService.importKospiMaster());
     }
 
-    @Operation(summary = "일봉 백필 실행", description = "특정 종목 또는 전체 활성 코스피 종목의 일봉 데이터를 백필합니다.")
+    @Operation(summary = "일봉 백필 실행", description = "특정 종목 또는 전체 활성 종목의 일봉 데이터를 백필합니다.")
     @PostMapping("/backfill/daily")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillDaily(
             @Parameter(description = "특정 종목만 백필할 경우 종목코드", example = "005930")
@@ -43,7 +43,7 @@ public class StockBatchController {
         return ApiResponses.ok(stockBackfillService.backfillDaily(stockCode, count));
     }
 
-    @Operation(summary = "분봉 백필 실행", description = "특정 종목 또는 전체 활성 코스피 종목의 분봉 데이터를 백필합니다.")
+    @Operation(summary = "분봉 백필 실행", description = "특정 종목 또는 전체 활성 종목의 분봉 데이터를 백필합니다.")
     @PostMapping("/backfill/minute")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillMinute(
             @Parameter(description = "특정 종목만 백필할 경우 종목코드", example = "005930")

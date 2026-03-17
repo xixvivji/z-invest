@@ -1,8 +1,12 @@
 package com.ssafy.backend.domain.group.service;
 
 import com.ssafy.backend.domain.account.entity.Account;
+import com.ssafy.backend.domain.account.entity.enums.AccountType;
 import com.ssafy.backend.domain.account.repository.AccountRepository;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
+import com.ssafy.backend.domain.group.dto.GroupHomeMemberResponse;
+import com.ssafy.backend.domain.group.dto.GroupHomeProposalResponse;
+import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
 import com.ssafy.backend.domain.group.entity.DissolutionVote;
 import com.ssafy.backend.domain.group.entity.DissolutionVoteRecord;
 import com.ssafy.backend.domain.group.entity.Group;
@@ -16,9 +20,12 @@ import com.ssafy.backend.domain.group.repository.DissolutionVoteRepository;
 import com.ssafy.backend.domain.group.repository.GroupInvitationRepository;
 import com.ssafy.backend.domain.group.repository.GroupMemberRepository;
 import com.ssafy.backend.domain.group.repository.GroupRepository;
+import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
+import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +46,8 @@ public class GroupService {
     private final GroupInvitationRepository invitationRepository;
     private final DissolutionVoteRepository voteRepository;
     private final DissolutionVoteRecordRepository voteRecordRepository;
+    private final InvestVoteRepository investVoteRepository;
+    private final InvestVoteRecordRepository investVoteRecordRepository;
     private final AccountRepository accountRepository;
     private final MemberRepository memberRepository;
     private final DemandDepositService depositService;
@@ -48,22 +57,22 @@ public class GroupService {
     public Group createGroup(String leaderUserKey, String groupName) {
         long activeCount = groupRepository.countByLeaderUserKeyAndStatusNot(leaderUserKey, GroupStatus.DISSOLVED);
         if (activeCount >= MAX_GROUPS_PER_LEADER) {
-            throw new IllegalStateException("리더는 최대 " + MAX_GROUPS_PER_LEADER + "개의 그룹만 생성할 수 있습니다.");
+            throw new IllegalStateException("리더는 최대 " + MAX_GROUPS_PER_LEADER + "개의 활성 그룹만 만들 수 있습니다.");
         }
+
+        Member leader = memberRepository.findByUserKey(leaderUserKey)
+                .orElseThrow(() -> new IllegalArgumentException("리더 회원 정보를 찾을 수 없습니다."));
 
         Group group = groupRepository.save(
                 Group.builder()
                         .groupName(groupName)
                         .leaderUserKey(leaderUserKey)
                         .stockAccountNumber(generateStockAccountNumber())
-                        .stockAccountName(groupName + " 주식계좌")
+                        .stockAccountName(groupName + " 그룹 주식계좌")
                         .cashBalance(0L)
                         .status(GroupStatus.ACTIVE)
                         .build()
         );
-
-        Member leader = memberRepository.findByUserKey(leaderUserKey)
-                .orElseThrow(() -> new IllegalArgumentException("리더 회원 정보를 찾을 수 없습니다."));
 
         groupMemberRepository.save(
                 GroupMember.builder()
@@ -73,22 +82,110 @@ public class GroupService {
                         .build()
         );
 
-        log.info("그룹 생성: groupId={}, leader={}, stockAccountNumber={}", group.getId(), leaderUserKey, group.getStockAccountNumber());
+        log.info("그룹 생성 완료: groupId={}, leaderUserKey={}", group.getId(), leaderUserKey);
         return group;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getMyGroups(String userKey) {
+        return groupMemberRepository.findByUserKey(userKey).stream()
+                .map(GroupMember::getGroup)
+                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
+                .map(this::toGroupSummary)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public GroupHomeResponse getGroupHome(String userKey, Long groupId) {
+        Group group = getActiveGroup(groupId);
+        validateGroupMember(group, userKey);
+
+        List<GroupMember> members = groupMemberRepository.findByGroup(group);
+        int totalMembers = members.size();
+
+        List<GroupHomeMemberResponse> memberResponses = members.stream()
+                .map(member -> GroupHomeMemberResponse.builder()
+                        .userKey(member.getUserKey())
+                        .userId(member.getUserId())
+                        .name(resolveMemberName(member))
+                        .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
+                        .build())
+                .toList();
+
+        List<GroupHomeProposalResponse> recentProposals = investVoteRepository.findTop5ByGroupOrderByCreatedAtDesc(group).stream()
+                .map(vote -> {
+                    int agreedCount = (int) investVoteRecordRepository.countByInvestVoteAndAgreed(vote, true);
+                    int rejectedCount = (int) investVoteRecordRepository.countByInvestVoteAndAgreed(vote, false);
+                    int pendingCount = Math.max(totalMembers - agreedCount - rejectedCount, 0);
+
+                    return GroupHomeProposalResponse.builder()
+                            .voteId(vote.getId())
+                            .title(vote.getTitle())
+                            .stockCode(vote.getStockCode())
+                            .stockName(vote.getStockName())
+                            .amount(vote.getAmount())
+                            .status(vote.getStatus().name())
+                            .proposerUserKey(vote.getProposerUserKey())
+                            .agreedCount(agreedCount)
+                            .pendingCount(pendingCount)
+                            .totalMembers(totalMembers)
+                            .createdAt(vote.getCreatedAt())
+                            .completedAt(vote.getCompletedAt())
+                            .build();
+                })
+                .toList();
+
+        return GroupHomeResponse.builder()
+                .groupId(group.getId())
+                .groupName(group.getGroupName())
+                .leaderUserKey(group.getLeaderUserKey())
+                .stockAccountNumber(group.getStockAccountNumber())
+                .stockAccountName(group.getStockAccountName())
+                .cashBalance(group.getCashBalance())
+                .memberCount(totalMembers)
+                .leader(group.getLeaderUserKey().equals(userKey))
+                .status(group.getStatus().name())
+                .createdAt(group.getCreatedAt())
+                .members(memberResponses)
+                .recentProposals(recentProposals)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getMyAccounts(String userKey) {
+        Account personal = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL).orElse(null);
+
+        Map<String, Object> personalSummary = new HashMap<>();
+        if (personal != null) {
+            personalSummary.put("accountNo", personal.getAccountNo());
+            personalSummary.put("accountName", personal.getAccountName());
+            personalSummary.put("accountType", personal.getAccountType());
+            personalSummary.put("currency", personal.getCurrency());
+        }
+
+        List<Map<String, Object>> groups = groupMemberRepository.findByUserKey(userKey).stream()
+                .map(GroupMember::getGroup)
+                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
+                .map(this::toGroupSummary)
+                .toList();
+
+        return Map.of(
+                "personal", personalSummary,
+                "groups", groups
+        );
     }
 
     @Transactional
     public Map<String, Object> fundGroupCash(String userKey, Long groupId, long amount) {
         Group group = getActiveGroup(groupId);
+        validateGroupMember(group, userKey);
+
         if (amount <= 0L) {
-            throw new IllegalArgumentException("충전 금액은 0원보다 커야 합니다.");
-        }
-        if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("그룹 멤버만 그룹 예수금을 충전할 수 있습니다.");
+            throw new IllegalArgumentException("충전 금액은 0보다 커야 합니다.");
         }
 
-        Account personalAccount = accountRepository.findByUserKeyAndAccountType(userKey, com.ssafy.backend.domain.account.entity.enums.AccountType.PERSONAL)
-                .orElseThrow(() -> new IllegalStateException("개인 현금 계좌가 없습니다."));
+        Account personalAccount = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL)
+                .orElseThrow(() -> new IllegalStateException("먼저 PERSONAL 계좌를 개설해야 합니다."));
 
         Map<String, Object> response = depositService.withdraw(
                 userKey,
@@ -123,43 +220,55 @@ public class GroupService {
     @Transactional
     public GroupInvitation invite(String leaderUserKey, Long groupId, String inviteeUserId) {
         Group group = getActiveGroup(groupId);
-
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("그룹 초대는 리더만 할 수 있습니다.");
+            throw new IllegalStateException("그룹 리더만 초대할 수 있습니다.");
         }
 
         Member invitee = memberRepository.findByUserId(inviteeUserId)
                 .orElseThrow(() -> new IllegalArgumentException("초대 대상 회원을 찾을 수 없습니다: " + inviteeUserId));
 
         if (groupMemberRepository.existsByGroupAndUserKey(group, invitee.getUserKey())) {
-            throw new IllegalStateException("이미 그룹에 참여 중인 사용자입니다.");
+            throw new IllegalStateException("이미 그룹에 참여 중인 회원입니다.");
         }
-
         if (invitationRepository.existsByGroupAndInviteeUserIdAndStatus(group, inviteeUserId, InvitationStatus.PENDING)) {
             throw new IllegalStateException("이미 대기 중인 초대가 있습니다.");
         }
 
-        GroupInvitation invitation = GroupInvitation.builder()
-                .group(group)
-                .inviteeUserId(inviteeUserId)
-                .status(InvitationStatus.PENDING)
-                .build();
-        invitationRepository.save(invitation);
+        GroupInvitation invitation = invitationRepository.save(
+                GroupInvitation.builder()
+                        .group(group)
+                        .inviteeUserId(inviteeUserId)
+                        .status(InvitationStatus.PENDING)
+                        .build()
+        );
 
-        log.info("그룹 초대 발송: groupId={}, invitee={}", groupId, inviteeUserId);
+        messagingTemplate.convertAndSend(
+                "/topic/group/" + groupId + "/invite",
+                Map.of(
+                        "event", "GROUP_INVITATION_CREATED",
+                        "groupId", groupId,
+                        "invitationId", invitation.getId(),
+                        "inviteeUserId", inviteeUserId
+                )
+        );
+
         return invitation;
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupInvitation> getMyPendingInvitations(String userId) {
+        return invitationRepository.findByInviteeUserIdAndStatus(userId, InvitationStatus.PENDING);
     }
 
     @Transactional
     public GroupMember acceptInvitation(String userKey, Long invitationId) {
         GroupInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new IllegalArgumentException("초대 정보를 찾을 수 없습니다."));
-
         Member member = memberRepository.findByUserKey(userKey)
                 .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("본인에게 온 초대만 수락할 수 있습니다.");
+            throw new IllegalStateException("자신에게 온 초대만 수락할 수 있습니다.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new IllegalStateException("이미 처리된 초대입니다.");
@@ -168,14 +277,24 @@ public class GroupService {
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitationRepository.save(invitation);
 
-        GroupMember groupMember = GroupMember.builder()
-                .group(invitation.getGroup())
-                .userKey(userKey)
-                .userId(member.getUserId())
-                .build();
-        groupMemberRepository.save(groupMember);
+        GroupMember groupMember = groupMemberRepository.save(
+                GroupMember.builder()
+                        .group(invitation.getGroup())
+                        .userKey(userKey)
+                        .userId(member.getUserId())
+                        .build()
+        );
 
-        log.info("그룹 초대 수락: groupId={}, member={}", invitation.getGroup().getId(), userKey);
+        messagingTemplate.convertAndSend(
+                "/topic/group/" + invitation.getGroup().getId() + "/member",
+                Map.of(
+                        "event", "GROUP_MEMBER_JOINED",
+                        "groupId", invitation.getGroup().getId(),
+                        "userKey", userKey,
+                        "userId", member.getUserId()
+                )
+        );
+
         return groupMember;
     }
 
@@ -183,12 +302,11 @@ public class GroupService {
     public void rejectInvitation(String userKey, Long invitationId) {
         GroupInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new IllegalArgumentException("초대 정보를 찾을 수 없습니다."));
-
         Member member = memberRepository.findByUserKey(userKey)
                 .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("본인에게 온 초대만 거절할 수 있습니다.");
+            throw new IllegalStateException("자신에게 온 초대만 거절할 수 있습니다.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new IllegalStateException("이미 처리된 초대입니다.");
@@ -196,54 +314,29 @@ public class GroupService {
 
         invitation.setStatus(InvitationStatus.REJECTED);
         invitationRepository.save(invitation);
-        log.info("그룹 초대 거절: groupId={}, member={}", invitation.getGroup().getId(), userKey);
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getMyAccounts(String userKey) {
-        Account personal = accountRepository
-                .findByUserKeyAndAccountType(userKey, com.ssafy.backend.domain.account.entity.enums.AccountType.PERSONAL)
-                .orElse(null);
-
-        List<Map<String, Object>> groupAccounts = groupMemberRepository.findByUserKey(userKey).stream()
-                .map(GroupMember::getGroup)
-                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
-                .map(group -> Map.<String, Object>of(
-                        "groupId", group.getId(),
-                        "groupName", group.getGroupName(),
-                        "stockAccountNumber", group.getStockAccountNumber(),
-                        "stockAccountName", group.getStockAccountName(),
-                        "cashBalance", group.getCashBalance()
-                ))
-                .toList();
-
-        return Map.of(
-                "personal", personal != null ? personal : Map.of(),
-                "groups", groupAccounts
-        );
     }
 
     @Transactional
     public DissolutionVote proposeDissolution(String leaderUserKey, Long groupId, int deadlineDays) {
         if (deadlineDays < 1 || deadlineDays > 7) {
-            throw new IllegalArgumentException("투표 마감일은 1일 이상 7일 이하여야 합니다.");
+            throw new IllegalArgumentException("해산 투표 기간은 1일 이상 7일 이하만 가능합니다.");
         }
 
         Group group = getActiveGroup(groupId);
-
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("그룹 해산 투표는 리더만 시작할 수 있습니다.");
+            throw new IllegalStateException("그룹 리더만 해산 투표를 시작할 수 있습니다.");
         }
         if (voteRepository.existsByGroupAndStatus(group, VoteStatus.IN_PROGRESS)) {
-            throw new IllegalStateException("이미 진행 중인 해산 투표가 있습니다.");
+            throw new IllegalStateException("진행 중인 해산 투표가 있습니다.");
         }
 
-        DissolutionVote vote = DissolutionVote.builder()
-                .group(group)
-                .status(VoteStatus.IN_PROGRESS)
-                .deadline(LocalDateTime.now().plusDays(deadlineDays))
-                .build();
-        voteRepository.save(vote);
+        DissolutionVote vote = voteRepository.save(
+                DissolutionVote.builder()
+                        .group(group)
+                        .status(VoteStatus.IN_PROGRESS)
+                        .deadline(LocalDateTime.now().plusDays(deadlineDays))
+                        .build()
+        );
 
         group.setStatus(GroupStatus.DISSOLVING);
         groupRepository.save(group);
@@ -262,29 +355,26 @@ public class GroupService {
                 )
         );
 
-        log.info("그룹 해산 투표 시작: groupId={}, deadlineDays={}", groupId, deadlineDays);
         return vote;
     }
 
     @Transactional
     public void vote(String userKey, Long voteId, boolean agreed) {
         DissolutionVote vote = voteRepository.findById(voteId)
-                .orElseThrow(() -> new IllegalArgumentException("해산 투표를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("해산 투표 정보를 찾을 수 없습니다."));
 
         if (vote.getStatus() != VoteStatus.IN_PROGRESS) {
-            throw new IllegalStateException("진행 중인 투표에만 참여할 수 있습니다.");
+            throw new IllegalStateException("이미 종료된 해산 투표입니다.");
         }
         if (vote.getDeadline().isBefore(LocalDateTime.now())) {
-            rejectVote(vote, "투표 기간이 만료되었습니다.");
+            rejectVote(vote, "투표 기한이 지나 해산 투표가 종료되었습니다.");
             return;
         }
 
         Group group = vote.getGroup();
-        if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("그룹 멤버만 투표할 수 있습니다.");
-        }
+        validateGroupMember(group, userKey);
         if (voteRecordRepository.existsByVoteAndUserKey(vote, userKey)) {
-            throw new IllegalStateException("이미 투표를 완료했습니다.");
+            throw new IllegalStateException("이미 해산 투표에 참여했습니다.");
         }
 
         voteRecordRepository.save(
@@ -296,50 +386,28 @@ public class GroupService {
         );
 
         if (!agreed) {
-            rejectVote(vote, "반대 투표가 발생하여 해산 투표가 종료되었습니다.");
+            rejectVote(vote, "한 명이라도 반대하면 해산 투표는 즉시 종료됩니다.");
             return;
         }
 
         long totalMembers = groupMemberRepository.countByGroup(group);
         long agreedCount = voteRecordRepository.countByVoteAndAgreed(vote, true);
-
         if (agreedCount == totalMembers) {
             approveVote(vote, group);
-        } else {
-            messagingTemplate.convertAndSend(
-                    "/topic/group/" + group.getId() + "/vote",
-                    Map.of(
-                            "event", "VOTE_UPDATED",
-                            "voteId", voteId,
-                            "groupId", group.getId(),
-                            "totalMembers", totalMembers,
-                            "agreedCount", agreedCount,
-                            "status", vote.getStatus().name()
-                    )
-            );
+            return;
         }
-    }
-
-    private void rejectVote(DissolutionVote vote, String reason) {
-        vote.setStatus(VoteStatus.REJECTED);
-        vote.setCompletedAt(LocalDateTime.now());
-        voteRepository.save(vote);
-
-        vote.getGroup().setStatus(GroupStatus.ACTIVE);
-        groupRepository.save(vote.getGroup());
 
         messagingTemplate.convertAndSend(
-                "/topic/group/" + vote.getGroup().getId() + "/vote",
+                "/topic/group/" + group.getId() + "/vote",
                 Map.of(
-                        "event", "VOTE_REJECTED",
-                        "voteId", vote.getId(),
-                        "groupId", vote.getGroup().getId(),
-                        "reason", reason,
+                        "event", "VOTE_UPDATED",
+                        "voteId", voteId,
+                        "groupId", group.getId(),
+                        "totalMembers", totalMembers,
+                        "agreedCount", agreedCount,
                         "status", vote.getStatus().name()
                 )
         );
-
-        log.info("그룹 해산 투표 무효: groupId={}, reason={}", vote.getGroup().getId(), reason);
     }
 
     @Transactional
@@ -349,15 +417,13 @@ public class GroupService {
         voteRepository.save(vote);
 
         long balance = group.getCashBalance();
-
         if (balance > 0) {
             List<GroupMember> members = groupMemberRepository.findByGroup(group);
             long perMember = balance / members.size();
 
             for (GroupMember member : members) {
-                Account personalAccount = accountRepository
-                        .findByUserKeyAndAccountType(member.getUserKey(), com.ssafy.backend.domain.account.entity.enums.AccountType.PERSONAL)
-                        .orElseThrow(() -> new IllegalStateException("개인 계좌를 찾을 수 없습니다: " + member.getUserKey()));
+                Account personalAccount = accountRepository.findByUserKeyAndAccountType(member.getUserKey(), AccountType.PERSONAL)
+                        .orElseThrow(() -> new IllegalStateException("정산 대상의 PERSONAL 계좌를 찾을 수 없습니다."));
 
                 depositService.deposit(
                         member.getUserKey(),
@@ -379,25 +445,30 @@ public class GroupService {
                         "voteId", vote.getId(),
                         "groupId", group.getId(),
                         "status", vote.getStatus().name(),
-                        "message", "그룹 해산이 완료되었습니다."
+                        "message", "그룹 해산이 확정되었습니다."
                 )
         );
-
-        log.info("그룹 해산 완료: groupId={}", group.getId());
     }
 
-    @Transactional(readOnly = true)
-    public List<GroupInvitation> getMyPendingInvitations(String userId) {
-        return invitationRepository.findByInviteeUserIdAndStatus(userId, InvitationStatus.PENDING);
-    }
+    private void rejectVote(DissolutionVote vote, String reason) {
+        vote.setStatus(VoteStatus.REJECTED);
+        vote.setCompletedAt(LocalDateTime.now());
+        voteRepository.save(vote);
 
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> getMyGroups(String userKey) {
-        return groupMemberRepository.findByUserKey(userKey).stream()
-                .map(GroupMember::getGroup)
-                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
-                .map(this::toGroupSummary)
-                .toList();
+        Group group = vote.getGroup();
+        group.setStatus(GroupStatus.ACTIVE);
+        groupRepository.save(group);
+
+        messagingTemplate.convertAndSend(
+                "/topic/group/" + group.getId() + "/vote",
+                Map.of(
+                        "event", "VOTE_REJECTED",
+                        "voteId", vote.getId(),
+                        "groupId", group.getId(),
+                        "reason", reason,
+                        "status", vote.getStatus().name()
+                )
+        );
     }
 
     private Group getActiveGroup(Long groupId) {
@@ -407,6 +478,18 @@ public class GroupService {
             throw new IllegalStateException("이미 해산된 그룹입니다.");
         }
         return group;
+    }
+
+    private void validateGroupMember(Group group, String userKey) {
+        if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
+            throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
+        }
+    }
+
+    private String resolveMemberName(GroupMember member) {
+        return memberRepository.findByUserKey(member.getUserKey())
+                .map(found -> found.getUserName() != null ? found.getUserName() : found.getUserId())
+                .orElse(member.getUserId());
     }
 
     private String generateStockAccountNumber() {
@@ -428,22 +511,15 @@ public class GroupService {
 
     @SuppressWarnings("unchecked")
     private void validateFinanceResponse(Map<String, Object> response) {
-        try {
-            Object headerObj = response.get("Header");
-            if (headerObj instanceof Map<?, ?> header) {
-                Object responseCode = header.get("responseCode");
-                if ("H0000".equals(responseCode)) {
-                    return;
-                }
-                Object responseMessage = header.get("responseMessage");
-                throw new IllegalStateException(responseMessage == null ? "금융망 처리에 실패했습니다." : responseMessage.toString());
+        Object headerObj = response.get("Header");
+        if (headerObj instanceof Map<?, ?> header) {
+            Object responseCode = header.get("responseCode");
+            if ("H0000".equals(responseCode)) {
+                return;
             }
-        } catch (Exception e) {
-            if (e instanceof IllegalStateException illegalStateException) {
-                throw illegalStateException;
-            }
-            log.warn("금융망 응답 검증 실패: {}", e.getMessage());
+            Object responseMessage = header.get("responseMessage");
+            throw new IllegalStateException(responseMessage == null ? "금융망 처리에 실패했습니다." : responseMessage.toString());
         }
-        throw new IllegalStateException("금융망 응답이 올바르지 않습니다.");
+        throw new IllegalStateException("금융망 응답 형식을 해석하지 못했습니다.");
     }
 }
