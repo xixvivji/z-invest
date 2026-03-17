@@ -9,13 +9,13 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "관심종목 응답")
+@Schema(description = "관심종목 응답 정보")
 public class FavoriteStockResponse {
 
     @Schema(description = "관심종목 ID", example = "1")
     private Long favoriteId;
 
-    @Schema(description = "종목 코드", example = "005930")
+    @Schema(description = "종목코드", example = "005930")
     private String stockCode;
 
     @Schema(description = "종목명", example = "삼성전자")
@@ -24,7 +24,7 @@ public class FavoriteStockResponse {
     @Schema(description = "시장 구분", example = "KOSPI")
     private String market;
 
-    @Schema(description = "업종", example = "전기전자")
+    @Schema(description = "업종명", example = "전기전자")
     private String sector;
 
     @Schema(description = "관심종목 추가 시각", example = "2026-03-15T10:30:00")

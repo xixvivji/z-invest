@@ -7,7 +7,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "차트 캔들 응답")
+@Schema(description = "차트 캔들 단건 응답")
 public class StockCandleResponse {
 
     @Schema(description = "캔들 기준 시각", example = "2026-03-14T15:20:00")
