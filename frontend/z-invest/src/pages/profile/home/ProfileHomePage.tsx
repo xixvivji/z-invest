@@ -2,11 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
-import {
-  likedShorts,
-  myShorts,
-  type ShortCard,
-} from "@/pages/profile/model/profileShortsData";
+import { likedShorts, myShorts } from "@/pages/profile/model/profileShortsData";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
 type TabId = "mine" | "liked";
