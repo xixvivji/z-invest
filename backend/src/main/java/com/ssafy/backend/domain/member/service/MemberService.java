@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,16 +61,18 @@ public class MemberService {
 
     public List<Map<String, Object>> listMembers() {
         return memberRepository.findAll().stream()
-                .map(member -> Map.<String, Object>of(
-                        "id", member.getId(),
-                        "userId", member.getUserId(),
-                        "userName", member.getUserName() == null ? "" : member.getUserName(),
-                        "institutionCode", member.getInstitutionCode() == null ? "" : member.getInstitutionCode(),
-                        "userKey", member.getUserKey() == null ? "" : member.getUserKey(),
-                        "financeLinkStatus", member.getFinanceLinkStatus() == null ? "" : member.getFinanceLinkStatus(),
-                        "financeLinkedAt", member.getFinanceLinkedAt(),
-                        "appUserId", member.getAppUser() == null ? null : member.getAppUser().getId()
-                ))
+                .map(member -> {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("id", member.getId());
+                    result.put("userId", member.getUserId());
+                    result.put("userName", member.getUserName() == null ? "" : member.getUserName());
+                    result.put("institutionCode", member.getInstitutionCode() == null ? "" : member.getInstitutionCode());
+                    result.put("userKey", member.getUserKey() == null ? "" : member.getUserKey());
+                    result.put("financeLinkStatus", member.getFinanceLinkStatus() == null ? "" : member.getFinanceLinkStatus());
+                    result.put("financeLinkedAt", member.getFinanceLinkedAt());
+                    result.put("appUserId", member.getAppUser() == null ? null : member.getAppUser().getId());
+                    return result;
+                })
                 .toList();
     }
 
