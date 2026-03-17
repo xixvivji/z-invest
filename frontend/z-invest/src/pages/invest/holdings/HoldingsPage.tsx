@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-type InvestTab = "watchlist" | "holdings" | "recent";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
+import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
+import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 
 type StockRow = {
   name: string;
@@ -39,84 +41,6 @@ const holdingsStocks: StockRow[] = [
   },
 ];
 
-const watchlistStocks: StockRow[] = [
-  {
-    name: "삼성전자",
-    symbol: "005930",
-    market: "코스피",
-    priceLabel: "74,200원",
-    changeLabel: "+1.23%",
-    positive: true,
-  },
-  {
-    name: "Apple",
-    symbol: "AAPL",
-    market: "나스닥",
-    priceLabel: "$189.43",
-    changeLabel: "-0.45%",
-    positive: false,
-  },
-  {
-    name: "NVIDIA",
-    symbol: "NVDA",
-    market: "나스닥",
-    priceLabel: "$875.21",
-    changeLabel: "+4.12%",
-    positive: true,
-  },
-  {
-    name: "Tesla",
-    symbol: "TSLA",
-    market: "나스닥",
-    priceLabel: "$175.34",
-    changeLabel: "-1.87%",
-    positive: false,
-  },
-  {
-    name: "카카오",
-    symbol: "035720",
-    market: "코스피",
-    priceLabel: "52,100원",
-    changeLabel: "+0.58%",
-    positive: true,
-  },
-  {
-    name: "NAVER",
-    symbol: "035420",
-    market: "코스피",
-    priceLabel: "188,400원",
-    changeLabel: "-0.21%",
-    positive: false,
-  },
-];
-
-const recentStocks: StockRow[] = [
-  {
-    name: "애플",
-    symbol: "AAPL",
-    market: "NASDAQ",
-    priceLabel: "189.43 USD",
-    changeLabel: "-1.24%",
-    positive: false,
-  },
-  {
-    name: "테슬라",
-    symbol: "TSLA",
-    market: "NASDAQ",
-    priceLabel: "175.34 USD",
-    changeLabel: "+2.15%",
-    positive: true,
-  },
-  {
-    name: "삼성전자",
-    symbol: "005930",
-    market: "KOSPI",
-    priceLabel: "78,200 KRW",
-    changeLabel: "+0.85%",
-    positive: true,
-  },
-];
-
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
@@ -141,7 +65,7 @@ function StockRows({ rows }: { rows: StockRow[] }) {
   }
 
   return (
-    <div className="bg-slate-50 pb-24">
+    <div className="bg-white pb-24">
       {rows.map((item) => (
         <button
           key={`${item.symbol}-${item.name}`}
@@ -184,108 +108,47 @@ function StockRows({ rows }: { rows: StockRow[] }) {
   );
 }
 
-const tabTitle: Record<InvestTab, string> = {
-  watchlist: "관심종목",
-  holdings: "보유종목",
-  recent: "최근조회",
-};
-
 const HoldingsPage = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<InvestTab>("holdings");
-
-  const rows =
-    activeTab === "watchlist"
-      ? watchlistStocks
-      : activeTab === "recent"
-        ? recentStocks
-        : holdingsStocks;
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
-      <header className="sticky top-0 z-20 bg-white px-4 pb-2 pt-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold leading-tight text-slate-900">
-            {tabTitle[activeTab]}
-          </h2>
+      <Header
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+        title="보유종목"
+        showBackButton={false}
+        rightContent={
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-900"
+            onClick={() => setIsSearchModalOpen(true)}
+            className="flex h-10 w-10 items-center justify-end text-gray-800 active:opacity-50"
             aria-label="검색"
           >
-            <img
-              src="/icons/header/search.svg"
-              alt=""
-              className="h-5 w-5"
-              aria-hidden="true"
+            <span
+              className="bg-current"
+              style={getIconStyle("/icons/header/search.svg")}
             />
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      <div className="bg-white">
-        <div className="hide-scrollbar flex gap-6 overflow-x-auto border-b border-slate-100 px-4">
-          <button
-            type="button"
-            onClick={() => setActiveTab("watchlist")}
-            className={cx(
-              "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
-              activeTab === "watchlist"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-slate-400",
-            )}
-          >
-            관심종목
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("holdings")}
-            className={cx(
-              "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
-              activeTab === "holdings"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-slate-400",
-            )}
-          >
-            보유종목
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("recent")}
-            className={cx(
-              "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
-              activeTab === "recent"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-slate-400",
-            )}
-          >
-            최근조회
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/invest/orders")}
-            className="whitespace-nowrap border-b-[3px] border-transparent pb-3 pt-4 text-sm font-bold text-slate-400"
-          >
-            주문내역
-          </button>
+      <main className="pt-14">
+        <div className="sticky top-14 z-30">
+          <InvestTopTabs activeTab="holdings" />
         </div>
 
-        {activeTab === "watchlist" ? (
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4">
-            <p className="text-sm font-semibold text-slate-500">
-              총 {watchlistStocks.length}개 종목
-            </p>
-            <button
-              type="button"
-              className="rounded-full border border-[#C9E7B9] bg-[#E7F5DB] px-4 py-2 text-sm font-semibold text-[#3F6B1E]"
-            >
-              + 종목 추가
-            </button>
-          </div>
-        ) : null}
-      </div>
+        <StockRows rows={holdingsStocks} />
+      </main>
 
-      <StockRows rows={rows} />
+      <StockSearchModal
+        open={isSearchModalOpen}
+        onClose={() => setIsSearchModalOpen(false)}
+        onSelectStock={() => {
+          setIsSearchModalOpen(false);
+          navigate("/stock");
+        }}
+      />
     </div>
   );
 };

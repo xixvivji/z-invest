@@ -142,7 +142,7 @@ const GroupPortfolioPage = () => {
       <Header
         title="포트폴리오 상세"
         borderColor="border-[#E3E7EF]"
-        backgroundClass="bg-[#F4F6F9]"
+        backgroundClass="bg-[rgba(244,246,249,0.82)] backdrop-blur-md"
       />
 
       <div className="min-h-screen bg-[#F4F6F9]">
@@ -268,7 +268,9 @@ const GroupPortfolioPage = () => {
                     <p className="text-[16px] font-bold text-[#242B3D]">
                       {formatKRW(asset.amount)}
                     </p>
-                    <p className={`mt-0.5 text-[12px] ${asset.changeClassName}`}>
+                    <p
+                      className={`mt-0.5 text-[12px] ${asset.changeClassName}`}
+                    >
                       {asset.changeText}
                     </p>
                   </div>
@@ -292,8 +294,8 @@ const GroupPortfolioPage = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] leading-relaxed text-[#667085]">
                   민수님이{" "}
-                  <span className="font-bold text-[#242B3D]">대한항공</span> 2주를
-                  추가 매수했습니다.
+                  <span className="font-bold text-[#242B3D]">대한항공</span>{" "}
+                  2주를 추가 매수했습니다.
                 </p>
               </div>
 

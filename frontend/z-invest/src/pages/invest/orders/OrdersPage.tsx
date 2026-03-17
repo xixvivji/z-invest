@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Header } from "@/widgets/header/Header";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
+import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 
 type OrderStatusTab = "pending" | "filled";
+type PeriodFilter = "all" | "today" | "yesterday";
+type SideFilter = "all" | "buy" | "sell";
 
 type PendingOrder = {
   id: string;
@@ -108,100 +113,166 @@ function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function FilledRows() {
+function FilledRows({
+  onOpenStockSearch,
+  searchStock,
+  todayRows,
+  yesterdayRows,
+  periodFilter,
+  sideFilter,
+  onChangePeriodFilter,
+  onChangeSideFilter,
+}: {
+  onOpenStockSearch: () => void;
+  searchStock: string | null;
+  todayRows: FilledOrder[];
+  yesterdayRows: FilledOrder[];
+  periodFilter: PeriodFilter;
+  sideFilter: SideFilter;
+  onChangePeriodFilter: (value: PeriodFilter) => void;
+  onChangeSideFilter: (value: SideFilter) => void;
+}) {
+  const hasResult = todayRows.length > 0 || yesterdayRows.length > 0;
+  const periodLabel =
+    periodFilter === "all"
+      ? "전체"
+      : periodFilter === "today"
+        ? "오늘"
+        : "어제";
+  const sideLabel =
+    sideFilter === "all" ? "매수/매도" : sideFilter === "buy" ? "매수" : "매도";
+
+  const cyclePeriodFilter = () => {
+    onChangePeriodFilter(
+      periodFilter === "all"
+        ? "today"
+        : periodFilter === "today"
+          ? "yesterday"
+          : "all",
+    );
+  };
+
+  const cycleSideFilter = () => {
+    onChangeSideFilter(
+      sideFilter === "all" ? "buy" : sideFilter === "buy" ? "sell" : "all",
+    );
+  };
+
   return (
     <div className="px-4 pb-24">
       <div className="mb-5 flex gap-2 overflow-x-auto">
         <button
           type="button"
+          onClick={cyclePeriodFilter}
           className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
-          전체
+          {periodLabel}
           <span className="text-[10px]">▼</span>
         </button>
+
         <button
           type="button"
+          onClick={cycleSideFilter}
           className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
-          매수/매도
+          {sideLabel}
           <span className="text-[10px]">▼</span>
         </button>
+
         <button
           type="button"
+          onClick={onOpenStockSearch}
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
-          <span className="text-[12px]">⌕</span>
-          종목
+          {searchStock ? `종목: ${searchStock}` : "종목"}
+          <span
+            className="h-3 w-3 bg-current"
+            style={getIconStyle("/icons/header/search.svg")}
+          />
         </button>
       </div>
 
-      <p className="mb-4 text-[13px] font-bold text-[#9BA1B6]">
-        오늘
-      </p>
-      <div className="mb-10">
-        {filledToday.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-start justify-between border-b border-[#EFF1F5] py-5 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                {item.name}
-              </p>
-              <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
-                {item.time} · {item.statusLabel}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                {item.priceLabel}
-              </p>
-              <p
-                className={cx(
-                  "mt-2 text-[12px] font-bold",
-                  item.side === "buy" ? "text-[#5E5AF0]" : "text-[#F26E63]",
-                )}
-              >
-                {item.side === "buy" ? "매수" : "매도"}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {!hasResult ? (
+        <div className="mb-6 rounded-xl border border-[#E5E7EF] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#8E94A8]">
+          {searchStock
+            ? `체결 주문 내에 ${searchStock} 종목이 없습니다.`
+            : "조건에 맞는 체결 주문이 없습니다."}
+        </div>
+      ) : null}
 
-      <p className="mb-4 text-[13px] font-bold text-[#9BA1B6]">
-        어제 (2024.05.21)
-      </p>
-      <div>
-        {filledYesterday.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-start justify-between border-b border-[#EFF1F5] py-5 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                {item.name}
-              </p>
-              <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
-                {item.time} · {item.statusLabel}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                {item.priceLabel}
-              </p>
-              <p
-                className={cx(
-                  "mt-2 text-[12px] font-bold",
-                  item.side === "buy" ? "text-[#5E5AF0]" : "text-[#F26E63]",
-                )}
+      {periodFilter !== "yesterday" ? (
+        <>
+          <p className="mb-4 text-[13px] font-bold text-[#9BA1B6]">오늘</p>
+          <div className="mb-10">
+            {todayRows.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between border-b border-[#EFF1F5] py-5 last:border-b-0"
               >
-                {item.side === "buy" ? "매수" : "매도"}
-              </p>
-            </div>
+                <div className="min-w-0">
+                  <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                    {item.name}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
+                    {item.time} · {item.statusLabel}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                    {item.priceLabel}
+                  </p>
+                  <p
+                    className={cx(
+                      "mt-2 text-[12px] font-bold",
+                      item.side === "buy" ? "text-[#5E5AF0]" : "text-[#F26E63]",
+                    )}
+                  >
+                    {item.side === "buy" ? "매수" : "매도"}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      ) : null}
+
+      {periodFilter !== "today" ? (
+        <>
+          <p className="mb-4 text-[13px] font-bold text-[#9BA1B6]">
+            어제 (2024.05.21)
+          </p>
+          <div>
+            {yesterdayRows.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between border-b border-[#EFF1F5] py-5 last:border-b-0"
+              >
+                <div className="min-w-0">
+                  <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                    {item.name}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
+                    {item.time} · {item.statusLabel}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                    {item.priceLabel}
+                  </p>
+                  <p
+                    className={cx(
+                      "mt-2 text-[12px] font-bold",
+                      item.side === "buy" ? "text-[#5E5AF0]" : "text-[#F26E63]",
+                    )}
+                  >
+                    {item.side === "buy" ? "매수" : "매도"}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -298,8 +369,8 @@ function PendingRows() {
             i
           </div>
           <p className="text-[12px] leading-6 text-[#656B7D]">
-            미체결 주문은 시장 상황에 따라 체결되지 않을 수 있습니다. 해외
-            주식 주문은 현지 거래소 운영 시간에 따라 지연될 수 있습니다.
+            미체결 주문은 시장 상황에 따라 체결되지 않을 수 있습니다. 해외 주식
+            주문은 현지 거래소 운영 시간에 따라 지연될 수 있습니다.
           </p>
         </div>
       </div>
@@ -310,86 +381,111 @@ function PendingRows() {
 const OrdersPage = () => {
   const navigate = useNavigate();
   const [activeStatus, setActiveStatus] = useState<OrderStatusTab>("pending");
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [searchStock, setSearchStock] = useState<string | null>(null);
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("all");
+  const [sideFilter, setSideFilter] = useState<SideFilter>("all");
+
+  const matchesFilter = (order: FilledOrder) => {
+    const stockMatched = !searchStock || order.name.includes(searchStock);
+    const sideMatched = sideFilter === "all" || order.side === sideFilter;
+
+    return stockMatched && sideMatched;
+  };
+
+  const filteredToday =
+    periodFilter === "yesterday" ? [] : filledToday.filter(matchesFilter);
+  const filteredYesterday =
+    periodFilter === "today" ? [] : filledYesterday.filter(matchesFilter);
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
-      <header className="sticky top-0 z-20 border-b border-[#E5E7EF] bg-white">
-        <div className="flex items-center justify-between px-4 pb-2 pt-4">
+      <Header
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+        title="주문내역"
+        leftContent={
           <button
             type="button"
             onClick={() => navigate("/invest/holdings")}
-            className="flex h-10 w-10 items-center justify-center rounded-full"
+            className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
             aria-label="뒤로가기"
           >
-            <img
-              src="/icons/header/back.svg"
-              alt=""
-              className="h-5 w-5"
-              aria-hidden="true"
+            <span
+              className="h-5 w-5 bg-current"
+              style={getIconStyle("/icons/header/back.svg")}
             />
           </button>
-          <h1 className="flex-1 text-center text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-            주문내역
-          </h1>
-          <button
-            type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full"
-            aria-label="검색"
-          >
-            <img
-              src="/icons/header/search.svg"
-              alt=""
-              className="h-5 w-5"
-              aria-hidden="true"
-            />
-          </button>
+        }
+      />
+
+      <main className="pb-8 pt-14">
+        <div className="sticky top-14 z-30 border-b border-[#E5E7EF] bg-white">
+          <div className="grid grid-cols-2 text-center">
+            <button
+              type="button"
+              onClick={() => setActiveStatus("pending")}
+              className={cx(
+                "border-b-[3px] pb-3 pt-2 text-[15px] font-bold",
+                activeStatus === "pending"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-[#A2A7B7]",
+              )}
+            >
+              미체결
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveStatus("filled")}
+              className={cx(
+                "border-b-[3px] pb-3 pt-2 text-[15px] font-bold",
+                activeStatus === "filled"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-[#A2A7B7]",
+              )}
+            >
+              체결
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 text-center">
-          <button
-            type="button"
-            onClick={() => setActiveStatus("pending")}
-            className={cx(
-              "border-b-[3px] pb-3 pt-2 text-[15px] font-bold",
-              activeStatus === "pending"
-                ? "border-[#7F78E6] text-[#7F78E6]"
-                : "border-transparent text-[#A2A7B7]",
-            )}
-          >
-            미체결
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveStatus("filled")}
-            className={cx(
-              "border-b-[3px] pb-3 pt-2 text-[15px] font-bold",
-              activeStatus === "filled"
-                ? "border-[#7F78E6] text-[#7F78E6]"
-                : "border-transparent text-[#A2A7B7]",
-            )}
-          >
-            체결
-          </button>
-        </div>
-      </header>
-
-      <main className="pb-8 pt-3">
-        <div className="px-3 pb-3">
+        <div className="px-3 pb-3 pt-3">
           <h2 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#232638]">
             {activeStatus === "pending" ? (
               <>
-                미체결 주문 <span className="text-[#7F78E6]">2</span>
+                미체결 주문 <span className="text-primary">2</span>
               </>
             ) : (
               <>
-                체결 주문 <span className="text-[#7F78E6]">2</span>
+                체결 주문 <span className="text-primary">2</span>
               </>
             )}
           </h2>
         </div>
 
-        {activeStatus === "pending" ? <PendingRows /> : <FilledRows />}
+        {activeStatus === "pending" ? (
+          <PendingRows />
+        ) : (
+          <FilledRows
+            onOpenStockSearch={() => setIsSearchModalOpen(true)}
+            searchStock={searchStock}
+            todayRows={filteredToday}
+            yesterdayRows={filteredYesterday}
+            periodFilter={periodFilter}
+            sideFilter={sideFilter}
+            onChangePeriodFilter={setPeriodFilter}
+            onChangeSideFilter={setSideFilter}
+          />
+        )}
       </main>
+
+      <StockSearchModal
+        open={isSearchModalOpen}
+        onClose={() => setIsSearchModalOpen(false)}
+        onSelectStock={(stock) => {
+          setIsSearchModalOpen(false);
+          setSearchStock(stock);
+        }}
+      />
     </div>
   );
 };

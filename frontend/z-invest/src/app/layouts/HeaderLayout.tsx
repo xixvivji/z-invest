@@ -26,65 +26,76 @@ const getHeaderTheme = (pathname: string): HeaderTheme => {
     return {
       wrapperClassName: "bg-transparent",
       mainClassName: "min-h-screen bg-transparent pt-14",
-      backgroundClass: "bg-transparent backdrop-blur-0",
+      backgroundClass:
+        "bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65",
       borderColor: "border-gray-100",
+    };
+  }
+
+  if (pathname === "/profile/user") {
+    return {
+      mainClassName: "pt-14",
+      borderColor: "border-transparent",
+      backgroundClass: "bg-white/75 backdrop-blur-md",
     };
   }
 
   return {
     mainClassName: "pt-14",
+    backgroundClass:
+      "bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65",
   };
 };
 
 const getHeaderTitle = (pathname: string): ReactNode => {
   if (pathname.startsWith("/account/manage")) {
     return (
-      <span className="text-[17px] font-normal text-gray-900">계좌 관리</span>
+      <span className="text-[17px] font-bold text-gray-900">계좌 관리</span>
     );
   }
   if (pathname.startsWith("/transfer/history")) {
     return (
-      <span className="text-[17px] font-normal text-gray-900">이체 내역</span>
+      <span className="text-[17px] font-bold text-gray-900">이체 내역</span>
     );
   }
   if (pathname === "/account/settings") {
     return (
-      <span className="text-[17px] font-normal text-gray-900">계좌 설정</span>
+      <span className="text-[17px] font-bold text-gray-900">계좌 설정</span>
     );
   }
   if (pathname === "/group-account/confirm-invest") {
     return (
-      <span className="text-[17px] font-normal text-gray-900">투자 확정</span>
+      <span className="text-[17px] font-bold text-gray-900">투자 확정</span>
     );
   }
 
   const titles: Record<string, ReactNode> = {
     "/account/settings/limit": (
-      <span className="text-[17px] font-normal text-gray-900">
+      <span className="text-[17px] font-bold text-gray-900">
         이체 한도 변경
       </span>
     ),
     "/account/settings/nickname": (
-      <span className="text-[17px] font-normal text-gray-900">
+      <span className="text-[17px] font-bold text-gray-900">
         계좌 별명 수정
       </span>
     ),
     "/account/settings/password": (
-      <span className="text-[17px] font-normal text-gray-900">
+      <span className="text-[17px] font-bold text-gray-900">
         계좌 비밀번호 변경
       </span>
     ),
     "/profile/edit": (
-      <span className="text-[17px] font-normal text-gray-900">프로필 편집</span>
+      <span className="text-[17px] font-bold text-gray-900">프로필 편집</span>
     ),
     "/profile/settings": (
-      <span className="text-[17px] font-normal text-gray-900">설정</span>
+      <span className="text-[17px] font-bold text-gray-900">설정</span>
     ),
     "/transfer/amount": (
-      <span className="text-[17px] font-normal text-gray-900">이체</span>
+      <span className="text-[17px] font-bold text-gray-900">이체</span>
     ),
     "/transfer/select": (
-      <span className="text-[17px] font-normal text-gray-900">이체</span>
+      <span className="text-[17px] font-bold text-gray-900">이체</span>
     ),
   };
 

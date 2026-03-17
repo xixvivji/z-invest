@@ -88,7 +88,10 @@ const AccountOpenStep1Page = () => {
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-white">
-      <Header title="계좌 개설" />
+      <Header
+        title="계좌 개설"
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+      />
 
       <main className="mx-auto flex h-[100dvh] w-full max-w-[360px] flex-col box-border overflow-hidden px-4 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-20">
         <div className="mb-8 grid grid-cols-4 gap-2">
