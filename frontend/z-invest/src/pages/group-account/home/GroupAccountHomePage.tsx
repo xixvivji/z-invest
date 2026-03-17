@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
 import { groupAccountInviteFriends } from "@/pages/group-account/shared/groupAccountInviteMock";
@@ -212,6 +212,7 @@ const GroupAccountHomePage = () => {
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const currentGroup = groups[currentGroupIndex];
 
@@ -272,6 +273,19 @@ const GroupAccountHomePage = () => {
     }
   };
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
   const proposalItems = currentGroup.proposalItems;
 
   return (
@@ -286,6 +300,12 @@ const GroupAccountHomePage = () => {
         <Header
           title="모임 투자"
           showBackButton={false}
+          backgroundClass={
+            isScrolled
+              ? "bg-white/75 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+              : "bg-white"
+          }
+          borderColor={isScrolled ? "border-gray-200/70" : "border-gray-100"}
           rightContent={
             <button
               type="button"
