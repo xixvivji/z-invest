@@ -132,10 +132,11 @@ services:
     build: ./infra/monitoring/grafana
     image: chanyuj/grafana:latest
     container_name: grafana
-    ports:
-      - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SERVER_DOMAIN=j14c101.p.ssafy.io
+      - GF_SERVER_ROOT_URL=https://j14c101.p.ssafy.io/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
     networks:
       - z-invest-net
     restart: always
