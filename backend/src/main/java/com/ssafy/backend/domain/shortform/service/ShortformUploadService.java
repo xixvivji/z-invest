@@ -1,0 +1,90 @@
+package com.ssafy.backend.domain.shortform.service;
+
+import com.ssafy.backend.domain.shortform.dto.UploadInitRequest;
+import com.ssafy.backend.domain.shortform.dto.UploadInitResponse;
+import com.ssafy.backend.domain.shortform.entity.Shortform;
+import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
+import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
+import com.ssafy.backend.global.exception.BusinessException;
+import com.ssafy.backend.global.exception.ErrorCode;
+import com.ssafy.backend.global.s3.S3Uploader;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ShortformUploadService {
+
+    private static final long PRESIGNED_PUT_EXPIRE_SECONDS = 900L;
+    private static final long MAX_VIDEO_SIZE_BYTES = 50L * 1024 * 1024; // 50MB
+    private static final long MAX_THUMBNAIL_SIZE_BYTES = 5L * 1024 * 1024; // 5MB
+    private static final Set<String> ALLOWED_THUMBNAIL_TYPES = Set.of("image/jpeg", "image/png");
+
+    private final ShortformRepository shortformRepository;
+    private final S3Uploader s3Uploader;
+
+    /**
+     * 숏폼 업로드 초기화: 파일 검증 후 Presigned PUT URL 발급
+     * 1. 파일 형식 및 크기 검증
+     * 2. UUID로 uploadId 생성
+     * 3. S3 key 결정
+     * 4. PENDING 상태의 Shortform 엔티티 저장
+     * 5. Presigned PUT URL 반환
+     */
+    @Transactional
+    public UploadInitResponse initUpload(String userId, UploadInitRequest request) {
+        validateVideoFile(request.getVideoContentType(), request.getVideoSizeBytes());
+        validateThumbnailFile(request.getThumbnailContentType(), request.getThumbnailSizeBytes());
+
+        String uploadId = UUID.randomUUID().toString();
+        String videoKey = "shortforms/raw/video/" + uploadId + ".mp4";
+        String thumbnailKey = "shortforms/raw/thumbnail/" + uploadId + thumbnailExtension(request.getThumbnailContentType());
+
+        String videoPresignedUrl = s3Uploader.generatePresignedPutUrl(videoKey, request.getVideoContentType(), PRESIGNED_PUT_EXPIRE_SECONDS);
+        String thumbnailPresignedUrl = s3Uploader.generatePresignedPutUrl(thumbnailKey, request.getThumbnailContentType(), PRESIGNED_PUT_EXPIRE_SECONDS);
+
+        Shortform shortform = Shortform.builder()
+                .id(uploadId)
+                .uploaderId(Long.valueOf(userId))
+                .videoKey(videoKey)
+                .thumbnailKey(thumbnailKey)
+                .status(ShortformStatus.PENDING)
+                .build();
+        shortformRepository.save(shortform);
+
+        return UploadInitResponse.builder()
+                .uploadId(uploadId)
+                .videoPresignedUrl(videoPresignedUrl)
+                .thumbnailPresignedUrl(thumbnailPresignedUrl)
+                .expiresIn((int) PRESIGNED_PUT_EXPIRE_SECONDS)
+                .build();
+    }
+
+    // ── 검증 헬퍼 ──────────────────────────────────────────────────────────
+
+    private void validateVideoFile(String contentType, long sizeBytes) {
+        if (!"video/mp4".equals(contentType)) {
+            throw BusinessException.of(ErrorCode.SHORTFORM_INVALID_FILE_TYPE, "영상은 video/mp4 형식만 허용됩니다.");
+        }
+        if (sizeBytes > MAX_VIDEO_SIZE_BYTES) {
+            throw BusinessException.of(ErrorCode.SHORTFORM_FILE_TOO_LARGE, "영상 파일 크기는 50MB를 초과할 수 없습니다.");
+        }
+    }
+
+    private void validateThumbnailFile(String contentType, long sizeBytes) {
+        if (!ALLOWED_THUMBNAIL_TYPES.contains(contentType)) {
+            throw BusinessException.of(ErrorCode.SHORTFORM_INVALID_FILE_TYPE, "썸네일은 image/jpeg 또는 image/png 형식만 허용됩니다.");
+        }
+        if (sizeBytes > MAX_THUMBNAIL_SIZE_BYTES) {
+            throw BusinessException.of(ErrorCode.SHORTFORM_FILE_TOO_LARGE, "썸네일 파일 크기는 5MB를 초과할 수 없습니다.");
+        }
+    }
+
+    private String thumbnailExtension(String contentType) {
+        return "image/png".equals(contentType) ? ".png" : ".jpg";
+    }
+}
