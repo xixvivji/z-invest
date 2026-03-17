@@ -3,11 +3,13 @@ package com.ssafy.backend.domain.shortform.controller;
 import com.ssafy.backend.domain.shortform.dto.CursorPageResponse;
 import com.ssafy.backend.domain.shortform.dto.ShortformFeedItemResponse;
 import com.ssafy.backend.domain.shortform.dto.ShortformLikeResponse;
+import com.ssafy.backend.domain.shortform.dto.ShortformViewResponse;
 import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
 import com.ssafy.backend.domain.shortform.entity.enums.SearchSortType;
 import com.ssafy.backend.domain.shortform.service.ShortformFeedService;
 import com.ssafy.backend.domain.shortform.service.ShortformLikeService;
 import com.ssafy.backend.domain.shortform.service.ShortformSearchService;
+import com.ssafy.backend.domain.shortform.service.ShortformViewService;
 import com.ssafy.backend.global.response.ApiResponse;
 import com.ssafy.backend.global.response.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,6 +34,7 @@ public class ShortformController {
     private final ShortformFeedService shortformFeedService;
     private final ShortformSearchService shortformSearchService;
     private final ShortformLikeService shortformLikeService;
+    private final ShortformViewService shortformViewService;
 
     @Operation(
             summary = "숏폼 검색",
@@ -68,6 +71,18 @@ public class ShortformController {
             @RequestParam(defaultValue = "10") int size
     ) {
         return ApiResponses.ok(shortformFeedService.getFeed(userId, type, cursor, size));
+    }
+
+    @Operation(
+            summary = "조회수 증가",
+            description = "숏폼 재생 시 호출합니다. 호출할 때마다 무조건 +1 증가합니다."
+    )
+    @PostMapping("/{shortformId}/view")
+    public ResponseEntity<ApiResponse<ShortformViewResponse>> view(
+            @Parameter(description = "숏폼 ID")
+            @PathVariable String shortformId
+    ) {
+        return ApiResponses.ok(shortformViewService.view(shortformId));
     }
 
     @Operation(
