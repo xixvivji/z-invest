@@ -3,13 +3,16 @@
 // FeedHomePage
 // PortfolioHomePage
 
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import BottomTab from "@/widgets/bottom-tab/BottomTab";
 
 const BottomTabLayout = () => {
+  const { pathname } = useLocation();
+  const contentPaddingBottom = pathname === "/portfolio" ? 0 : 112;
+
   return (
     <>
-      <main style={{ paddingBottom: 112 }}>
+      <main style={{ paddingBottom: contentPaddingBottom }}>
         <Outlet />
       </main>
       <BottomTab />
