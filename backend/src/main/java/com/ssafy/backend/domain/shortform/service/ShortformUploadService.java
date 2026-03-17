@@ -10,6 +10,7 @@ import com.ssafy.backend.domain.shortform.entity.ShortformStock;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
+import com.ssafy.backend.domain.shortform.support.ShortformUploadPolicy;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.s3.S3Uploader;
@@ -19,18 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ShortformUploadService {
-
-    private static final long PRESIGNED_PUT_EXPIRE_SECONDS = 900L;
-    private static final long PRESIGNED_GET_EXPIRE_SECONDS = 3600L;
-    private static final long MAX_VIDEO_SIZE_BYTES = 50L * 1024 * 1024; // 50MB
-    private static final long MAX_THUMBNAIL_SIZE_BYTES = 5L * 1024 * 1024; // 5MB
-    private static final Set<String> ALLOWED_THUMBNAIL_TYPES = Set.of("image/jpeg", "image/png");
 
     private final ShortformRepository shortformRepository;
     private final ShortformStockRepository shortformStockRepository;
@@ -50,11 +44,11 @@ public class ShortformUploadService {
         validateThumbnailFile(request.getThumbnailContentType(), request.getThumbnailSizeBytes());
 
         String uploadId = UUID.randomUUID().toString();
-        String videoKey = "shortforms/raw/video/" + uploadId + ".mp4";
-        String thumbnailKey = "shortforms/raw/thumbnail/" + uploadId + thumbnailExtension(request.getThumbnailContentType());
+        String videoKey = ShortformUploadPolicy.videoKey(uploadId);
+        String thumbnailKey = ShortformUploadPolicy.thumbnailKey(uploadId, request.getThumbnailContentType());
 
-        String videoPresignedUrl = s3Uploader.generatePresignedPutUrl(videoKey, request.getVideoContentType(), PRESIGNED_PUT_EXPIRE_SECONDS);
-        String thumbnailPresignedUrl = s3Uploader.generatePresignedPutUrl(thumbnailKey, request.getThumbnailContentType(), PRESIGNED_PUT_EXPIRE_SECONDS);
+        String videoPresignedUrl = s3Uploader.generatePresignedPutUrl(videoKey, request.getVideoContentType(), ShortformUploadPolicy.PRESIGNED_PUT_EXPIRE_SECONDS);
+        String thumbnailPresignedUrl = s3Uploader.generatePresignedPutUrl(thumbnailKey, request.getThumbnailContentType(), ShortformUploadPolicy.PRESIGNED_PUT_EXPIRE_SECONDS);
 
         Shortform shortform = Shortform.builder()
                 .id(uploadId)
@@ -69,7 +63,7 @@ public class ShortformUploadService {
                 .uploadId(uploadId)
                 .videoPresignedUrl(videoPresignedUrl)
                 .thumbnailPresignedUrl(thumbnailPresignedUrl)
-                .expiresIn((int) PRESIGNED_PUT_EXPIRE_SECONDS)
+                .expiresIn((int) ShortformUploadPolicy.PRESIGNED_PUT_EXPIRE_SECONDS)
                 .build();
     }
 
@@ -93,7 +87,7 @@ public class ShortformUploadService {
         s3Uploader.validateObjectExists(shortform.getVideoKey());
         s3Uploader.validateObjectExists(shortform.getThumbnailKey());
 
-        if (request.getDurationSeconds() > 30) {
+        if (request.getDurationSeconds() > ShortformUploadPolicy.MAX_DURATION_SECONDS) {
             throw BusinessException.of(ErrorCode.SHORTFORM_DURATION_TOO_LONG);
         }
 
@@ -104,8 +98,8 @@ public class ShortformUploadService {
 
         List<ShortformStock> stocks = saveStockTags(shortform.getId(), request);
 
-        String videoUrl = s3Uploader.generatePresignedGetUrl(shortform.getVideoKey(), PRESIGNED_GET_EXPIRE_SECONDS);
-        String thumbnailUrl = s3Uploader.generatePresignedGetUrl(shortform.getThumbnailKey(), PRESIGNED_GET_EXPIRE_SECONDS);
+        String videoUrl = s3Uploader.generatePresignedGetUrl(shortform.getVideoKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
+        String thumbnailUrl = s3Uploader.generatePresignedGetUrl(shortform.getThumbnailKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
 
         return UploadConfirmResponse.builder()
                 .shortformId(shortform.getId())
@@ -134,24 +128,20 @@ public class ShortformUploadService {
     // ── 검증 헬퍼 ──────────────────────────────────────────────────────────
 
     private void validateVideoFile(String contentType, long sizeBytes) {
-        if (!"video/mp4".equals(contentType)) {
+        if (!ShortformUploadPolicy.VIDEO_CONTENT_TYPE.equals(contentType)) {
             throw BusinessException.of(ErrorCode.SHORTFORM_INVALID_FILE_TYPE, "영상은 video/mp4 형식만 허용됩니다.");
         }
-        if (sizeBytes > MAX_VIDEO_SIZE_BYTES) {
+        if (sizeBytes > ShortformUploadPolicy.MAX_VIDEO_SIZE_BYTES) {
             throw BusinessException.of(ErrorCode.SHORTFORM_FILE_TOO_LARGE, "영상 파일 크기는 50MB를 초과할 수 없습니다.");
         }
     }
 
     private void validateThumbnailFile(String contentType, long sizeBytes) {
-        if (!ALLOWED_THUMBNAIL_TYPES.contains(contentType)) {
+        if (!ShortformUploadPolicy.ALLOWED_THUMBNAIL_TYPES.contains(contentType)) {
             throw BusinessException.of(ErrorCode.SHORTFORM_INVALID_FILE_TYPE, "썸네일은 image/jpeg 또는 image/png 형식만 허용됩니다.");
         }
-        if (sizeBytes > MAX_THUMBNAIL_SIZE_BYTES) {
+        if (sizeBytes > ShortformUploadPolicy.MAX_THUMBNAIL_SIZE_BYTES) {
             throw BusinessException.of(ErrorCode.SHORTFORM_FILE_TOO_LARGE, "썸네일 파일 크기는 5MB를 초과할 수 없습니다.");
         }
-    }
-
-    private String thumbnailExtension(String contentType) {
-        return "image/png".equals(contentType) ? ".png" : ".jpg";
     }
 }

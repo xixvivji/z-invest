@@ -31,7 +31,7 @@ public class UploadConfirmRequest {
 
     @NotNull
     @Positive
-    @Max(30)
+    @Max(30) // ShortformUploadPolicy.MAX_DURATION_SECONDS
     @Schema(description = "영상 길이 (초, 최대 30초)", example = "25")
     private Integer durationSeconds;
 
