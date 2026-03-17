@@ -2,9 +2,11 @@ package com.ssafy.backend.domain.shortform.controller;
 
 import com.ssafy.backend.domain.shortform.dto.CursorPageResponse;
 import com.ssafy.backend.domain.shortform.dto.ShortformFeedItemResponse;
+import com.ssafy.backend.domain.shortform.dto.ShortformLikeResponse;
 import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
 import com.ssafy.backend.domain.shortform.entity.enums.SearchSortType;
 import com.ssafy.backend.domain.shortform.service.ShortformFeedService;
+import com.ssafy.backend.domain.shortform.service.ShortformLikeService;
 import com.ssafy.backend.domain.shortform.service.ShortformSearchService;
 import com.ssafy.backend.global.response.ApiResponse;
 import com.ssafy.backend.global.response.ApiResponses;
@@ -15,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +31,7 @@ public class ShortformController {
 
     private final ShortformFeedService shortformFeedService;
     private final ShortformSearchService shortformSearchService;
+    private final ShortformLikeService shortformLikeService;
 
     @Operation(
             summary = "숏폼 검색",
@@ -63,5 +68,18 @@ public class ShortformController {
             @RequestParam(defaultValue = "10") int size
     ) {
         return ApiResponses.ok(shortformFeedService.getFeed(userId, type, cursor, size));
+    }
+
+    @Operation(
+            summary = "좋아요 토글",
+            description = "숏폼 좋아요를 토글합니다. 좋아요 추가 시 종목 태그 가중치 +1, 취소 시 -1 (0 이하면 삭제)."
+    )
+    @PostMapping("/{shortformId}/like")
+    public ResponseEntity<ApiResponse<ShortformLikeResponse>> toggleLike(
+            @AuthenticationPrincipal String userId,
+            @Parameter(description = "숏폼 ID", example = "550e8400-e29b-41d4-a716-446655440000")
+            @PathVariable String shortformId
+    ) {
+        return ApiResponses.ok(shortformLikeService.toggle(shortformId, userId));
     }
 }
