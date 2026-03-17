@@ -1,5 +1,7 @@
 package com.ssafy.backend.domain.shortform.controller;
 
+import com.ssafy.backend.domain.shortform.dto.UploadConfirmRequest;
+import com.ssafy.backend.domain.shortform.dto.UploadConfirmResponse;
 import com.ssafy.backend.domain.shortform.dto.UploadInitRequest;
 import com.ssafy.backend.domain.shortform.dto.UploadInitResponse;
 import com.ssafy.backend.domain.shortform.service.ShortformUploadService;
@@ -34,5 +36,16 @@ public class ShortformUploadController {
             @Valid @RequestBody UploadInitRequest request
     ) {
         return ApiResponses.created(shortformUploadService.initUpload(userId, request));
+    }
+
+    @Operation(
+            summary = "숏폼 업로드 확정",
+            description = "S3 업로드 완료 후 메타데이터를 저장하고 숏폼을 ACTIVE 상태로 전환합니다. HeadObject로 S3 파일 존재를 검증합니다."
+    )
+    @PostMapping("/confirm")
+    public ResponseEntity<ApiResponse<UploadConfirmResponse>> confirmUpload(
+            @Valid @RequestBody UploadConfirmRequest request
+    ) {
+        return ApiResponses.created(shortformUploadService.confirmUpload(request));
     }
 }

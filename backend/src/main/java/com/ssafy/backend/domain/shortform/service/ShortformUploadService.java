@@ -1,5 +1,7 @@
 package com.ssafy.backend.domain.shortform.service;
 
+import com.ssafy.backend.domain.shortform.dto.UploadConfirmRequest;
+import com.ssafy.backend.domain.shortform.dto.UploadConfirmResponse;
 import com.ssafy.backend.domain.shortform.dto.UploadInitRequest;
 import com.ssafy.backend.domain.shortform.dto.UploadInitResponse;
 import com.ssafy.backend.domain.shortform.entity.Shortform;
@@ -20,6 +22,7 @@ import java.util.UUID;
 public class ShortformUploadService {
 
     private static final long PRESIGNED_PUT_EXPIRE_SECONDS = 900L;
+    private static final long PRESIGNED_GET_EXPIRE_SECONDS = 3600L;
     private static final long MAX_VIDEO_SIZE_BYTES = 50L * 1024 * 1024; // 50MB
     private static final long MAX_THUMBNAIL_SIZE_BYTES = 5L * 1024 * 1024; // 5MB
     private static final Set<String> ALLOWED_THUMBNAIL_TYPES = Set.of("image/jpeg", "image/png");
@@ -61,6 +64,46 @@ public class ShortformUploadService {
                 .videoPresignedUrl(videoPresignedUrl)
                 .thumbnailPresignedUrl(thumbnailPresignedUrl)
                 .expiresIn((int) PRESIGNED_PUT_EXPIRE_SECONDS)
+                .build();
+    }
+
+    /**
+     * 숏폼 업로드 확정: S3 파일 검증 → 메타데이터 저장 → ACTIVE 전환
+     * 1. uploadId로 PENDING 상태의 Shortform 조회
+     * 2. HeadObject로 S3 영상/썸네일 존재 확인
+     * 3. durationSeconds <= 30 검증
+     * 4. Shortform 엔티티 업데이트 (title, aiSummary, durationSeconds, status=ACTIVE)
+     * 5. Presigned GET URL 반환
+     */
+    @Transactional
+    public UploadConfirmResponse confirmUpload(UploadConfirmRequest request) {
+        Shortform shortform = shortformRepository.findById(request.getUploadId())
+                .orElseThrow(() -> BusinessException.of(ErrorCode.SHORTFORM_UPLOAD_ID_NOT_FOUND));
+
+        if (shortform.getStatus() != ShortformStatus.PENDING) {
+            throw BusinessException.of(ErrorCode.CONFLICT, "이미 처리된 업로드 ID입니다.");
+        }
+
+        s3Uploader.validateObjectExists(shortform.getVideoKey());
+        s3Uploader.validateObjectExists(shortform.getThumbnailKey());
+
+        if (request.getDurationSeconds() > 30) {
+            throw BusinessException.of(ErrorCode.SHORTFORM_DURATION_TOO_LONG);
+        }
+
+        shortform.setTitle(request.getTitle());
+        shortform.setAiSummary(request.getAiSummary());
+        shortform.setDurationSeconds(request.getDurationSeconds());
+        shortform.setStatus(ShortformStatus.ACTIVE);
+
+        String videoUrl = s3Uploader.generatePresignedGetUrl(shortform.getVideoKey(), PRESIGNED_GET_EXPIRE_SECONDS);
+        String thumbnailUrl = s3Uploader.generatePresignedGetUrl(shortform.getThumbnailKey(), PRESIGNED_GET_EXPIRE_SECONDS);
+
+        return UploadConfirmResponse.builder()
+                .shortformId(shortform.getId())
+                .videoUrl(videoUrl)
+                .thumbnailUrl(thumbnailUrl)
+                .status(shortform.getStatus().name())
                 .build();
     }
 
