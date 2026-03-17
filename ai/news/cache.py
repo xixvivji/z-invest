@@ -10,12 +10,12 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+from .entity import clean_html_text as entity_clean_html_text, collect_news_entities
+
 
 def clean_html_text(text: str) -> str:
     text = html.unescape(text or "")
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    return entity_clean_html_text(text)
 
 
 def md5_text(text: str) -> str:
@@ -168,6 +168,13 @@ class NewsCache:
         for row in rows:
             item = dict(row)
             item["url"] = item["originallink"] or item["link"]
+            item.update(
+                collect_news_entities(
+                    stock_name=stock_name,
+                    title=item["title"],
+                    description=item["description"] or "",
+                )
+            )
 
             normalized_title = normalize_title(item["title"])
             if normalized_title in seen_titles:
@@ -177,6 +184,62 @@ class NewsCache:
             deduped.append(item)
 
         return deduped
+
+    def get_raw_news(
+        self,
+        stock_name: str,
+        limit: int,
+        days: int | None = None,
+    ) -> list[dict[str, Any]]:
+        query = [
+            """
+            SELECT
+                id,
+                stock_name,
+                title,
+                description,
+                link,
+                originallink,
+                pub_date,
+                pub_date_ymd,
+                source,
+                collected_at
+            FROM stock_news_raw
+            WHERE stock_name = ?
+            """
+        ]
+        params: list[Any] = [stock_name]
+
+        if days is not None:
+            cutoff = (datetime.now().date() - timedelta(days=days)).isoformat()
+            query.append("AND pub_date_ymd IS NOT NULL AND pub_date_ymd >= ?")
+            params.append(cutoff)
+
+        query.append("ORDER BY pub_date_ymd DESC, id DESC")
+        query.append("LIMIT ?")
+        params.append(limit)
+
+        with self._get_conn() as conn:
+            rows = conn.execute("\n".join(query), params).fetchall()
+
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            item["description"] = item.get("description") or ""
+            item["link"] = item.get("link") or ""
+            item["originallink"] = item.get("originallink") or ""
+            item["source"] = item.get("source") or ""
+            item["url"] = item["originallink"] or item["link"]
+            item.update(
+                collect_news_entities(
+                    stock_name=stock_name,
+                    title=item["title"],
+                    description=item["description"],
+                )
+            )
+            items.append(item)
+
+        return items
 
     def save_cache(self, stock_name: str, result: dict[str, Any]) -> None:
         now_str = datetime.now().isoformat(timespec="seconds")

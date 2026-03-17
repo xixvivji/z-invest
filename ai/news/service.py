@@ -14,6 +14,9 @@ from ai.env import load_ai_env, resolve_ai_path
 
 from .cache import NewsCache
 from .prompt import ALLOWED_SENTIMENTS, JSON_ONLY_INSTRUCTIONS, build_news_analysis_prompt, extract_json_block
+from .relevance import rank_relevant_candidates
+from .sentiment import FinBertUnavailableError, get_target_sentiment_analyzer
+
 
 class NewsServiceError(RuntimeError):
     """Base error for the news service."""
@@ -38,7 +41,7 @@ def _resolve_db_path(raw_path: str | None) -> Path:
 def _require_env(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
-        raise NewsConfigurationError(f"{name} 환경 변수가 필요합니다.")
+        raise NewsConfigurationError(f"{name} environment variable is required.")
     return value
 
 
@@ -50,7 +53,7 @@ def _read_int_env(name: str, default: int) -> int:
     try:
         return int(value)
     except ValueError as exc:
-        raise NewsConfigurationError(f"{name} 값은 정수여야 합니다.") from exc
+        raise NewsConfigurationError(f"{name} must be an integer.") from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +66,7 @@ class NewsSettings:
     naver_display: int
     recent_days: int
     db_path: Path
+    sentiment_model: str
 
     @classmethod
     def from_env(cls) -> "NewsSettings":
@@ -76,6 +80,8 @@ class NewsSettings:
             naver_display=_read_int_env("NEWS_NAVER_DISPLAY", 20),
             recent_days=_read_int_env("NEWS_RECENT_DAYS", 7),
             db_path=_resolve_db_path(os.getenv("NEWS_CACHE_DB_PATH")),
+            sentiment_model=os.getenv("NEWS_SENTIMENT_MODEL", "snunlp/KR-FinBert-SC").strip()
+            or "snunlp/KR-FinBert-SC",
         )
 
 
@@ -102,7 +108,7 @@ class NewsService:
             response = requests.get(url, headers=headers, params=params, timeout=15)
             response.raise_for_status()
         except requests.RequestException as exc:
-            raise NewsUpstreamError("네이버 뉴스 조회에 실패했습니다.") from exc
+            raise NewsUpstreamError("Naver news lookup failed.") from exc
 
         return response.json().get("items", [])
 
@@ -129,7 +135,7 @@ class NewsService:
             raw_text = response.output_text or ""
             payload = json.loads(extract_json_block(raw_text))
         except Exception as exc:
-            raise NewsUpstreamError("OpenAI 뉴스 요약에 실패했습니다.") from exc
+            raise NewsUpstreamError("OpenAI news summarization failed.") from exc
 
         news_items = []
         for item in payload.get("news", [])[:3]:
@@ -137,22 +143,84 @@ class NewsService:
             if sentiment not in ALLOWED_SENTIMENTS:
                 sentiment = "중립"
 
+            candidate = self._match_candidate(
+                url=str(item.get("url", "")),
+                title=str(item.get("title", "")),
+                candidates=candidates,
+            )
+            if candidate is not None:
+                sentiment = self._score_candidate_sentiment(candidate=candidate, fallback=sentiment)
+                title = str(candidate.get("title", "")).strip()
+                url = str(candidate.get("url", "")).strip()
+                time = str(candidate.get("pub_date_ymd", "")).strip()
+            else:
+                title = str(item.get("title", "")).strip()
+                url = str(item.get("url", "")).strip()
+                time = str(item.get("time", "")).strip()
+
             news_items.append(
                 {
-                    "title": str(item.get("title", "")),
+                    "title": title,
                     "summary": str(item.get("summary", "")),
                     "sentiment": sentiment,
-                    "url": str(item.get("url", "")),
-                    "time": str(item.get("time", "")),
+                    "url": url,
+                    "time": time,
                 }
             )
 
         return {"stock": stock_name, "news": news_items}
 
+    def get_raw_news(
+        self,
+        stock_name: str,
+        days: int | None = None,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        stock_name = stock_name.strip()
+        if not stock_name:
+            raise ValueError("stock must not be empty.")
+        if limit < 1:
+            raise ValueError("limit must be at least 1.")
+        if days is not None and days < 1:
+            raise ValueError("days must be at least 1.")
+
+        raw_news = self.cache.get_raw_news(stock_name=stock_name, limit=limit, days=days)
+        return {"stock": stock_name, "raw_news": raw_news}
+
+    def _score_candidate_sentiment(self, candidate: dict[str, Any], fallback: str) -> str:
+        try:
+            analyzer = get_target_sentiment_analyzer(self.settings.sentiment_model)
+            return analyzer.analyze_candidate(candidate)
+        except FinBertUnavailableError:
+            return fallback
+        except Exception:
+            return fallback
+
+    @staticmethod
+    def _match_candidate(
+        url: str,
+        title: str,
+        candidates: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
+        normalized_url = url.strip()
+        normalized_title = title.strip()
+
+        for candidate in candidates:
+            candidate_url = str(candidate.get("url", "")).strip()
+            if normalized_url and candidate_url == normalized_url:
+                return candidate
+
+        for candidate in candidates:
+            candidate_title = str(candidate.get("title", "")).strip()
+            if normalized_title and candidate_title == normalized_title:
+                return candidate
+
+        return None
+
     def get_news_for_front(self, stock_name: str, force_refresh: bool = False) -> dict[str, Any]:
         stock_name = stock_name.strip()
         if not stock_name:
-            raise ValueError("stock 값은 비어 있을 수 없습니다.")
+            raise ValueError("stock must not be empty.")
 
         if not force_refresh:
             cached = self.cache.load_cache(stock_name, ttl_minutes=self.settings.cache_ttl_minutes)
@@ -167,7 +235,8 @@ class NewsService:
             days=self.settings.recent_days,
             limit=self.settings.naver_display,
         )
-        result = self.analyze_news_with_llm(stock_name=stock_name, candidates=candidates)
+        relevant_candidates = rank_relevant_candidates(stock_name=stock_name, candidates=candidates)
+        result = self.analyze_news_with_llm(stock_name=stock_name, candidates=relevant_candidates)
         self.cache.save_cache(stock_name=stock_name, result=result)
         return result
 
