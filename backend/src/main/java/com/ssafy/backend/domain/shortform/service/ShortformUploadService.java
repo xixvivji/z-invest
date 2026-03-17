@@ -1,19 +1,24 @@
 package com.ssafy.backend.domain.shortform.service;
 
+import com.ssafy.backend.domain.shortform.dto.StockTagResponse;
 import com.ssafy.backend.domain.shortform.dto.UploadConfirmRequest;
 import com.ssafy.backend.domain.shortform.dto.UploadConfirmResponse;
 import com.ssafy.backend.domain.shortform.dto.UploadInitRequest;
 import com.ssafy.backend.domain.shortform.dto.UploadInitResponse;
 import com.ssafy.backend.domain.shortform.entity.Shortform;
+import com.ssafy.backend.domain.shortform.entity.ShortformStock;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.s3.S3Uploader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,6 +33,7 @@ public class ShortformUploadService {
     private static final Set<String> ALLOWED_THUMBNAIL_TYPES = Set.of("image/jpeg", "image/png");
 
     private final ShortformRepository shortformRepository;
+    private final ShortformStockRepository shortformStockRepository;
     private final S3Uploader s3Uploader;
 
     /**
@@ -96,6 +102,8 @@ public class ShortformUploadService {
         shortform.setDurationSeconds(request.getDurationSeconds());
         shortform.setStatus(ShortformStatus.ACTIVE);
 
+        List<ShortformStock> stocks = saveStockTags(shortform.getId(), request);
+
         String videoUrl = s3Uploader.generatePresignedGetUrl(shortform.getVideoKey(), PRESIGNED_GET_EXPIRE_SECONDS);
         String thumbnailUrl = s3Uploader.generatePresignedGetUrl(shortform.getThumbnailKey(), PRESIGNED_GET_EXPIRE_SECONDS);
 
@@ -104,7 +112,23 @@ public class ShortformUploadService {
                 .videoUrl(videoUrl)
                 .thumbnailUrl(thumbnailUrl)
                 .status(shortform.getStatus().name())
+                .stockTags(stocks.stream().map(StockTagResponse::from).toList())
                 .build();
+    }
+
+    private List<ShortformStock> saveStockTags(String shortformId, UploadConfirmRequest request) {
+        if (CollectionUtils.isEmpty(request.getStockTags())) {
+            return List.of();
+        }
+        List<ShortformStock> stocks = request.getStockTags().stream()
+                .map(tag -> ShortformStock.builder()
+                        .shortformId(shortformId)
+                        .stockTicker(tag.getStockTicker())
+                        .stockName(tag.getStockName())
+                        .market(tag.getMarket())
+                        .build())
+                .toList();
+        return shortformStockRepository.saveAll(stocks);
     }
 
     // ── 검증 헬퍼 ──────────────────────────────────────────────────────────

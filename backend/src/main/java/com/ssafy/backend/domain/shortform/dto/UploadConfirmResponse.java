@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.List;
+
 @Getter
 @Builder
 @Schema(description = "숏폼 업로드 확정 응답")
@@ -20,4 +22,7 @@ public class UploadConfirmResponse {
 
     @Schema(description = "숏폼 상태", example = "ACTIVE")
     private String status;
+
+    @Schema(description = "저장된 종목 태그 목록")
+    private List<StockTagResponse> stockTags;
 }
