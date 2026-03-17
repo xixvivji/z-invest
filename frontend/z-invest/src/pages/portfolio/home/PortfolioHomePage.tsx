@@ -254,10 +254,10 @@ const PortfolioHomePage = () => {
             {formatCurrency(12450000)}
           </h2>
 
-          <div className="inline-flex items-center gap-1 rounded-full bg-[#DDF2CC] px-4 py-2 text-[13px] font-normal text-[#4E9E39]">
+          <div className="inline-flex items-center gap-1 rounded-full bg-secondary px-4 py-2 text-[13px] font-normal text-white">
             <TrendUpIcon />
             +₩145,000 (1.2%)
-            <span className="ml-1 text-[10px] font-normal text-slate-400">오늘</span>
+            <span className="ml-1 text-[10px] font-normal text-white/80">오늘</span>
           </div>
         </section>
 
@@ -304,14 +304,14 @@ const PortfolioHomePage = () => {
                     y1="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor="#8BCF61" />
+                    <stop offset="0%" stopColor="#2DC98E" />
                     <stop offset="100%" stopColor="transparent" />
                   </linearGradient>
                 </defs>
                 <path
                   d={activeChartPath}
                   fill="none"
-                  stroke="#8BCF61"
+                  stroke="#2DC98E"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
@@ -426,7 +426,9 @@ const PortfolioHomePage = () => {
                         className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
                           isFeatured
                             ? "bg-[#9A95F3] text-white"
-                            : "bg-[#EEF7E6] text-[#67B357]"
+                            : card.id === "monthly-dividend"
+                              ? "bg-secondary text-white"
+                              : "bg-[#EEF7E6] text-[#67B357]"
                         }`}
                       >
                         {!isFeatured ? <TrendUpIcon className="h-3 w-3" /> : null}
@@ -469,7 +471,7 @@ const PortfolioHomePage = () => {
                 </p>
               </div>
 
-              <span className="rounded-full bg-[#E8F6DF] px-3 py-1.5 text-[13px] font-normal text-[#67B357]">
+              <span className="rounded-full bg-secondary px-3 py-1 text-[13px] font-normal text-white">
                 +5.2%
               </span>
             </div>
@@ -589,8 +591,8 @@ const PortfolioHomePage = () => {
                   <p
                     className={`mt-0.5 text-[13px] font-normal ${
                       holding.changeTone === "positive"
-                        ? "text-[#8BCF61]"
-                        : "text-red-400"
+                        ? "text-red"
+                        : "text-secondary"
                     }`}
                   >
                     {holding.change}
