@@ -14,7 +14,7 @@ import com.ssafy.backend.domain.shortform.repository.ShortformLikeRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformScoreProjection;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
-import com.ssafy.backend.domain.shortform.repository.UserFollowRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformUserFollowRepository;
 import com.ssafy.backend.domain.shortform.support.ShortformUploadPolicy;
 import com.ssafy.backend.global.s3.S3Uploader;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +37,7 @@ public class ShortformFeedService {
     private final ShortformRepository shortformRepository;
     private final ShortformStockRepository shortformStockRepository;
     private final ShortformLikeRepository shortformLikeRepository;
-    private final UserFollowRepository userFollowRepository;
+    private final ShortformUserFollowRepository userFollowRepository;
     private final AppUserRepository appUserRepository;
     private final S3Uploader s3Uploader;
 

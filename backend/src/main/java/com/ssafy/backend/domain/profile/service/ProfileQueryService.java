@@ -7,7 +7,7 @@ import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
-import com.ssafy.backend.domain.feed.repository.FeedPostRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
 import com.ssafy.backend.domain.profile.dto.ProfileAccountSummaryResponse;
@@ -27,7 +27,7 @@ public class ProfileQueryService {
     private final MemberRepository memberRepository;
     private final AccountRepository accountRepository;
     private final DemandDepositService demandDepositService;
-    private final FeedPostRepository feedPostRepository;
+    private final ShortformRepository shortformRepository;
     private final UserFollowRepository userFollowRepository;
     private final AppUserResolver appUserResolver;
 
@@ -73,7 +73,7 @@ public class ProfileQueryService {
                 .financeLinkStatus(member != null ? member.getFinanceLinkStatus() : null)
                 .financeLinkedAt(member != null ? member.getFinanceLinkedAt() : null)
                 .accountCount(accountCount)
-                .feedCount((int) feedPostRepository.countByAppUser(appUser))
+                .feedCount((int) shortformRepository.countByUploaderId(appUser.getId()))
                 .followerCount(userFollowRepository.countByFollowee(appUser))
                 .followingCount(userFollowRepository.countByFollower(appUser))
                 .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, appUser))
