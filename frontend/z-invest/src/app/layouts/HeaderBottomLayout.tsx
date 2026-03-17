@@ -48,6 +48,7 @@ const HeaderBottomLayout = () => {
     <div className="relative min-h-screen bg-transparent">
       {hasPageLevelHeader ? null : (
         <Header
+          backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
           showBackButton={!isProfileRoute}
           rightContent={
             isProfileRoute ? (

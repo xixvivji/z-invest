@@ -26,6 +26,7 @@ const StockBuySellPage = () => {
     <div className="min-h-screen bg-white">
       {/* 상단바 설정 */}
       <Header
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title={
           <div className="flex flex-col items-center">
             <span className="text-[17px] font-bold text-gray-900 leading-tight">

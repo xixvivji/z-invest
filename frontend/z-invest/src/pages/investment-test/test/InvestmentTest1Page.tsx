@@ -74,7 +74,7 @@ const InvestmentTest1Page = () => {
           </span>
         }
         borderColor="border-[#ECEFF5]"
-        backgroundClass="bg-white"
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
       />
 
       <div className="h-[100dvh] bg-[#F6F6F8] font-['Manrope',sans-serif] text-slate-900">
@@ -98,11 +98,11 @@ const InvestmentTest1Page = () => {
 
             <section className="flex flex-1 items-center justify-center px-4">
               <div className="mx-auto max-w-[320px] text-center">
-              <h1 className="text-[25px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
-                급격한 시장 변동이 있을 때,
-                <br />
-                <span className="text-[#7D7BEF]">당신의 반응은?</span>
-              </h1>
+                <h1 className="text-[25px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
+                  급격한 시장 변동이 있을 때,
+                  <br />
+                  <span className="text-[#7D7BEF]">당신의 반응은?</span>
+                </h1>
               </div>
             </section>
 
@@ -119,7 +119,7 @@ const InvestmentTest1Page = () => {
                     aria-label={`${option.title} 선택`}
                   >
                     <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
                         isBlue
                           ? "bg-blue-100 text-blue-600"
                           : "bg-red-100 text-red-500"

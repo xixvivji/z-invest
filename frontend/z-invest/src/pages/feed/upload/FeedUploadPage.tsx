@@ -9,7 +9,10 @@ import SubmitUploadButton from "@/features/submit-upload/ui/SubmitUploadButton";
 const FeedUploadPage = () => {
   return (
     <>
-      <Header title="영상 업로드" />
+      <Header
+        title="영상 업로드"
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+      />
 
       <main className="p-4 space-y-6">
         <UploadVideo />

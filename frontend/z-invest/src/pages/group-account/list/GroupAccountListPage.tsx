@@ -261,6 +261,7 @@ const GroupAccountListPage = () => {
   return (
     <div className="min-h-screen bg-white">
       <Header
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title={
           <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#1F2435]">
             모임 관리

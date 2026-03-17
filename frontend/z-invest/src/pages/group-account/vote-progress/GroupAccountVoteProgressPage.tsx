@@ -10,7 +10,8 @@ import { Header } from "@/widgets/header/Header";
 const GroupAccountVoteProgressPage = () => {
   const navigate = useNavigate();
   const totalCount =
-    groupAccountVoteProposal.approveCount + groupAccountVoteProposal.pendingCount;
+    groupAccountVoteProposal.approveCount +
+    groupAccountVoteProposal.pendingCount;
   const progress =
     totalCount === 0
       ? 0
@@ -18,7 +19,10 @@ const GroupAccountVoteProgressPage = () => {
 
   return (
     <div className="bg-white">
-      <Header title="투표 진행" />
+      <Header
+        title="투표 진행"
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+      />
 
       <main className="mx-auto flex w-full max-w-[420px] flex-col gap-4 px-4 pb-4 pt-[84px]">
         <section className="px-1">
@@ -42,7 +46,8 @@ const GroupAccountVoteProgressPage = () => {
           </div>
 
           <h1 className="mt-4 text-[24px] font-extrabold tracking-[-0.04em] text-[#2C2C31]">
-            {groupAccountVoteProposal.stockName} 주식 {groupAccountVoteProposal.shares}주 매수
+            {groupAccountVoteProposal.stockName} 주식{" "}
+            {groupAccountVoteProposal.shares}주 매수
           </h1>
         </section>
 
@@ -53,7 +58,7 @@ const GroupAccountVoteProgressPage = () => {
         </section>
 
         <section className="rounded-[20px] bg-[#F3F3F4] px-4 py-5">
-          <p className="text-[16px] font-extrabold text-[#8B84F7]">
+          <p className="text-[16px] font-extrabold text-primary">
             ✦ AI 리스크 분석
           </p>
 
@@ -98,7 +103,7 @@ const GroupAccountVoteProgressPage = () => {
 
           <div className="mt-3 h-[10px] overflow-hidden rounded-full bg-[#E6E7EB]">
             <div
-              className="h-full rounded-full bg-[#A8D77D]"
+              className="h-full rounded-full bg-secondary"
               style={{ width: `${progress}%` }}
             />
           </div>

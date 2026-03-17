@@ -2,110 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
+import {
+  likedShorts,
+  myShorts,
+  type ShortCard,
+} from "@/pages/profile/model/profileShortsData";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
 type TabId = "mine" | "liked";
 
-type ShortCard = {
-  id: string;
-  views: string;
-  thumbnail: string;
-  title: string;
-  author: string;
-  authorImage: string;
-  price: string;
-  status: "up" | "down" | "same";
-};
-
 const shortTabs: { id: TabId; label: string }[] = [
   { id: "mine", label: "내 숏폼" },
   { id: "liked", label: "좋아요한 영상" },
-];
-
-const myShorts: ShortCard[] = [
-  {
-    id: "mine-1",
-    views: "120K",
-    thumbnail: "/images/thumb1.png",
-    title: "삼성전자 장기투자 전략 공개",
-    author: "주식요정",
-    authorImage: "/images/profile1.png",
-    price: "78,500",
-    status: "up",
-  },
-  {
-    id: "mine-2",
-    views: "86K",
-    thumbnail: "/images/thumb1.png",
-    title: "반도체 반등 타이밍 지금일까?",
-    author: "차트헌터",
-    authorImage: "/images/profile1.png",
-    price: "132,000",
-    status: "same",
-  },
-  {
-    id: "mine-3",
-    views: "41K",
-    thumbnail: "/images/thumb1.png",
-    title: "2차전지 조정장 대응법",
-    author: "투자메이트",
-    authorImage: "/images/profile1.png",
-    price: "245,500",
-    status: "down",
-  },
-  {
-    id: "mine-4",
-    views: "22K",
-    thumbnail: "/images/thumb1.png",
-    title: "배당주 포트폴리오 구성 팁",
-    author: "배당연구소",
-    authorImage: "/images/profile1.png",
-    price: "51,200",
-    status: "up",
-  },
-];
-
-const likedShorts: ShortCard[] = [
-  {
-    id: "liked-1",
-    views: "98K",
-    thumbnail: "/images/thumb1.png",
-    title: "미국 증시 체크포인트 3가지",
-    author: "월가브리핑",
-    authorImage: "/images/profile1.png",
-    price: "604.10",
-    status: "up",
-  },
-  {
-    id: "liked-2",
-    views: "73K",
-    thumbnail: "/images/thumb1.png",
-    title: "카카오 실적 이후 주가 전망",
-    author: "실적체커",
-    authorImage: "/images/profile1.png",
-    price: "39,850",
-    status: "down",
-  },
-  {
-    id: "liked-3",
-    views: "54K",
-    thumbnail: "/images/thumb1.png",
-    title: "ETF로 시작하는 분산 투자",
-    author: "ETF가이드",
-    authorImage: "/images/profile1.png",
-    price: "12,430",
-    status: "same",
-  },
-  {
-    id: "liked-4",
-    views: "19K",
-    thumbnail: "/images/thumb1.png",
-    title: "오늘 시장에서 볼 섹터는?",
-    author: "오프닝벨",
-    authorImage: "/images/profile1.png",
-    price: "88,000",
-    status: "up",
-  },
 ];
 
 const ProfileHomePage = () => {

@@ -62,7 +62,10 @@ export default function FeedSearchPage() {
 
   return (
     <div className="max-w-[360px] mx-auto min-h-screen bg-white ">
-      <Header title="피드 검색" />
+      <Header
+        title="피드 검색"
+        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+      />
 
       <div className="mt-3">
         <StockSearchBar onSearch={handleSearch} />
