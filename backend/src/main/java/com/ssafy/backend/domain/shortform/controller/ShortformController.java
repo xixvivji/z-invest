@@ -3,7 +3,9 @@ package com.ssafy.backend.domain.shortform.controller;
 import com.ssafy.backend.domain.shortform.dto.CursorPageResponse;
 import com.ssafy.backend.domain.shortform.dto.ShortformFeedItemResponse;
 import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
+import com.ssafy.backend.domain.shortform.entity.enums.SearchSortType;
 import com.ssafy.backend.domain.shortform.service.ShortformFeedService;
+import com.ssafy.backend.domain.shortform.service.ShortformSearchService;
 import com.ssafy.backend.global.response.ApiResponse;
 import com.ssafy.backend.global.response.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +26,26 @@ import org.springframework.web.bind.annotation.RestController;
 public class ShortformController {
 
     private final ShortformFeedService shortformFeedService;
+    private final ShortformSearchService shortformSearchService;
+
+    @Operation(
+            summary = "숏폼 검색",
+            description = "종목명 키워드로 숏폼을 검색합니다. POPULAR: 좋아요 많은 순, LATEST: 최신 순."
+    )
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<CursorPageResponse<ShortformFeedItemResponse>>> search(
+            @AuthenticationPrincipal String userId,
+            @Parameter(description = "검색 키워드 (종목명)", example = "삼성전자")
+            @RequestParam String keyword,
+            @Parameter(description = "정렬 기준", example = "POPULAR")
+            @RequestParam(defaultValue = "POPULAR") SearchSortType sort,
+            @Parameter(description = "커서 (첫 요청 시 생략)")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "페이지 크기", example = "10")
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponses.ok(shortformSearchService.search(userId, keyword, sort, cursor, size));
+    }
 
     @Operation(
             summary = "숏폼 피드 조회",
