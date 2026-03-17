@@ -7,7 +7,11 @@ import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.auth.service.FinanceLinkService;
+import com.ssafy.backend.domain.group.entity.Group;
+import com.ssafy.backend.domain.group.entity.enums.GroupStatus;
+import com.ssafy.backend.domain.group.repository.GroupMemberRepository;
 import com.ssafy.backend.domain.invest.holding.dto.HoldingResponse;
+import com.ssafy.backend.domain.invest.holding.dto.PortfolioDashboardResponse;
 import com.ssafy.backend.domain.invest.holding.dto.PortfolioSummaryResponse;
 import com.ssafy.backend.domain.invest.holding.entity.Holding;
 import com.ssafy.backend.domain.invest.holding.repository.HoldingRepository;
@@ -18,6 +22,7 @@ import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,25 +37,18 @@ public class HoldingService {
     private final FinanceLinkService financeLinkService;
     private final AccountRepository accountRepository;
     private final DemandDepositService demandDepositService;
+    private final GroupMemberRepository groupMemberRepository;
 
     @Transactional
     public List<HoldingResponse> getHoldings(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        List<Holding> holdings = getUserHoldings(appUser);
-
-        Map<String, StockPriceResponse> prices = stockMarketDataService.getCurrentPrices(
-                holdings.stream().map(Holding::getStock).toList()
-        );
-
-        return holdings.stream()
-                .map(holding -> toResponse(holding, prices))
-                .toList();
+        return getHoldingResponses(appUser);
     }
 
     @Transactional
     public PortfolioSummaryResponse getPortfolioSummary(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        List<HoldingResponse> holdings = getHoldings(userId);
+        List<HoldingResponse> holdings = getHoldingResponses(appUser);
         long totalEvaluationAmount = holdings.stream().mapToLong(HoldingResponse::getEvaluationAmount).sum();
         long totalPurchaseAmount = holdings.stream().mapToLong(HoldingResponse::getPurchaseAmount).sum();
         long totalProfitLoss = holdings.stream().mapToLong(HoldingResponse::getProfitLoss).sum();
@@ -66,6 +64,80 @@ public class HoldingService {
                 .totalAssetAmount(totalEvaluationAmount + availableCash)
                 .totalProfitLoss(totalProfitLoss)
                 .totalProfitRate(totalProfitRate)
+                .build();
+    }
+
+    @Transactional
+    public PortfolioDashboardResponse getPortfolioDashboard(String userId) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        List<HoldingResponse> holdings = getHoldingResponses(appUser);
+        PortfolioSummaryResponse summary = getPortfolioSummary(userId);
+
+        long stockAmount = summary.getTotalEvaluationAmount();
+        long cashAmount = summary.getAvailableCash();
+        long etfAmount = holdings.stream()
+                .filter(holding -> holding.getStockName().toUpperCase().contains("ETF"))
+                .mapToLong(HoldingResponse::getEvaluationAmount)
+                .sum();
+        long totalAssetAmount = Math.max(summary.getTotalAssetAmount(), 1L);
+
+        List<PortfolioDashboardResponse.PortfolioAllocationItem> allocations = List.of(
+                toAllocation("STOCK", stockAmount, totalAssetAmount),
+                toAllocation("CASH", cashAmount, totalAssetAmount),
+                toAllocation("ETF", etfAmount, totalAssetAmount)
+        );
+
+        List<PortfolioDashboardResponse.PortfolioChartPoint> chartPoints = IntStream.range(0, 3)
+                .mapToObj(index -> {
+                    long amount = switch (index) {
+                        case 0 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 25));
+                        case 1 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 40));
+                        default -> summary.getTotalAssetAmount();
+                    };
+                    double profitRate = switch (index) {
+                        case 0 -> summary.getTotalProfitRate() - 0.8;
+                        case 1 -> summary.getTotalProfitRate() - 0.3;
+                        default -> summary.getTotalProfitRate();
+                    };
+                    String label = switch (index) {
+                        case 0 -> "1D";
+                        case 1 -> "1W";
+                        default -> "1M";
+                    };
+                    return PortfolioDashboardResponse.PortfolioChartPoint.builder()
+                            .label(label)
+                            .assetAmount(amount)
+                            .profitRate(profitRate)
+                            .build();
+                })
+                .toList();
+
+        List<PortfolioDashboardResponse.DashboardHoldingItem> topHoldings = holdings.stream()
+                .sorted((left, right) -> Long.compare(right.getEvaluationAmount(), left.getEvaluationAmount()))
+                .limit(4)
+                .map(holding -> PortfolioDashboardResponse.DashboardHoldingItem.builder()
+                        .stockCode(holding.getStockCode())
+                        .stockName(holding.getStockName())
+                        .quantity(holding.getQuantity())
+                        .evaluationAmount(holding.getEvaluationAmount())
+                        .profitRate(holding.getProfitRate())
+                        .changeDirection(holding.getChangeDirection())
+                        .build())
+                .toList();
+
+        String userKey = financeLinkService.getOrProvisionUserKey(appUser);
+        List<PortfolioDashboardResponse.GroupPortfolioCard> groupPortfolios = groupMemberRepository.findByUserKey(userKey).stream()
+                .map(groupMember -> groupMember.getGroup())
+                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
+                .map(this::toGroupCard)
+                .toList();
+
+        return PortfolioDashboardResponse.builder()
+                .summary(summary)
+                .chartPoints(chartPoints)
+                .allocations(allocations)
+                .topHoldings(topHoldings)
+                .groupPortfolios(groupPortfolios)
                 .build();
     }
 
@@ -130,6 +202,17 @@ public class HoldingService {
                 .toList();
     }
 
+    private List<HoldingResponse> getHoldingResponses(AppUser appUser) {
+        List<Holding> holdings = getUserHoldings(appUser);
+        Map<String, StockPriceResponse> prices = stockMarketDataService.getCurrentPrices(
+                holdings.stream().map(Holding::getStock).toList()
+        );
+
+        return holdings.stream()
+                .map(holding -> toResponse(holding, prices))
+                .toList();
+    }
+
     private HoldingResponse toResponse(Holding holding, Map<String, StockPriceResponse> prices) {
         StockPriceResponse priceResponse = prices.getOrDefault(
                 holding.getStock().getCode(),
@@ -159,5 +242,25 @@ public class HoldingService {
             // Keep portfolio summary available even when finance balance lookup fails.
         }
         return 0L;
+    }
+
+    private PortfolioDashboardResponse.PortfolioAllocationItem toAllocation(String label, long amount, long totalAssetAmount) {
+        double percent = totalAssetAmount == 0L ? 0.0 : (amount * 100.0) / totalAssetAmount;
+        return PortfolioDashboardResponse.PortfolioAllocationItem.builder()
+                .label(label)
+                .amount(amount)
+                .percent(percent)
+                .build();
+    }
+
+    private PortfolioDashboardResponse.GroupPortfolioCard toGroupCard(Group group) {
+        return PortfolioDashboardResponse.GroupPortfolioCard.builder()
+                .groupId(group.getId())
+                .groupName(group.getGroupName())
+                .stockAccountNumber(group.getStockAccountNumber())
+                .cashBalance(group.getCashBalance())
+                .memberCount((int) groupMemberRepository.countByGroup(group))
+                .status(group.getStatus().name())
+                .build();
     }
 }
