@@ -1,0 +1,45 @@
+package com.ssafy.backend.domain.shortform.controller;
+
+import com.ssafy.backend.domain.shortform.dto.CursorPageResponse;
+import com.ssafy.backend.domain.shortform.dto.ShortformFeedItemResponse;
+import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
+import com.ssafy.backend.domain.shortform.service.ShortformFeedService;
+import com.ssafy.backend.global.response.ApiResponse;
+import com.ssafy.backend.global.response.ApiResponses;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "숏폼", description = "숏폼 피드, 검색, 좋아요, 조회수 API")
+@RestController
+@RequestMapping("/api/v1/shortforms")
+@RequiredArgsConstructor
+public class ShortformController {
+
+    private final ShortformFeedService shortformFeedService;
+
+    @Operation(
+            summary = "숏폼 피드 조회",
+            description = "추천(RECOMMEND) / 팔로잉(FOLLOWING) / 공식(OFFICIAL) 탭별 숏폼 피드를 커서 기반 페이지네이션으로 반환합니다. " +
+                          "RECOMMEND: 좋아요 3회 미만이면 인기순(콜드스타트), 3회 이상이면 종목 태그 가중치 기반 개인화 추천."
+    )
+    @GetMapping("/feed")
+    public ResponseEntity<ApiResponse<CursorPageResponse<ShortformFeedItemResponse>>> getFeed(
+            @AuthenticationPrincipal String userId,
+            @Parameter(description = "피드 탭", example = "RECOMMEND")
+            @RequestParam(defaultValue = "RECOMMEND") FeedType type,
+            @Parameter(description = "커서 (첫 요청 시 생략)", example = "1710000000")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "페이지 크기", example = "10")
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponses.ok(shortformFeedService.getFeed(userId, type, cursor, size));
+    }
+}

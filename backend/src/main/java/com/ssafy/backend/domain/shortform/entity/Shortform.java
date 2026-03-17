@@ -48,6 +48,10 @@ public class Shortform {
     private Integer durationSeconds;
 
     @Builder.Default
+    @Column(name = "official", nullable = false)
+    private boolean official = false;
+
+    @Builder.Default
     @Column(name = "like_count", nullable = false)
     private long likeCount = 0L;
 

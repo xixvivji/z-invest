@@ -9,5 +9,7 @@ public interface ShortformStockRepository extends JpaRepository<ShortformStock, 
 
     List<ShortformStock> findByShortformId(String shortformId);
 
+    List<ShortformStock> findByShortformIdIn(List<String> shortformIds);
+
     void deleteByShortformId(String shortformId);
 }
