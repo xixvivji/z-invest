@@ -12,6 +12,7 @@ import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
 import com.ssafy.backend.domain.shortform.repository.ShortformLikeRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformScoreProjection;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.domain.shortform.repository.UserFollowRepository;
 import com.ssafy.backend.domain.shortform.support.ShortformUploadPolicy;
@@ -22,8 +23,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -86,7 +89,6 @@ public class ShortformFeedService {
         if (likedCount < 3) {
             return getColdStartFeed(userId, cursor, size);
         }
-        // TODO: S14P21C101-335 - 태그 가중치 기반 개인화 추천으로 교체
         return getPersonalizedFeed(userId, cursor, size);
     }
 
@@ -118,14 +120,63 @@ public class ShortformFeedService {
         return buildPage(userId, results, size, this::recommendCursor);
     }
 
+    /**
+     * 개인화 추천 피드 (S14P21C101-335)
+     * 알고리즘: UserTagWeight.weight 합산 → 스코어 높은 순 → likeCount → createdAt
+     * 콜드스타트 전환 조건: 좋아요 수 < 3 → getColdStartFeed() 로 분기
+     */
     protected CursorPageResponse<ShortformFeedItemResponse> getPersonalizedFeed(Long userId, String cursor, int size) {
-        // TODO: S14P21C101-335 - UserTagWeight 기반 개인화 추천 구현
-        // 현재는 좋아요한 항목 제외 콜드스타트로 폴백
         List<String> likedIds = shortformLikeRepository.findShortformIdsByUserId(userId);
-        if (likedIds.isEmpty()) {
-            return getColdStartFeed(userId, cursor, size);
+        int limit = size + 1;
+
+        List<ShortformScoreProjection> scored;
+        if (cursor == null) {
+            scored = likedIds.isEmpty()
+                    ? shortformRepository.findPersonalizedFeedFirst(userId, limit)
+                    : shortformRepository.findPersonalizedFeedWithExcludeFirst(userId, likedIds, limit);
+        } else {
+            long[] parts = parsePersonalizedCursor(cursor);
+            scored = likedIds.isEmpty()
+                    ? shortformRepository.findPersonalizedFeedNext(userId, parts[0], parts[1], epochToLocalDateTime(parts[2]), limit)
+                    : shortformRepository.findPersonalizedFeedWithExcludeNext(userId, likedIds, parts[0], parts[1], epochToLocalDateTime(parts[2]), limit);
         }
-        return getColdStartFeedWithExclude(userId, likedIds, cursor, size);
+
+        boolean hasMore = scored.size() > size;
+        List<ShortformScoreProjection> page = hasMore ? scored.subList(0, size) : scored;
+
+        // 스코어 맵 보존 후 순서 유지하여 엔티티 조회
+        Map<String, Long> scoreMap = page.stream()
+                .collect(Collectors.toMap(ShortformScoreProjection::getId, ShortformScoreProjection::getScore));
+        List<String> orderedIds = page.stream().map(ShortformScoreProjection::getId).toList();
+        Map<String, Shortform> shortformMap = shortformRepository.findAllById(orderedIds)
+                .stream().collect(Collectors.toMap(Shortform::getId, s -> s));
+        List<Shortform> orderedShortforms = orderedIds.stream()
+                .map(shortformMap::get).filter(Objects::nonNull).toList();
+
+        Set<Long> uploaderIds = orderedShortforms.stream().map(Shortform::getUploaderId).collect(Collectors.toSet());
+        Set<String> likedSet  = Set.copyOf(likedIds);
+
+        Map<String, List<ShortformStock>> stockMap = shortformStockRepository.findByShortformIdIn(orderedIds)
+                .stream().collect(Collectors.groupingBy(ShortformStock::getShortformId));
+        Map<Long, AppUser> uploaderMap = appUserRepository.findAllById(uploaderIds)
+                .stream().collect(Collectors.toMap(AppUser::getId, u -> u));
+
+        List<ShortformFeedItemResponse> items = orderedShortforms.stream()
+                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet))
+                .toList();
+
+        String nextCursor = null;
+        if (hasMore) {
+            Shortform last = orderedShortforms.get(orderedShortforms.size() - 1);
+            long lastScore = scoreMap.getOrDefault(last.getId(), 0L);
+            nextCursor = personalizedCursor(lastScore, last);
+        }
+
+        return CursorPageResponse.<ShortformFeedItemResponse>builder()
+                .items(items)
+                .nextCursor(nextCursor)
+                .hasMore(hasMore)
+                .build();
     }
 
     // ── 공통 빌더 ─────────────────────────────────────────────────────────────
@@ -198,17 +249,22 @@ public class ShortformFeedService {
     // ── 커서 인코딩/디코딩 ────────────────────────────────────────────────────
 
     private String createdAtCursor(Shortform s) {
-        return String.valueOf(s.getCreatedAt().toEpochSecond(java.time.ZoneOffset.UTC));
+        return String.valueOf(s.getCreatedAt().toEpochSecond(ZoneOffset.UTC));
     }
 
     private String recommendCursor(Shortform s) {
-        long epochSec = s.getCreatedAt().toEpochSecond(java.time.ZoneOffset.UTC);
+        long epochSec = s.getCreatedAt().toEpochSecond(ZoneOffset.UTC);
         return s.getLikeCount() + "_" + epochSec;
     }
 
+    /** 개인화 추천 커서: "{score}_{likeCount}_{epochSec}" */
+    private String personalizedCursor(long score, Shortform s) {
+        long epochSec = s.getCreatedAt().toEpochSecond(ZoneOffset.UTC);
+        return score + "_" + s.getLikeCount() + "_" + epochSec;
+    }
+
     private LocalDateTime parseCreatedAtCursor(String cursor) {
-        long epochSec = Long.parseLong(cursor);
-        return epochToLocalDateTime(epochSec);
+        return epochToLocalDateTime(Long.parseLong(cursor));
     }
 
     private long[] parseRecommendCursor(String cursor) {
@@ -216,7 +272,13 @@ public class ShortformFeedService {
         return new long[]{Long.parseLong(parts[0]), Long.parseLong(parts[1])};
     }
 
+    /** 개인화 커서 파싱: [score, likeCount, epochSec] */
+    private long[] parsePersonalizedCursor(String cursor) {
+        String[] parts = cursor.split("_");
+        return new long[]{Long.parseLong(parts[0]), Long.parseLong(parts[1]), Long.parseLong(parts[2])};
+    }
+
     private LocalDateTime epochToLocalDateTime(long epochSec) {
-        return LocalDateTime.ofEpochSecond(epochSec, 0, java.time.ZoneOffset.UTC);
+        return LocalDateTime.ofEpochSecond(epochSec, 0, ZoneOffset.UTC);
     }
 }
