@@ -52,6 +52,9 @@ public class FeedPost {
     private String stockCodes;
 
     @Builder.Default
+    private boolean official = false;
+
+    @Builder.Default
     private long likeCount = 0L;
 
     @Builder.Default

@@ -4,6 +4,7 @@ import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.feed.dto.FeedPostCreateRequest;
 import com.ssafy.backend.domain.feed.dto.FeedPostResponse;
+import com.ssafy.backend.domain.feed.dto.FeedTabType;
 import com.ssafy.backend.domain.feed.entity.FeedPost;
 import com.ssafy.backend.domain.feed.repository.FeedPostRepository;
 import java.util.List;
@@ -22,17 +23,28 @@ public class FeedPostService {
     private final AppUserResolver appUserResolver;
 
     @Transactional(readOnly = true)
-    public List<FeedPostResponse> getFeeds() {
-        return feedPostRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, FEED_LIMIT))
-                .stream()
+    public List<FeedPostResponse> getFeeds(String userId, FeedTabType tab) {
+        PageRequest pageable = PageRequest.of(0, FEED_LIMIT);
+        List<FeedPost> posts;
+
+        if (tab == FeedTabType.OFFICIAL) {
+            posts = feedPostRepository.findAllByOfficialTrueOrderByCreatedAtDesc(pageable);
+        } else if (tab == FeedTabType.FOLLOWING) {
+            AppUser appUser = appUserResolver.resolve(userId);
+            posts = feedPostRepository.findAllByAppUserOrderByCreatedAtDesc(appUser, pageable);
+        } else {
+            posts = feedPostRepository.findAllByOrderByCreatedAtDesc(pageable);
+        }
+
+        return posts.stream()
                 .map(FeedPostResponse::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<FeedPostResponse> searchFeeds(String keyword) {
+    public List<FeedPostResponse> searchFeeds(String keyword, boolean officialOnly) {
         String normalizedKeyword = keyword == null ? "" : keyword.trim();
-        return feedPostRepository.search(normalizedKeyword, PageRequest.of(0, FEED_LIMIT))
+        return feedPostRepository.search(normalizedKeyword, officialOnly, PageRequest.of(0, FEED_LIMIT))
                 .stream()
                 .map(FeedPostResponse::from)
                 .toList();
@@ -41,14 +53,17 @@ public class FeedPostService {
     @Transactional
     public FeedPostResponse createFeed(String userId, FeedPostCreateRequest request) {
         AppUser appUser = appUserResolver.resolve(userId);
-        FeedPost feedPost = feedPostRepository.save(FeedPost.builder()
-                .appUser(appUser)
-                .title(request.getTitle().trim())
-                .content(request.getContent().trim())
-                .thumbnailUrl(blankToNull(request.getThumbnailUrl()))
-                .videoUrl(blankToNull(request.getVideoUrl()))
-                .stockCodes(joinStockCodes(request.getStockCodes()))
-                .build());
+        FeedPost feedPost = feedPostRepository.save(
+                FeedPost.builder()
+                        .appUser(appUser)
+                        .title(request.getTitle().trim())
+                        .content(request.getContent().trim())
+                        .thumbnailUrl(blankToNull(request.getThumbnailUrl()))
+                        .videoUrl(blankToNull(request.getVideoUrl()))
+                        .stockCodes(joinStockCodes(request.getStockCodes()))
+                        .official(Boolean.TRUE.equals(request.getOfficial()))
+                        .build()
+        );
         return FeedPostResponse.from(feedPost);
     }
 
