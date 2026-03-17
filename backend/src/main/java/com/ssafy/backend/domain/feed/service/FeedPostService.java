@@ -6,8 +6,13 @@ import com.ssafy.backend.domain.feed.dto.FeedPostCreateRequest;
 import com.ssafy.backend.domain.feed.dto.FeedPostResponse;
 import com.ssafy.backend.domain.feed.dto.FeedTabType;
 import com.ssafy.backend.domain.feed.entity.FeedPost;
+import com.ssafy.backend.domain.feed.repository.FeedPostLikeRepository;
 import com.ssafy.backend.domain.feed.repository.FeedPostRepository;
+import com.ssafy.backend.domain.profile.entity.UserFollow;
+import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -20,34 +25,38 @@ public class FeedPostService {
     private static final int FEED_LIMIT = 20;
 
     private final FeedPostRepository feedPostRepository;
+    private final FeedPostLikeRepository feedPostLikeRepository;
+    private final UserFollowRepository userFollowRepository;
     private final AppUserResolver appUserResolver;
 
     @Transactional(readOnly = true)
     public List<FeedPostResponse> getFeeds(String userId, FeedTabType tab) {
+        AppUser appUser = appUserResolver.resolve(userId);
         PageRequest pageable = PageRequest.of(0, FEED_LIMIT);
         List<FeedPost> posts;
 
         if (tab == FeedTabType.OFFICIAL) {
             posts = feedPostRepository.findAllByOfficialTrueOrderByCreatedAtDesc(pageable);
         } else if (tab == FeedTabType.FOLLOWING) {
-            AppUser appUser = appUserResolver.resolve(userId);
-            posts = feedPostRepository.findAllByAppUserOrderByCreatedAtDesc(appUser, pageable);
+            List<AppUser> followees = userFollowRepository.findAllByFollower(appUser).stream()
+                    .map(UserFollow::getFollowee)
+                    .toList();
+            posts = followees.isEmpty()
+                    ? List.of()
+                    : feedPostRepository.findAllByAppUserInOrderByCreatedAtDesc(followees, pageable);
         } else {
             posts = feedPostRepository.findAllByOrderByCreatedAtDesc(pageable);
         }
 
-        return posts.stream()
-                .map(FeedPostResponse::from)
-                .toList();
+        return toResponses(appUser, posts);
     }
 
     @Transactional(readOnly = true)
-    public List<FeedPostResponse> searchFeeds(String keyword, boolean officialOnly) {
+    public List<FeedPostResponse> searchFeeds(String userId, String keyword, boolean officialOnly) {
+        AppUser appUser = appUserResolver.resolve(userId);
         String normalizedKeyword = keyword == null ? "" : keyword.trim();
-        return feedPostRepository.search(normalizedKeyword, officialOnly, PageRequest.of(0, FEED_LIMIT))
-                .stream()
-                .map(FeedPostResponse::from)
-                .toList();
+        List<FeedPost> posts = feedPostRepository.search(normalizedKeyword, officialOnly, PageRequest.of(0, FEED_LIMIT));
+        return toResponses(appUser, posts);
     }
 
     @Transactional
@@ -64,7 +73,17 @@ public class FeedPostService {
                         .official(Boolean.TRUE.equals(request.getOfficial()))
                         .build()
         );
-        return FeedPostResponse.from(feedPost);
+        return FeedPostResponse.from(feedPost, false);
+    }
+
+    private List<FeedPostResponse> toResponses(AppUser appUser, List<FeedPost> posts) {
+        Set<Long> likedFeedIds = posts.isEmpty()
+                ? Set.of()
+                : new HashSet<>(feedPostLikeRepository.findLikedFeedIdsByAppUserAndFeedPosts(appUser, posts));
+
+        return posts.stream()
+                .map(feedPost -> FeedPostResponse.from(feedPost, likedFeedIds.contains(feedPost.getId())))
+                .toList();
     }
 
     private String blankToNull(String value) {
