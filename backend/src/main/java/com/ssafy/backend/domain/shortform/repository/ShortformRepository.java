@@ -14,6 +14,14 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
 
     List<Shortform> findByUploaderIdAndStatusOrderByCreatedAtDesc(Long uploaderId, ShortformStatus status);
 
+    // ── 유저 프로필 피드 ────────────────────────────────────────────────────
+
+    @Query("SELECT s FROM Shortform s WHERE s.uploaderId = :uploaderId AND s.status = :status ORDER BY s.createdAt DESC")
+    List<Shortform> findProfileFeedFirst(@Param("uploaderId") Long uploaderId, @Param("status") ShortformStatus status, Pageable pageable);
+
+    @Query("SELECT s FROM Shortform s WHERE s.uploaderId = :uploaderId AND s.status = :status AND s.createdAt < :cursor ORDER BY s.createdAt DESC")
+    List<Shortform> findProfileFeedNext(@Param("uploaderId") Long uploaderId, @Param("status") ShortformStatus status, @Param("cursor") LocalDateTime cursor, Pageable pageable);
+
     // ── OFFICIAL 피드 ───────────────────────────────────────────────────────
 
     @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.official = true ORDER BY s.createdAt DESC")
