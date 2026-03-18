@@ -48,7 +48,7 @@ backend-test:
       files:
       - backend/build.gradle
       - backend/settings.gradle
-      - backend/**/src/**/*.java
+      # - backend/**/src/**/*.java
     paths:
       - backend/.gradle/wrapper
       - backend/.gradle/caches
@@ -85,7 +85,7 @@ backend-build:
       files:
       - backend/build.gradle
       - backend/settings.gradle
-      - backend/**/src/**/*.java
+      # - backend/**/src/**/*.java
     paths:
       - backend/.gradle/wrapper
       - backend/.gradle/caches
