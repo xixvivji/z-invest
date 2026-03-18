@@ -8,6 +8,7 @@ stages:
   - notify
 
 # CI 파이프라인에서의 캐싱 전략
+# sha(커밋기록별) - rules로 코드 바뀔때만(latest) 전략 선택
 
 variables:
   FRONTEND_DIR: frontend/z-invest
@@ -183,9 +184,9 @@ backend-docker-build:
     - docker push ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA}
     - docker tag ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/backend:latest
     - docker push ${DOCKER_USER}/backend:latest
-  rules:
-    - changes:
-      - backend/**/*
+  #rules:
+  #  - changes:
+  #    - backend/**/*
 
 frontend-docker-build:
   stage: docker-build
@@ -197,9 +198,6 @@ frontend-docker-build:
     - docker push ${DOCKER_USER}/frontend:${CI_COMMIT_SHORT_SHA}
     - docker tag ${DOCKER_USER}/frontend:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/frontend:latest
     - docker push ${DOCKER_USER}/frontend:latest
-  rules:
-    - changes:
-      - frontend/**/*
 
 ai-docker-build:
   stage: docker-build
@@ -209,9 +207,6 @@ ai-docker-build:
     - docker push ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA}
     - docker tag ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/ai:latest
     - docker push ${DOCKER_USER}/ai:latest
-  rules:
-    - changes:
-      - ai/**/*
 
 nginx-docker-build:
   stage: docker-build
@@ -221,9 +216,6 @@ nginx-docker-build:
     - docker push ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA}
     - docker tag ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/nginx-proxy:latest
     - docker push ${DOCKER_USER}/nginx-proxy:latest
-  rules:
-    - changes:
-      - infra/nginx/**/*
 
 monitoring-docker-build:
   stage: docker-build
@@ -288,7 +280,6 @@ deploy:
       echo "server ai-$TARGET:8000;" > ./infra/nginx/conf.d/ai_target.inc
 
     # 2. 타겟 컨테이너 실행 (AI 포함 및 모니터링 서비스 추가)
-    - docker compose pull || true  # sha 문제. 매번 전체 build가 안전 (rules 제거)
     - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai-$TARGET redis db prometheus grafana loki promtail node-exporter
 
     # 3. Health Check (seq 문법)
