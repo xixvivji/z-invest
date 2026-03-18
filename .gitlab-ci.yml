@@ -72,10 +72,10 @@ backend-test:
 frontend-test:
   stage: test
   image: node:24
-  cache:
-    key: frontend-${CI_COMMIT_REF_SLUG}
-    paths:
-      - ~/.npm
+  cache: []
+   # key: frontend-${CI_COMMIT_REF_SLUG}
+   #paths:
+  #  - ~/.npm
   script:
     - cd $FRONTEND_DIR
     - pwd
@@ -112,10 +112,10 @@ backend-build:
 frontend-build:
   stage: build
   image: node:24
-  cache:
-    key: frontend-${CI_COMMIT_REF_SLUG}
-    paths:
-      - ~/.npm
+  cache: []
+   # key: frontend-${CI_COMMIT_REF_SLUG}
+  #  paths:
+   #   - ~/.npm
   script:
     - cd $FRONTEND_DIR
     - pwd
@@ -154,6 +154,7 @@ dependency-backend:
 dependency-frontend:
   stage: security
   image: node:24
+  cache: []
   script:
     - cd $FRONTEND_DIR
     - pwd
