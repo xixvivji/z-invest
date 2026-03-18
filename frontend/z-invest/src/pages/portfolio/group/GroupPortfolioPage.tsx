@@ -145,7 +145,7 @@ const GroupPortfolioPage = () => {
         backgroundClass="bg-[rgba(244,246,249,0.82)] backdrop-blur-md"
       />
 
-      <div className="min-h-screen bg-[#F4F6F9]">
+      <div className="min-h-screen bg-[#F4F6F9] pb-[calc(env(safe-area-inset-bottom,0px)+88px)]">
         <main className="mx-auto w-full max-w-[480px] px-5 pb-8 pt-[65px]">
           <section className="px-1 pb-4">
             <div className="mb-1 flex items-center gap-2">
@@ -176,7 +176,7 @@ const GroupPortfolioPage = () => {
                   <span className="text-[32px] font-semibold tracking-[-0.04em] text-[#111827]">
                     {formatKRW(summary.totalValue)}
                   </span>
-                  <span className="mb-1 rounded-md bg-[#FFF1F1] px-2 py-1 text-[12px] font-bold text-[#F06767]">
+                  <span className="mb-1 inline-flex items-center rounded-full bg-[#FFF1F1] px-2 py-0.5 text-[13px] font-normal text-[#F06767]">
                     {summary.totalRate}
                   </span>
                 </div>
@@ -199,22 +199,23 @@ const GroupPortfolioPage = () => {
 
               <div className="mt-6 h-[80px]">
                 <svg
-                  className="h-full w-full"
+                  className="h-full w-full text-secondary"
                   viewBox="0 0 300 80"
                   aria-hidden="true"
                 >
                   <path
                     d="M0,70 Q40,75 75,50 T150,60 T225,30 T300,40 L300,80 L0,80 Z"
-                    fill="rgba(168,230,207,0.14)"
+                    fill="currentColor"
+                    opacity="0.14"
                   />
                   <path
                     d="M0,70 Q40,75 75,50 T150,60 T225,30 T300,40"
                     fill="none"
-                    stroke="#A8E6CF"
+                    stroke="currentColor"
                     strokeWidth="3"
                     strokeLinecap="round"
                   />
-                  <circle cx="300" cy="40" r="4" fill="#A8E6CF" />
+                  <circle cx="300" cy="40" r="4" fill="currentColor" />
                 </svg>
               </div>
             </article>
@@ -259,7 +260,7 @@ const GroupPortfolioPage = () => {
                     <p className="truncate text-[16px] font-normal text-[#242B3D]">
                       {asset.name}
                     </p>
-                    <p className="mt-0.5 text-[12px] text-[#A0A8B8]">
+                    <p className="mt-0.01 text-[12px] text-[#A0A8B8]">
                       {asset.holdingText}
                     </p>
                   </div>
@@ -269,7 +270,7 @@ const GroupPortfolioPage = () => {
                       {formatKRW(asset.amount)}
                     </p>
                     <p
-                      className={`mt-0.5 text-[12px] ${asset.changeClassName}`}
+                      className={`mt-0.001 text-[12px] ${asset.changeClassName}`}
                     >
                       {asset.changeText}
                     </p>

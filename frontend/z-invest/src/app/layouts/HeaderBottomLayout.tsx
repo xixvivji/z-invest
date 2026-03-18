@@ -133,7 +133,15 @@ const HeaderBottomLayout = () => {
         </>
       ) : null}
 
-      <main className={hasPageLevelHeader ? "pb-32" : "pb-32 pt-14"}>
+      <main
+        className={
+          hasPageLevelHeader
+            ? isGroupPortfolioRoute
+              ? ""
+              : "pb-32"
+            : "pb-32 pt-14"
+        }
+      >
         <Outlet />
       </main>
       <BottomTab />
