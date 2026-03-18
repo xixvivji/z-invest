@@ -1,7 +1,18 @@
-import "./LoginScreen.css";
 import { Button } from "@/shared/ui/button/Button";
+import { getSsafyLoginUrl } from "@/shared/api/auth";
+import { useCallback } from "react";
 
 export const LoginScreen = () => {
+  // SSAFY 로그인 버튼 클릭 핸들러
+  const handleLogin = useCallback(async () => {
+    try {
+      const url = await getSsafyLoginUrl();
+      window.location.href = url;
+    } catch {
+      alert("로그인 URL을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+    }
+  }, []);
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[rgb(255,255,255)] text-slate-900">
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-8 py-16 text-left">
@@ -22,9 +33,7 @@ export const LoginScreen = () => {
           >
             당신의 투자를
             <br />
-            <span className="text-[#7D78DE] font-semibold">
-              가장 감각적으로
-            </span>
+            <span className="text-primary font-semibold">가장 감각적으로</span>
           </h1>
 
           <p className="mt-6 max-w-[320px] text-left text-[1rem] font-normal leading-[1.65] tracking-[-0.03em] text-[#A7AFBF]">
@@ -39,6 +48,7 @@ export const LoginScreen = () => {
             type="button"
             width="full"
             className="login-cta h-12 rounded-xl px-5 text-sm font-semibold text-white"
+            onClick={handleLogin}
           >
             SSAFY로 시작하기
           </Button>
