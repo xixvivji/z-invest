@@ -7,34 +7,18 @@ stages:
   - deploy
   - notify
 
+# CI 파이프라인에서의 캐싱 전략
+
 variables:
   FRONTEND_DIR: frontend/z-invest
   BACKEND_DIR: backend
   AI_DIR: ai
-  GIT_STRATEGY: clone
-  GIT_CLEAN_FLAGS: -ffdx
+  DOCKER_USER: chanyuj
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
 
-default:
-  after_script:
-    - |
-      # curl 설치가 필요한 경우만 설치. 보통 환경엔 x
-      if ! command -v curl >/dev/null 2>&1; then
-        echo "curl not found, installing..."
-        if command -v apk >/dev/null 2>&1; then
-          apk add --no-cache curl
-        elif command -v apt-get >/dev/null 2>&1; then
-          apt-get update -y && apt-get install -y curl
-        fi
-      fi
-    - |
-      if [ "$CI_JOB_STATUS" == "failed" ]; then
-        curl -X POST -H 'Content-Type: application/json' \
-        -d "{\"text\":\"❌ CI 실패 \n 브랜치:$CI_COMMIT_BRANCH \n 실행자:$GITLAB_USER_NAME \n 커밋:$CI_COMMIT_TITLE \n 실패 단계:$CI_JOB_STAGE \n Job:$CI_JOB_NAME \n Pipeline:$CI_PIPELINE_URL\"}" \
-        $MATTERMOST_WEBHOOK || true
-      fi
+#default:
 
 ############################
 # VALIDATE
@@ -58,9 +42,13 @@ backend-test:
   stage: test
   image: gradle:8-jdk17
   variables:
-    GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
+    GRADLE_USER_HOME: ${CI_PROJECT_DIR}/${BACKEND_DIR}/.gradle
   cache:
-    key: backend-cache-${CI_COMMIT_REF_SLUG}
+    key:
+      files:
+      - backend/build.gradle
+      - backend/settings.gradle
+      - backend/**/src/**/*.java
     paths:
       - backend/.gradle/wrapper
       - backend/.gradle/caches
@@ -72,18 +60,14 @@ backend-test:
 frontend-test:
   stage: test
   image: node:24
-  cache: []
-   # key: frontend-${CI_COMMIT_REF_SLUG}
-   #paths:
-  #  - ~/.npm
+  cache:
+    key:
+      files:
+        - $FRONTEND_DIR/package-lock.json
+    paths:
+      - ~/.npm
   script:
     - cd $FRONTEND_DIR
-    - pwd
-    - ls -la
-    - node -v
-    - npm -v
-    - grep -n axios package.json || true
-    - grep -n axios package-lock.json || true
     - npm ci
     - npx vitest run --passWithNoTests # FE에 TEST파일 없으면 패스
 
@@ -97,7 +81,11 @@ backend-build:
   variables:
     GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
   cache:
-    key: backend-cache-${CI_COMMIT_REF_SLUG}
+    key: 
+      files:
+      - backend/build.gradle
+      - backend/settings.gradle
+      - backend/**/src/**/*.java
     paths:
       - backend/.gradle/wrapper
       - backend/.gradle/caches
@@ -112,18 +100,14 @@ backend-build:
 frontend-build:
   stage: build
   image: node:24
-  cache: []
-   # key: frontend-${CI_COMMIT_REF_SLUG}
-  #  paths:
-   #   - ~/.npm
+  cache:
+    key:
+      files:
+        - $FRONTEND_DIR/package-lock.json
+    paths:
+      - ~/.npm
   script:
     - cd $FRONTEND_DIR
-    - pwd
-    - ls -la
-    - node -v
-    - npm -v
-    - grep -n axios package.json || true
-    - grep -n axios package-lock.json || true
     - npm ci
     - npm run build
   artifacts:
@@ -157,12 +141,6 @@ dependency-frontend:
   cache: []
   script:
     - cd $FRONTEND_DIR
-    - pwd
-    - ls -la
-    - node -v
-    - npm -v
-    - grep -n axios package.json || true
-    - grep -n axios package-lock.json || true
     - npm ci
     - npm audit --audit-level=high
 
@@ -186,97 +164,94 @@ container-scan:
 # docker-build
 ############################
 
-backend-docker-build:
-  stage: docker-build
+# ci에서 빌드. docker-compose에서 x
+
+.docker-common: &docker-common
   image: docker:24
   services:
     - docker:dind
+  before_script:
+    - docker login -u ${DOCKER_USER} -p ${DOCKERHUB_TOKEN}
+
+backend-docker-build:
+  stage: docker-build
+  <<: *docker-common
+  dependencies:
+    - backend-build
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker build -t chanyuj/backend:${CI_COMMIT_SHORT_SHA} ./backend
-    - docker tag chanyuj/backend:${CI_COMMIT_SHORT_SHA} chanyuj/backend:latest
-    - docker push chanyuj/backend:${CI_COMMIT_SHORT_SHA}
-    - docker push chanyuj/backend:latest
+    - docker build -t ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA} ./backend
+    - docker push ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/backend:latest
+    - docker push ${DOCKER_USER}/backend:latest
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - backend/**/*
+    - changes:
+      - backend/**/*
 
 frontend-docker-build:
   stage: docker-build
-  image: docker:24
-  services:
-    - docker:dind
+  <<: *docker-common
+  dependencies:
+    - frontend-build
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker build -t chanyuj/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
-    - docker tag chanyuj/frontend:${CI_COMMIT_SHORT_SHA} chanyuj/frontend:latest
-    - docker push chanyuj/frontend:${CI_COMMIT_SHORT_SHA}
-    - docker push chanyuj/frontend:latest
+    - docker build -t ${DOCKER_USER}/frontend:${CI_COMMIT_SHORT_SHA} ./frontend/z-invest
+    - docker push ${DOCKER_USER}/frontend:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/frontend:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/frontend:latest
+    - docker push ${DOCKER_USER}/frontend:latest
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - frontend/**/*
+    - changes:
+      - frontend/**/*
 
 ai-docker-build:
   stage: docker-build
-  image: docker:24
-  services:
-    - docker:dind
+  <<: *docker-common
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker build -t chanyuj/ai:${CI_COMMIT_SHORT_SHA} ./ai
-    - docker tag chanyuj/ai:${CI_COMMIT_SHORT_SHA} chanyuj/ai:latest
-    - docker push chanyuj/ai:${CI_COMMIT_SHORT_SHA}
-    - docker push chanyuj/ai:latest
+    - docker build -t ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA} ./ai
+    - docker push ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/ai:latest
+    - docker push ${DOCKER_USER}/ai:latest
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - ai/**/*
+    - changes:
+      - ai/**/*
 
 nginx-docker-build:
   stage: docker-build
-  image: docker:24
-  services:
-    - docker:dind
+  <<: *docker-common
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
-    - docker build -t chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} ./infra/nginx
-    - docker tag chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA} chanyuj/nginx-proxy:latest
-    - docker push chanyuj/nginx-proxy:${CI_COMMIT_SHORT_SHA}
-    - docker push chanyuj/nginx-proxy:latest
+    - docker build -t ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA} ./infra/nginx
+    - docker push ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/nginx-proxy:latest
+    - docker push ${DOCKER_USER}/nginx-proxy:latest
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - infra/nginx/**/*
+    - changes:
+      - infra/nginx/**/*
 
 monitoring-docker-build:
   stage: docker-build
-  image: docker:24
-  services:
-    - docker:dind
+  <<: *docker-common
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
     # Prometheus
-    - docker build -t chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/prometheus
-    - docker tag chanyuj/prometheus:${CI_COMMIT_SHORT_SHA} chanyuj/prometheus:latest
-    - docker push chanyuj/prometheus:latest
+    - docker build -t ${DOCKER_USER}/prometheus:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/prometheus
+    - docker push ${DOCKER_USER}/prometheus:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/prometheus:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/prometheus:latest
+    - docker push ${DOCKER_USER}/prometheus:latest
     # Loki
-    - docker build -t chanyuj/loki:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/loki
-    - docker tag chanyuj/loki:${CI_COMMIT_SHORT_SHA} chanyuj/loki:latest
-    - docker push chanyuj/loki:latest
+    - docker build -t ${DOCKER_USER}/loki:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/loki
+    - docker push ${DOCKER_USER}/loki:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/loki:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/loki:latest
+    - docker push ${DOCKER_USER}/loki:latest
     # Promtail
-    - docker build -t chanyuj/promtail:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/promtail
-    - docker tag chanyuj/promtail:${CI_COMMIT_SHORT_SHA} chanyuj/promtail:latest
-    - docker push chanyuj/promtail:latest
+    - docker build -t ${DOCKER_USER}/promtail:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/promtail
+    - docker push ${DOCKER_USER}/promtail:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/promtail:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/promtail:latest
+    - docker push ${DOCKER_USER}/promtail:latest
     # Grafana
-    - docker build -t chanyuj/grafana:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/grafana
-    - docker tag chanyuj/grafana:${CI_COMMIT_SHORT_SHA} chanyuj/grafana:latest
-    - docker push chanyuj/grafana:latest
+    - docker build -t ${DOCKER_USER}/grafana:${CI_COMMIT_SHORT_SHA} ./infra/monitoring/grafana
+    - docker push ${DOCKER_USER}/grafana:${CI_COMMIT_SHORT_SHA}
+    - docker tag ${DOCKER_USER}/grafana:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/grafana:latest
+    - docker push ${DOCKER_USER}/grafana:latest
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      changes:
-        - infra/monitoring/**/*
+    - changes:
+      - infra/monitoring/**/*
 
 # smoke test
 
@@ -290,7 +265,9 @@ deploy:
   services:
     - docker:dind
   script:
-    - docker login -u chanyuj -p $DOCKERHUB_TOKEN
+    - docker login -u ${DOCKER_USER} -p $DOCKERHUB_TOKEN
+
+    - echo "IMAGE_TAG=${CI_COMMIT_SHORT_SHA}" > .env
     
     # 1. 현재 어떤 색상이 떠있는지 이름으로 확인
     - |
@@ -310,19 +287,8 @@ deploy:
       echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
       echo "server ai-$TARGET:8000;" > ./infra/nginx/conf.d/ai_target.inc
 
-    # 임시 Nginx가 안정화될 때까지 기다리는 단계
-    - |
-      echo "Waiting for Nginx to stabilize..."
-      for i in $(seq 1 10); do
-        if [ "$(docker inspect -f '{{.State.Running}}' z-invest-nginx-proxy)" == "true" ]; then
-          echo "Nginx is running! ✅"
-          break
-        fi
-        echo "Nginx is still starting... ($i/10)"
-        sleep 2
-      done
-
     # 2. 타겟 컨테이너 실행 (AI 포함 및 모니터링 서비스 추가)
+    - docker compose pull || true  # sha 문제. 매번 전체 build가 안전 (rules 제거)
     - docker compose up -d nginx-proxy backend-$TARGET frontend-$TARGET ai-$TARGET redis db prometheus grafana loki promtail node-exporter
 
     # 3. Health Check (seq 문법)
@@ -346,7 +312,18 @@ deploy:
         echo "Waiting... BE: $([ "$BE_STATUS" != "" ] && echo "OK" || echo "Wait"), FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait"), AI: $([ "$AI_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/40)"
         sleep 5
         if [ $i -eq 40 ]; then 
-          echo "Health check failed! ❌"
+          echo "Health check failed! ❌ Rolling back..."
+
+          # 이전 버전 다시 올림
+          docker compose up -d backend-$OLD frontend-$OLD ai-$OLD
+
+          # nginx 다시 old로 붙이기
+          docker exec z-invest-nginx-proxy sh -c "echo 'server backend-$OLD:8080;' > /etc/nginx/conf.d/backend_target.inc"
+          docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$OLD:80;' > /etc/nginx/conf.d/frontend_target.inc"
+          docker exec z-invest-nginx-proxy sh -c "echo 'server ai-$OLD:8000;' > /etc/nginx/conf.d/ai_target.inc"
+          docker exec z-invest-nginx-proxy nginx -s reload
+
+          echo "Rollback completed to $OLD"
           exit 1
         fi
       done
@@ -362,7 +339,7 @@ deploy:
     - docker rm -f backend-$OLD frontend-$OLD ai-$OLD || true
 
 ############################
-# SUCCESS NOTIFY
+# NOTIFY
 ############################
 
 notify-success:
@@ -371,5 +348,28 @@ notify-success:
   script:
     - |
       curl -X POST -H 'Content-Type: application/json' \
-      -d "{\"text\": \"✅ CI/CD 성공 브랜치: $CI_COMMIT_BRANCH 실행자: $GITLAB_USER_NAME 커밋: $CI_COMMIT_TITLE Pipeline: $CI_PIPELINE_URL\"}" \
+      -d "{
+        \"text\":\"✅ CI/CD 성공
+        브랜치: $CI_COMMIT_BRANCH
+        실행자: $GITLAB_USER_NAME
+        커밋: $CI_COMMIT_TITLE
+        Pipeline: $CI_PIPELINE_URL\"
+      }" \
       $MATTERMOST_WEBHOOK || true
+  when: on_success
+
+notify-fail:
+  stage: notify
+  image: curlimages/curl:8.2.1
+  script: # 실패한 job 알림
+    - |
+      curl -X POST -H 'Content-Type: application/json' \
+      -d "{
+        \"text\":\"❌ CI 실패
+        브랜치: $CI_COMMIT_BRANCH
+        실행자: $GITLAB_USER_NAME
+        커밋: $CI_COMMIT_TITLE
+        Pipeline: $CI_PIPELINE_URL\"
+      }" \
+      $MATTERMOST_WEBHOOK || true
+  when: on_failure
