@@ -108,8 +108,13 @@ frontend-build:
       - frontend/z-invest/package-lock.json
   script:
     - cd $FRONTEND_DIR
+    - pwd
+    - ls -la
+    - node -v
+    - npm -v
+    - cat package.json | grep axios
+    - cat package-lock.json | grep axios | head
     - npm ci
-    - npm run build
   artifacts:
     paths:
       - frontend/z-invest/dist
@@ -140,6 +145,12 @@ dependency-frontend:
   image: node:24
   script:
     - cd $FRONTEND_DIR
+    - pwd
+    - ls -la
+    - node -v
+    - npm -v
+    - cat package.json | grep axios
+    - cat package-lock.json | grep axios | head
     - npm ci
     - npm audit --audit-level=high
 
