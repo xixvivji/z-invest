@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import airplaneIcon from "@/shared/assets/icons/airplane.svg";
 import calenderIcon from "@/shared/assets/icons/calender.svg";
-import carIcon from "@/shared/assets/icons/car.svg";
-import diamondIcon from "@/shared/assets/icons/diamond.svg";
-import giftIcon from "@/shared/assets/icons/gift.svg";
-import houseIcon from "@/shared/assets/icons/house.svg";
 import imageUploadIcon from "@/shared/assets/icons/iamage_upload.svg";
+import xIcon from "@/shared/assets/icons/X.svg";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
 import {
   groupAccountInviteFriends,
@@ -20,15 +16,15 @@ type CategoryKey = "travel" | "car" | "home" | "gift" | "other";
 interface CategoryOption {
   key: CategoryKey;
   label: string;
-  iconSrc: string;
+  icon: string;
 }
 
 const categoryOptions: CategoryOption[] = [
-  { key: "travel", label: "여행", iconSrc: airplaneIcon },
-  { key: "car", label: "자동차", iconSrc: carIcon },
-  { key: "home", label: "집", iconSrc: houseIcon },
-  { key: "gift", label: "선물", iconSrc: giftIcon },
-  { key: "other", label: "기타", iconSrc: diamondIcon },
+  { key: "travel", label: "여행", icon: "✈️" },
+  { key: "car", label: "자동차", icon: "🚗" },
+  { key: "home", label: "집", icon: "🏠" },
+  { key: "gift", label: "선물", icon: "🎁" },
+  { key: "other", label: "기타", icon: "✨" },
 ];
 
 function FriendAvatar({
@@ -71,6 +67,14 @@ function formatInputDate(date: Date) {
 }
 
 const today = formatInputDate(new Date());
+const MAX_INVITE_COUNT = 5;
+
+const selfInviteMember: InviteFriendItem = {
+  id: "self",
+  name: "나",
+  handle: "@me",
+  avatarUrl: null,
+};
 
 const GroupAccountCreatePage = () => {
   const navigate = useNavigate();
@@ -80,11 +84,12 @@ const GroupAccountCreatePage = () => {
   const [groupName, setGroupName] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryKey>("travel");
-  const [targetAmount, setTargetAmount] = useState(3_000_000);
+  const [targetAmount, setTargetAmount] = useState(100_000);
   const [memberContribution, setMemberContribution] = useState(500_000);
   const [endDate, setEndDate] = useState("");
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [invitedIds, setInvitedIds] = useState<string[]>(["f2"]);
+  const [invitedIds, setInvitedIds] = useState<string[]>([]);
+  const [isSelfInvited, setIsSelfInvited] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -111,6 +116,23 @@ const GroupAccountCreatePage = () => {
     [invitedIds],
   );
 
+  const displayedMembers = useMemo(() => {
+    if (isSelfInvited) {
+      return [selfInviteMember];
+    }
+
+    return invitedMembers;
+  }, [invitedMembers, isSelfInvited]);
+
+  const isCreateEnabled =
+    Boolean(coverPreview) &&
+    groupName.trim().length > 0 &&
+    Boolean(selectedCategory) &&
+    targetAmount >= 100_000 &&
+    memberContribution >= 10_000 &&
+    Boolean(endDate) &&
+    (invitedIds.length > 0 || isSelfInvited);
+
   const handlePickCover = () => {
     fileInputRef.current?.click();
   };
@@ -130,11 +152,23 @@ const GroupAccountCreatePage = () => {
   };
 
   const toggleInvite = (friendId: string) => {
+    setIsSelfInvited(false);
     setInvitedIds((prev) =>
       prev.includes(friendId)
         ? prev.filter((id) => id !== friendId)
-        : [...prev, friendId],
+        : prev.length >= MAX_INVITE_COUNT
+          ? prev
+          : [...prev, friendId],
     );
+  };
+
+  const handleRemoveInvite = (friendId: string) => {
+    if (friendId === selfInviteMember.id) {
+      setIsSelfInvited(false);
+      return;
+    }
+
+    setInvitedIds((prev) => prev.filter((id) => id !== friendId));
   };
 
   const copyInviteLink = async () => {
@@ -165,6 +199,11 @@ const GroupAccountCreatePage = () => {
     setInviteModalOpen(false);
   };
 
+  const handleInviteLater = () => {
+    setIsSelfInvited(true);
+    setInvitedIds([]);
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <div
@@ -183,14 +222,14 @@ const GroupAccountCreatePage = () => {
           }
         />
 
-        <main className="mx-auto flex w-full max-w-[420px] flex-col gap-6 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-[72px]">
+        <main className="mx-auto flex w-full max-w-[420px] flex-col gap-6 px-4 pb-10 pt-[72px]">
           <section className="space-y-2">
             <h2 className="text-[15px] font-medium text-[#1F2435]">
               커버 이미지
             </h2>
 
             <div
-              className="rounded-[24px] border-2 border-dashed border-[#E4E7EC] bg-[#F3F4F6] px-6 py-8"
+              className="rounded-[24px] border-2 border-dashed border-[#E4E7EC] bg-gray-50 px-6 py-8"
               onClick={handlePickCover}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -246,7 +285,7 @@ const GroupAccountCreatePage = () => {
               value={groupName}
               onChange={(event) => setGroupName(event.target.value)}
               placeholder="예: 제주도 여행 자금, 드림카 펀드"
-              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-[#F3F4F6] px-4 text-[15px] text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
+              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
             />
           </section>
 
@@ -262,20 +301,21 @@ const GroupAccountCreatePage = () => {
                     type="button"
                     onClick={() => setSelectedCategory(category.key)}
                     className={cn(
-                      "flex h-[88px] w-[56px] shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border text-[11px] font-medium transition-colors",
+                      "flex h-[88px] w-[56px] shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border text-[11px] font-medium outline-none transition-colors",
                       active
-                        ? "border-primary bg-white text-primary"
+                        ? "border-primary/40 bg-primary/10 text-primary ring-1 ring-primary/25 "
                         : "border-[#E4E7EC] bg-white text-[#4B5563] hover:bg-[#F8F9FB]",
                     )}
                   >
-                    <img
-                      src={category.iconSrc}
-                      alt=""
+                    <span
+                      aria-hidden="true"
                       className={cn(
-                        "h-6 w-6 object-contain",
+                        "text-[22px] leading-none",
                         active ? "" : "opacity-75",
                       )}
-                    />
+                    >
+                      {category.icon}
+                    </span>
                     <span className="whitespace-nowrap leading-none">
                       {category.label}
                     </span>
@@ -301,7 +341,7 @@ const GroupAccountCreatePage = () => {
                   Number(event.target.value.replace(/[^\d]/g, "")) || 0,
                 )
               }
-              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-[#F3F4F6] px-4 text-[15px] font-medium text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
+              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] font-medium text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
               placeholder="0"
             />
             <p className="text-right text-[13px] font-medium text-[#8A90A0]">
@@ -329,7 +369,7 @@ const GroupAccountCreatePage = () => {
                   Number(event.target.value.replace(/[^\d]/g, "")) || 0,
                 )
               }
-              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-[#F3F4F6] px-4 text-[15px] font-medium text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
+              className="h-[52px] w-full rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] font-medium text-[#1F2435] outline-none transition-colors placeholder:text-[#98A2B3] focus:border-primary/50"
               placeholder="0"
             />
             <p className="text-right text-[13px] font-medium text-[#8A90A0]">
@@ -345,8 +385,8 @@ const GroupAccountCreatePage = () => {
               목표 종료일
             </label>
             <div className="relative">
-              <div className="flex h-[52px] w-full items-center justify-between rounded-[18px] border border-[#E4E7EC] bg-[#F3F4F6] px-4 text-[15px] text-[#98A2B3]">
-                <span>{endDate || "년/월/일"}</span>
+              <div className="flex h-[52px] w-full items-center justify-between rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] text-[#1F2435]">
+                <span>{endDate || "년 / 월 / 일"}</span>
                 <img
                   src={calenderIcon}
                   alt=""
@@ -371,6 +411,7 @@ const GroupAccountCreatePage = () => {
               </label>
               <button
                 type="button"
+                onClick={handleInviteLater}
                 className="text-[14px] font-medium text-primary"
               >
                 나중에 초대하기
@@ -379,49 +420,76 @@ const GroupAccountCreatePage = () => {
 
             <div className="flex items-center gap-3">
               <div className="flex items-center">
-                {invitedMembers.slice(0, 1).map((friend) => (
-                  <FriendAvatar
+                {displayedMembers.map((friend, index) => (
+                  <div
                     key={friend.id}
-                    friend={friend}
-                    className="h-10 w-10 border border-white"
-                  />
+                    className={cn("relative", index > 0 && "-ml-1.5")}
+                  >
+                    <FriendAvatar
+                      friend={friend}
+                      className="h-10 w-10 border border-white"
+                    />
+
+                    {friend.id === selfInviteMember.id ? (
+                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-primary px-1.5 py-[1px] text-[9px] font-semibold leading-none text-white">
+                        나
+                      </span>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveInvite(friend.id)}
+                      className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-[#D8DCE5] bg-white"
+                      aria-label={`${friend.name} 초대 취소`}
+                    >
+                      <img src={xIcon} alt="" className="h-[8px] w-[8px]" />
+                    </button>
+                  </div>
                 ))}
 
-                <button
-                  type="button"
-                  onClick={openInviteModal}
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full border border-white bg-[#F3F4F6] text-[#98A2B3]",
-                    invitedMembers.length > 0 && "-ml-1.5",
-                  )}
-                  aria-label="멤버 추가"
-                >
-                  <span className="material-symbols-outlined text-[20px]">
-                    person_add
-                  </span>
-                </button>
+                {!isSelfInvited && invitedIds.length < MAX_INVITE_COUNT ? (
+                  <button
+                    type="button"
+                    onClick={openInviteModal}
+                    className={cn(
+                      "flex h-10 w-10 items-center justify-center rounded-full border border-white bg-gray-50 text-[#98A2B3]",
+                      displayedMembers.length > 0 && "-ml-1.5",
+                    )}
+                    aria-label="멤버 추가"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">
+                      person_add
+                    </span>
+                  </button>
+                ) : null}
               </div>
 
               <button
                 type="button"
                 onClick={() => void copyInviteLink()}
-                className="flex h-10 items-center rounded-full bg-[#F3F4F6] px-5 text-[14px] font-medium text-[#667085]"
+                className="flex h-10 items-center rounded-full bg-gray-50 px-5 text-[14px] font-medium text-[#667085]"
               >
                 {copied ? "링크 복사됨" : "+ 초대 링크 복사"}
               </button>
             </div>
           </section>
-        </main>
 
-        <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[420px] -translate-x-1/2 border-t border-[#EEF0F3] bg-white/90 p-4 backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => navigate("/group-account")}
-            className="h-14 w-full rounded-[18px] bg-primary text-[18px] font-medium text-white shadow-[0_14px_28px_rgba(84,43,233,0.28)] transition-transform active:scale-[0.98]"
-          >
-            모임 만들기
-          </button>
-        </div>
+          <section className="pt-1">
+            <button
+              type="button"
+              onClick={() => navigate("/group-account")}
+              disabled={!isCreateEnabled}
+              className={cn(
+                "h-[54px] w-full rounded-[28px] text-[18px] font-medium text-white transition-transform",
+                isCreateEnabled
+                  ? "bg-primary shadow-[0_14px_28px_rgba(84,43,233,0.28)] active:scale-[0.98]"
+                  : " text-white shadow-[0_14px_30px_rgba(111,106,216,0.28)] disabled:bg-[#6F6AD8]/70 disabled:text-white/80 disabled:shadow-[0_14px_30px_rgba(111,106,216,0.18)]",
+              )}
+            >
+              모임 만들기
+            </button>
+          </section>
+        </main>
       </div>
 
       <InviteMembersModal

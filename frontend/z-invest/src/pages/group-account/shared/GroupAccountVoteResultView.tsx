@@ -1,6 +1,4 @@
 import { Link, useNavigate } from "react-router-dom";
-import approveIcon from "@/shared/assets/icons/approve2.svg";
-import rejectIcon from "@/shared/assets/icons/reject2.svg";
 import refreshIcon from "@/shared/assets/icons/refresh.svg";
 import { groupAccountVoteProposal } from "@/pages/group-account/shared/groupAccountVoteMock";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
@@ -29,14 +27,14 @@ function formatKRW(value: number) {
 
 const resultStateMap: Record<VoteResultTone, VoteResultState> = {
   success: {
-    title: "매수 진행 중",
+    title: "매수 대기 중",
     subtitle: "모든 멤버가 투표에 찬성했어요.",
     approvals: 4,
     rejections: 0,
-    actionLabel: "투자하러가기",
+    actionLabel: "투자하러 가기",
     actionTo: "/group-account/confirm-invest",
     imageSrc: "/images/Logo-success.png",
-    accentClassName: "text-[#A7D979]",
+    accentClassName: "text-secondary",
   },
   fail: {
     title: "매수 실패",
@@ -47,7 +45,7 @@ const resultStateMap: Record<VoteResultTone, VoteResultState> = {
     actionTo: "/group-account/vote",
     actionIconSrc: refreshIcon,
     imageSrc: "/images/Logo-fail.png",
-    accentClassName: "text-[#E16A5D]",
+    accentClassName: "text-red",
   },
 };
 
@@ -56,18 +54,26 @@ export function GroupAccountVoteResultView({
 }: GroupAccountVoteResultViewProps) {
   const navigate = useNavigate();
   const resultState = resultStateMap[tone];
+  const isFail = tone === "fail";
+
+  const approveIconContainerClass = isFail ? "bg-gray-200" : "bg-secondary/20";
+  const approveIconColorClass = isFail ? "text-gray-500" : "text-secondary";
+  const rejectIconContainerClass = isFail ? "bg-red/20" : "bg-gray-200";
+  const rejectIconColorClass = isFail ? "text-red" : "text-gray-500";
+  const approveTextClass = isFail ? "text-[#6F727B]" : "text-[#202126]";
+  const rejectTextClass = isFail ? "text-[#202126]" : "text-[#6F727B]";
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="border-b border-[#E8E8EC] px-4 pb-4 pt-4">
+      <div className=" px-4 pb-4 pt-4">
         <button
           type="button"
           onClick={() => navigate("/group-account")}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EEEEF0] text-[#262626]"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEEEF0] text-[#262626]"
           aria-label="닫기"
         >
           <span
-            className="h-[18px] w-[18px] bg-current"
+            className="h-[15px] w-[15px] bg-current"
             style={getIconStyle("/icons/header/X.svg")}
           />
         </button>
@@ -78,13 +84,13 @@ export function GroupAccountVoteResultView({
           <img
             src={resultState.imageSrc}
             alt=""
-            className="mb-7 h-[180px] w-[180px] object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.08)]"
+            className="mb-7 h-[120px] w-[120px] object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.08)]"
           />
           <h1 className="text-[26px] font-semibold leading-[1.28] tracking-[-0.03em] text-[#1F1F22]">
             투표 종료!
           </h1>
           <p
-            className={`mt-1 text-[26px] font-semibold leading-[1.28] tracking-[-0.03em] ${resultState.accentClassName}`}
+            className={`mt-1 text-[26px] font-extrabold leading-[1.28] tracking-[-0.03em] ${resultState.accentClassName}`}
           >
             {resultState.title}
           </p>
@@ -93,24 +99,58 @@ export function GroupAccountVoteResultView({
           </p>
         </section>
 
-        <section className="mt-20 rounded-[22px] bg-[#EFEFF0] px-6 py-7">
+        <section className="mt-20 rounded-[22px] bg-gray-100 px-6 py-7">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             <div className="flex items-center justify-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DFEBCF]">
-                <img src={approveIcon} alt="" className="h-[18px] w-[18px]" />
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-full ${approveIconContainerClass}`}
+              >
+                <svg
+                  aria-hidden="true"
+                  className={approveIconColorClass}
+                  width="15"
+                  height="12"
+                  viewBox="0 0 15 12"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M5.41667 11.375L0 5.95833L1.875 4.08333L5.41667 7.625L13.0417 0L14.9167 1.875L5.41667 11.375Z"
+                    fill="currentColor"
+                  />
+                </svg>
               </div>
-              <p className="text-[22px] font-semibold tracking-[-0.02em] text-[#202126]">
+              <p
+                className={`text-[20px] font-semibold tracking-[-0.02em] ${approveTextClass}`}
+              >
                 찬성 {resultState.approvals}
               </p>
             </div>
 
-            <div className="h-9 w-px bg-[#DDDEE2]" />
+            <div className="h-9 w-px bg-gray-300" />
 
             <div className="flex items-center justify-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DDDDE2]">
-                <img src={rejectIcon} alt="" className="h-[18px] w-[18px]" />
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-full ${rejectIconContainerClass}`}
+              >
+                <svg
+                  aria-hidden="true"
+                  className={rejectIconColorClass}
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M1.16667 11.6667L0 10.5L4.66667 5.83333L0 1.16667L1.16667 0L5.83333 4.66667L10.5 0L11.6667 1.16667L7 5.83333L11.6667 10.5L10.5 11.6667L5.83333 7L1.16667 11.6667Z"
+                    fill="currentColor"
+                  />
+                </svg>
               </div>
-              <p className="text-[22px] font-semibold tracking-[-0.02em] text-[#6F727B]">
+              <p
+                className={`text-[20px] font-semibold tracking-[-0.02em] ${rejectTextClass}`}
+              >
                 반대 {resultState.rejections}
               </p>
             </div>
@@ -138,7 +178,7 @@ export function GroupAccountVoteResultView({
               <span className="text-[18px] font-medium tracking-[-0.02em] text-[#26272D]">
                 총 투자 금액
               </span>
-              <span className="text-[18px] font-semibold tracking-[-0.02em] text-[#7C7AE8]">
+              <span className="text-[18px] font-semibold tracking-[-0.02em] text-primary">
                 {formatKRW(groupAccountVoteProposal.amountKRW)}원
               </span>
             </div>
@@ -147,7 +187,7 @@ export function GroupAccountVoteResultView({
 
         <Link
           to={resultState.actionTo}
-          className="mt-8 flex h-[70px] w-full items-center justify-center gap-3 rounded-[18px] bg-[#7B78DF] text-[18px] font-medium text-white shadow-[0_12px_28px_rgba(123,120,223,0.28)] transition-transform active:scale-[0.98]"
+          className="mt-8 flex h-[70px] w-full items-center justify-center gap-3 rounded-[18px] bg-primary text-[18px] font-medium text-white shadow-[0_12px_28px_rgba(123,120,223,0.28)] transition-transform active:scale-[0.98]"
         >
           {resultState.actionLabel}
           {resultState.actionIconSrc ? (

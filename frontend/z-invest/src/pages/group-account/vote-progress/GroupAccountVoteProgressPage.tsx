@@ -45,19 +45,19 @@ const GroupAccountVoteProgressPage = () => {
             </div>
           </div>
 
-          <h1 className="mt-4 text-[24px] font-extrabold tracking-[-0.04em] text-[#2C2C31]">
+          <h1 className="mt-4 text-[24px] font-bold tracking-[-0.04em] text-[#2C2C31]">
             {groupAccountVoteProposal.stockName} 주식{" "}
             {groupAccountVoteProposal.shares}주 매수
           </h1>
         </section>
 
-        <section className="rounded-[20px] bg-[#F3F3F4] px-4 py-5">
+        <section className="rounded-[20px] bg-gray-100 px-4 py-5">
           <p className="text-[14px] font-semibold leading-8 text-[#4F5057]">
             {groupAccountVoteProposal.reason}
           </p>
         </section>
 
-        <section className="rounded-[20px] bg-[#F3F3F4] px-4 py-5">
+        <section className="rounded-[20px] bg-gray-100 px-4 py-5">
           <p className="text-[16px] font-extrabold text-primary">
             ✦ AI 리스크 분석
           </p>
@@ -93,7 +93,7 @@ const GroupAccountVoteProgressPage = () => {
           </div>
 
           <div className="mt-6 flex items-center justify-between text-[14px] font-bold">
-            <span className="text-[#9DCD6F]">
+            <span className="text-secondary">
               {groupAccountVoteProposal.approveCount}명 찬성
             </span>
             <span className="text-[#B0B3BD]">
@@ -112,7 +112,7 @@ const GroupAccountVoteProgressPage = () => {
             <button
               type="button"
               onClick={() => navigate("/group-account/vote-success")}
-              className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-[#A8D77D] text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98]"
+              className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98]"
             >
               <img src={approveIcon} alt="" className="h-7 w-7" />
               <span className="text-[16px] font-extrabold">찬성</span>
