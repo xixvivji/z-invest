@@ -71,10 +71,14 @@ backend-test:
 frontend-test:
   stage: test
   image: node:24
+  cache:
+    key: frontend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - ~/.npm
   script:
     - cd $FRONTEND_DIR
     - npm ci
-    - npx vitest run
+    - npx vitest run --passWithNoTests # FE에 TEST파일 없으면 패스
 
 ############################
 # BUILD
@@ -104,8 +108,7 @@ frontend-build:
   cache:
     key: frontend-${CI_COMMIT_REF_SLUG}
     paths:
-      - frontend/z-invest/node_modules/
-      - frontend/z-invest/package-lock.json
+      - ~/.npm
   script:
     - cd $FRONTEND_DIR
     - npm ci
