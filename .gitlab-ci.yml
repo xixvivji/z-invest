@@ -81,8 +81,8 @@ frontend-test:
     - ls -la
     - node -v
     - npm -v
-    - cat package.json | grep axios
-    - cat package-lock.json | grep axios | head
+    - grep -n axios package.json || true
+    - grep -n axios package-lock.json || true
     - npm ci
     - npx vitest run --passWithNoTests # FE에 TEST파일 없으면 패스
 
@@ -121,9 +121,10 @@ frontend-build:
     - ls -la
     - node -v
     - npm -v
-    - cat package.json | grep axios
-    - cat package-lock.json | grep axios | head
+    - grep -n axios package.json || true
+    - grep -n axios package-lock.json || true
     - npm ci
+    - npm run build
   artifacts:
     paths:
       - frontend/z-invest/dist
@@ -158,8 +159,8 @@ dependency-frontend:
     - ls -la
     - node -v
     - npm -v
-    - cat package.json | grep axios
-    - cat package-lock.json | grep axios | head
+    - grep -n axios package.json || true
+    - grep -n axios package-lock.json || true
     - npm ci
     - npm audit --audit-level=high
 
