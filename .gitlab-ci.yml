@@ -77,6 +77,12 @@ frontend-test:
       - ~/.npm
   script:
     - cd $FRONTEND_DIR
+    - pwd
+    - ls -la
+    - node -v
+    - npm -v
+    - cat package.json | grep axios
+    - cat package-lock.json | grep axios | head
     - npm ci
     - npx vitest run --passWithNoTests # FE에 TEST파일 없으면 패스
 
