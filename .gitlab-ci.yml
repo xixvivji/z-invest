@@ -111,6 +111,12 @@ frontend-build:
       - ~/.npm
   script:
     - cd $FRONTEND_DIR
+    - pwd
+    - ls -la
+    - node -v
+    - npm -v
+    - cat package.json | grep axios
+    - cat package-lock.json | grep axios | head
     - npm ci
     - npm run build
   artifacts:
@@ -143,6 +149,12 @@ dependency-frontend:
   image: node:24
   script:
     - cd $FRONTEND_DIR
+    - pwd
+    - ls -la
+    - node -v
+    - npm -v
+    - cat package.json | grep axios
+    - cat package-lock.json | grep axios | head
     - npm ci
     - npm audit --audit-level=high
 
