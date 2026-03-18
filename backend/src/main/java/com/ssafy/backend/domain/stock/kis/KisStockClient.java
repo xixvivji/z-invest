@@ -72,6 +72,8 @@ public class KisStockClient {
                 .pbr(doubleValue(output, "pbr"))
                 .eps(longValue(output, "eps"))
                 .bps(longValue(output, "bps"))
+                .fiftyTwoWeekHighPrice(longValue(output, "w52_hgpr"))
+                .fiftyTwoWeekLowPrice(longValue(output, "w52_lwpr"))
                 .source("KIS")
                 .asOf(LocalDateTime.now())
                 .build();

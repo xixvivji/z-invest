@@ -9,9 +9,11 @@ public class StockScheduleProperties {
     private boolean masterEnabled = false;
     private boolean dailyEnabled = false;
     private boolean minuteEnabled = false;
+    private boolean fundamentalsEnabled = false;
     private String masterCron = "0 0 2 * * MON-FRI";
     private String dailyCron = "0 0 17 * * MON-FRI";
     private String minuteCron = "0 */5 9-15 * * MON-FRI";
+    private String fundamentalsCron = "0 0 18 * * MON-FRI";
     private String zone = "Asia/Seoul";
     private int dailyCount = 600;
     private int minuteCount = 390;
@@ -62,6 +64,22 @@ public class StockScheduleProperties {
 
     public void setMinuteCron(String minuteCron) {
         this.minuteCron = minuteCron;
+    }
+
+    public boolean isFundamentalsEnabled() {
+        return fundamentalsEnabled;
+    }
+
+    public void setFundamentalsEnabled(boolean fundamentalsEnabled) {
+        this.fundamentalsEnabled = fundamentalsEnabled;
+    }
+
+    public String getFundamentalsCron() {
+        return fundamentalsCron;
+    }
+
+    public void setFundamentalsCron(String fundamentalsCron) {
+        this.fundamentalsCron = fundamentalsCron;
     }
 
     public String getZone() {

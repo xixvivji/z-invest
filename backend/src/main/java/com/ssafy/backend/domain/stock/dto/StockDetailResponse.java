@@ -59,6 +59,15 @@ public class StockDetailResponse {
     @Schema(description = "주당순자산(BPS)", example = "51822")
     private long bps;
 
+    @Schema(description = "52주 최고가", example = "81000")
+    private long fiftyTwoWeekHighPrice;
+
+    @Schema(description = "52주 최저가", example = "61000")
+    private long fiftyTwoWeekLowPrice;
+
+    @Schema(description = "영업이익률(%)", example = "12.35")
+    private Double operatingProfitMargin;
+
     @Schema(description = "전일 종가", example = "72300")
     private long previousClosePrice;
 
@@ -89,6 +98,9 @@ public class StockDetailResponse {
                 .pbr(price.getPbr())
                 .eps(price.getEps())
                 .bps(price.getBps())
+                .fiftyTwoWeekHighPrice(price.getFiftyTwoWeekHighPrice())
+                .fiftyTwoWeekLowPrice(price.getFiftyTwoWeekLowPrice())
+                .operatingProfitMargin(stock.getOperatingProfitMargin())
                 .previousClosePrice(price.getPreviousClosePrice())
                 .tradingValue(price.getTradingValue())
                 .foreignNetBuyQuantity(price.getForeignNetBuyQuantity())
