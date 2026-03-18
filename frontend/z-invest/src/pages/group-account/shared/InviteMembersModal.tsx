@@ -50,7 +50,7 @@ export function InviteMembersModal({
 
   useEffect(() => {
     if (!open) {
-      setSearchText("");
+      setTimeout(() => setSearchText(""), 0);
       return;
     }
 
@@ -135,7 +135,7 @@ export function InviteMembersModal({
             />
           </div>
 
-          <div className="pb-1 pt-4">
+          <div className="pb-1 pt-4 min-h-[500px]">
             <h3 className="px-0.5 pb-3 text-[12px] font-medium tracking-[-0.01em] text-[#B0B7C3]">
               팔로잉
             </h3>
@@ -176,7 +176,7 @@ export function InviteMembersModal({
                         "flex h-[28px] min-w-[58px] items-center justify-center rounded-full px-4 text-[13px] font-semibold leading-none transition-all",
                         invited
                           ? "min-w-0 bg-transparent px-0 text-[#B0B7C3] hover:text-[#9AA2B2]"
-                          : "bg-[#7B73E8] text-white shadow-[0_6px_14px_rgba(123,115,232,0.26)] hover:bg-[#7168DF]",
+                          : "bg-primary text-white shadow-[0_6px_14px_rgba(123,115,232,0.26)] hover:bg-[#7168DF]",
                       )}
                     >
                       {invited ? "초대됨" : "초대"}

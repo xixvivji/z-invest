@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button/Button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -22,6 +22,7 @@ const GroupAccountVotePage = () => {
   const [reason, setReason] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const isSubmitDisabled =
     !stockName.trim() ||
@@ -44,9 +45,30 @@ const GroupAccountVotePage = () => {
     navigate("/group-account/vote-progress");
   };
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-white">
-      <Header title="투자 제안" />
+      <Header
+        title="투자 제안"
+        backgroundClass={
+          isScrolled
+            ? "bg-white/75 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+            : "bg-white"
+        }
+        borderColor={isScrolled ? "border-gray-200/70" : "border-gray-100"}
+      />
 
       <main className="px-4 pb-6 pt-[84px]">
         <section>
