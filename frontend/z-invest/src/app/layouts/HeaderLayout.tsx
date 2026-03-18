@@ -65,7 +65,7 @@ const getHeaderTitle = (pathname: string): ReactNode => {
   }
   if (pathname === "/group-account/confirm-invest") {
     return (
-      <span className="text-[17px] font-bold text-gray-900">투자 확정</span>
+      <span className="text-[17px] font-normal text-gray-900">투자 확정</span>
     );
   }
 
