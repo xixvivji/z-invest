@@ -1,3 +1,4 @@
+# latest  vs  ${CI_COMMIT_SHORT_SHA}, ${IMAGE_TAG}
 x-backend-env: &backend-env
   SPRING_PROFILES_ACTIVE: prod
   DB_URL: jdbc:postgresql://db:5432/zinvest
@@ -14,7 +15,6 @@ x-backend-env: &backend-env
 
 services:
   nginx-proxy:
-    build: ./infra/nginx
     image: chanyuj/nginx-proxy:latest
     container_name: z-invest-nginx-proxy
     ports:
@@ -28,7 +28,7 @@ services:
     restart: always
 
   backend-blue:
-    image: chanyuj/backend:latest
+    image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-blue
     environment: *backend-env
     networks:
@@ -42,7 +42,7 @@ services:
       retries: 5
 
   backend-green:
-    image: chanyuj/backend:latest
+    image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-green
     environment: *backend-env
     networks:
@@ -56,21 +56,21 @@ services:
       retries: 5
 
   frontend-blue:
-    image: chanyuj/frontend:latest
+    image: chanyuj/frontend:${IMAGE_TAG}
     container_name: frontend-blue
     networks:
       - z-invest-net
     restart: always
 
   frontend-green:
-    image: chanyuj/frontend:latest
+    image: chanyuj/frontend:${IMAGE_TAG}
     container_name: frontend-green
     networks:
       - z-invest-net
     restart: always
 
   ai-blue:
-    image: chanyuj/ai:latest
+    image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-blue
     networks:
       - z-invest-net
@@ -81,7 +81,7 @@ services:
       retries: 5
 
   ai-green:
-    image: chanyuj/ai:latest
+    image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-green
     networks:
       - z-invest-net
@@ -127,16 +127,14 @@ services:
 
   # Monitoring & Logging
   prometheus:
-    build: ./infra/monitoring/prometheus
-    image: chanyuj/prometheus:latest
+    image: chanyuj/prometheus:${IMAGE_TAG}
     container_name: prometheus
     networks:
       - z-invest-net
     restart: always
 
   grafana:
-    build: ./infra/monitoring/grafana
-    image: chanyuj/grafana:latest
+    image: chanyuj/grafana:${IMAGE_TAG}
     container_name: grafana
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
@@ -148,16 +146,14 @@ services:
     restart: always
 
   loki:
-    build: ./infra/monitoring/loki
-    image: chanyuj/loki:latest
+    image: chanyuj/loki:${IMAGE_TAG}
     container_name: loki
     networks:
       - z-invest-net
     restart: always
 
   promtail:
-    build: ./infra/monitoring/promtail
-    image: chanyuj/promtail:latest
+    image: chanyuj/promtail:${IMAGE_TAG}
     container_name: promtail
     volumes:
       - /var/log:/var/log
