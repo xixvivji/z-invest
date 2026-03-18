@@ -175,13 +175,13 @@ function GroupMedia({ group }: { group: GroupItem }) {
       <img
         src={group.imageUrl}
         alt={group.title}
-        className="h-[72px] w-[72px] rounded-[22px] object-cover"
+        className="h-[64px] w-[64px] rounded-[20px] object-cover"
       />
     );
   }
 
   return (
-    <div className="flex h-[72px] w-[72px] items-center justify-center rounded-[22px] bg-[#E3E6EE]">
+    <div className="flex h-[64px] w-[64px] items-center justify-center rounded-[20px] bg-[#E3E6EE]">
       {group.visual === "stock" ? <StockVisualIcon /> : <PlaneVisualIcon />}
     </div>
   );
@@ -195,7 +195,7 @@ function ActionChip({
   tone?: "default" | "danger";
 }) {
   const baseClassName =
-    "inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] font-medium tracking-[-0.02em]";
+    "inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] font-medium tracking-[-0.02em]";
   const toneClassName =
     tone === "danger"
       ? "bg-[#FFF1F0] text-[#EB6155]"
@@ -211,45 +211,43 @@ function ActionChip({
 
 function GroupCard({ group }: { group: GroupItem }) {
   return (
-    <article className="rounded-[30px] border border-[#E6E8EE] bg-white px-4 py-4 shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+    <article className="rounded-[30px] border border-[#E6E8EE] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
       <div className="flex items-center gap-3">
         <GroupMedia group={group} />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[#F0EEFF] px-2 py-1 text-[10px] font-medium text-[#8D84F4]">
-                  {group.role}
-                </span>
-                <h3 className="truncate text-[14px] font-semibold tracking-[-0.02em] text-[#2B3040]">
-                  {group.title}
-                  {group.emoji ? ` ${group.emoji}` : ""}
-                </h3>
-              </div>
-
-              <p className="mt-2 text-[11px] font-medium text-[#8B92A3]">
-                멤버 {group.members}명 • {group.deadline}
-              </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-[#F0EEFF] px-2 py-1 text-[10px] font-medium text-[#8D84F4]">
+                {group.role}
+              </span>
+              <h3 className="truncate text-[14px] font-semibold tracking-[-0.02em] text-[#2B3040]">
+                {group.title}
+                {group.emoji ? ` ${group.emoji}` : ""}
+              </h3>
             </div>
 
-            <button
-              type="button"
-              className="mt-1 text-[#A8AEBC]"
-              aria-label={`${group.title} 상세 보기`}
-            >
-              <ChevronRightIcon />
-            </button>
+            <p className="mt-1 text-[11px] font-medium text-[#8B92A3]">
+              멤버 {group.members}명 • {group.deadline}
+            </p>
           </div>
 
           {group.showActions ? (
-            <div className="mt-4 flex flex-nowrap gap-1.5 overflow-hidden">
+            <div className="mt-2 flex flex-nowrap gap-1.5 overflow-hidden">
               <ActionChip label="수정" />
               <ActionChip label="통장 관리" />
               <ActionChip label="삭제" tone="danger" />
             </div>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          className="shrink-0 text-[#A8AEBC]"
+          aria-label={`${group.title} 상세 보기`}
+        >
+          <ChevronRightIcon />
+        </button>
       </div>
     </article>
   );
@@ -269,7 +267,7 @@ const GroupAccountListPage = () => {
         }
       />
 
-      <main className="mx-auto w-full max-w-[360px] px-4 pb-5 pt-[72px]">
+      <main className="mx-auto w-full max-w-[360px] px-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] pt-[72px]">
         <section className="flex items-center gap-4 py-3">
           <div className="h-16 w-16 overflow-hidden rounded-full border border-[#D8DBE3] bg-white">
             <img
@@ -305,9 +303,9 @@ const GroupAccountListPage = () => {
           <button
             type="button"
             onClick={() => navigate("/group-account/create")}
-            className="flex w-full flex-col items-center justify-center gap-4 rounded-[30px] border-2 border-dashed border-[#D8D4F7] bg-transparent px-6 py-8 text-[#8B84F4]"
+            className="flex w-full flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-[#D8D4F7] bg-transparent px-4 py-3 text-[#8B84F4]"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0EEFF]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F0EEFF]">
               <PlusIcon />
             </div>
             <span className="text-[14px] font-medium">새 그룹 만들기</span>
