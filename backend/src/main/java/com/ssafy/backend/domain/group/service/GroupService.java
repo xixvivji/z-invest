@@ -40,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GroupService {
 
     private static final int MAX_GROUPS_PER_LEADER = 5;
+    private static final int MAX_GROUP_MEMBER_COUNT = 6;
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -227,6 +228,8 @@ public class GroupService {
         Member invitee = memberRepository.findByUserId(inviteeUserId)
                 .orElseThrow(() -> new IllegalArgumentException("초대 대상 회원을 찾을 수 없습니다: " + inviteeUserId));
 
+        validateGroupCapacityForInvitation(group);
+
         if (groupMemberRepository.existsByGroupAndUserKey(group, invitee.getUserKey())) {
             throw new IllegalStateException("이미 그룹에 참여 중인 회원입니다.");
         }
@@ -272,6 +275,10 @@ public class GroupService {
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new IllegalStateException("이미 처리된 초대입니다.");
+        }
+
+        if (groupMemberRepository.countByGroup(invitation.getGroup()) >= MAX_GROUP_MEMBER_COUNT) {
+            throw new IllegalStateException("洹몃９ ?뺤썝??理쒕? " + MAX_GROUP_MEMBER_COUNT + "紐낆쓽 硫ㅻ쾭留?李몄뿬?????덉뒿?덈떎.");
         }
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
@@ -483,6 +490,14 @@ public class GroupService {
     private void validateGroupMember(Group group, String userKey) {
         if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
             throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
+        }
+    }
+
+    private void validateGroupCapacityForInvitation(Group group) {
+        long currentMembers = groupMemberRepository.countByGroup(group);
+        long pendingInvitations = invitationRepository.countByGroupAndStatus(group, InvitationStatus.PENDING);
+        if (currentMembers + pendingInvitations >= MAX_GROUP_MEMBER_COUNT) {
+            throw new IllegalStateException("洹몃９ ?뺤썝??理쒕? " + MAX_GROUP_MEMBER_COUNT + "紐낆쓽 硫ㅻ쾭留?李몄뿬?????덉뒿?덈떎.");
         }
     }
 

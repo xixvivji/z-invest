@@ -15,4 +15,6 @@ public interface GroupInvitationRepository extends JpaRepository<GroupInvitation
     Optional<GroupInvitation> findByGroupAndInviteeUserIdAndStatus(Group group, String inviteeUserId, InvitationStatus status);
 
     boolean existsByGroupAndInviteeUserIdAndStatus(Group group, String inviteeUserId, InvitationStatus status);
+
+    long countByGroupAndStatus(Group group, InvitationStatus status);
 }
