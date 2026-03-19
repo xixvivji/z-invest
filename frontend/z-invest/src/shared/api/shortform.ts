@@ -40,18 +40,18 @@ export const fetchShortformFeed = async (params: ShortformFeedParams) => {
 };
 
 export interface ProfileShortformsParams {
+  userId: number;
   cursor?: string;
   size?: number;
 }
 
-const PROFILE_SHORTFORMS_ENDPOINT = "/shortforms/profile";
-
 export const fetchMyProfileShortforms = async (
-  params: ProfileShortformsParams = {},
+  params: ProfileShortformsParams,
 ): Promise<ApiResponse<ShortformProfileCursorResponse>> => {
+  const { userId, ...queryParams } = params;
   const { data } = await axios.get<ApiResponse<ShortformProfileCursorResponse>>(
-    PROFILE_SHORTFORMS_ENDPOINT,
-    { params },
+    `/v1/users/${userId}/shortforms`,
+    { params: queryParams },
   );
   return data;
 };
