@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { StockSearchResult } from "@/shared/api/stock";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -483,7 +484,9 @@ const OrdersPage = () => {
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
-          setSearchStock(stock);
+          const stockName =
+            typeof stock === "string" ? stock : (stock as StockSearchResult).name;
+          setSearchStock(stockName);
           let code: string | undefined;
           if (typeof stock === "string") {
             code = stock;
