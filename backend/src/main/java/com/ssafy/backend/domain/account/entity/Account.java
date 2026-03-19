@@ -40,6 +40,9 @@ public class Account {
 
     private String currency;
 
+    @Column(name = "account_pin_hash")
+    private String accountPinHash;
+
     @Column(name = "created_at")
     private String createdAt;
 }

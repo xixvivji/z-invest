@@ -1,13 +1,15 @@
 package com.ssafy.backend.domain.account.controller;
 
+import com.ssafy.backend.domain.account.dto.CreateDemandDepositAccountRequest;
+import com.ssafy.backend.domain.account.dto.TransferRequest;
+import com.ssafy.backend.domain.account.dto.UpdateAccountPinRequest;
+import com.ssafy.backend.domain.account.dto.VerifyAccountPinRequest;
 import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.global.config.SsafyApiProperties;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -51,9 +53,16 @@ public class DemandDepositController {
                     """
     )
     @PostMapping("/account")
-    public Map<String, Object> createAccount(@RequestBody Map<String, String> req) {
-        String typeNo = req.getOrDefault("accountTypeUniqueNo", props.getAccountTypeUniqueNo());
-        return service.createAccount(req.get("userKey"), typeNo);
+    public Map<String, Object> createAccount(@Valid @RequestBody CreateDemandDepositAccountRequest req) {
+        String typeNo = req.getAccountTypeUniqueNo() == null || req.getAccountTypeUniqueNo().isBlank()
+                ? props.getAccountTypeUniqueNo()
+                : req.getAccountTypeUniqueNo();
+        return service.createAccount(
+                req.getUserKey(),
+                typeNo,
+                req.getAccountPin(),
+                req.getAccountName()
+        );
     }
 
     @Operation(summary = "금융망 계좌 목록 조회", description = "금융망 기준 계좌 목록을 조회합니다.")
@@ -121,6 +130,27 @@ public class DemandDepositController {
         return service.updateAccountNickname(req.get("userKey"), accountNo, req.get("accountName"));
     }
 
+    @PostMapping("/ui/accounts/{accountNo}/pin/verify")
+    public Map<String, Object> verifyAccountPin(
+            @PathVariable String accountNo,
+            @Valid @RequestBody VerifyAccountPinRequest req
+    ) {
+        return service.verifyAccountPin(req.getUserKey(), accountNo, req.getAccountPin());
+    }
+
+    @PatchMapping("/ui/accounts/{accountNo}/pin")
+    public Object updateAccountPin(
+            @PathVariable String accountNo,
+            @Valid @RequestBody UpdateAccountPinRequest req
+    ) {
+        return service.updateAccountPin(
+                req.getUserKey(),
+                accountNo,
+                req.getCurrentAccountPin(),
+                req.getNewAccountPin()
+        );
+    }
+
     @Operation(summary = "계좌 상세 조회", description = "금융망 기준 계좌 상세 정보를 조회합니다.")
     @PostMapping("/account/detail")
     public Map<String, Object> getAccount(@RequestBody Map<String, String> req) {
@@ -184,14 +214,15 @@ public class DemandDepositController {
                     """
     )
     @PostMapping("/account/transfer")
-    public Map<String, Object> transfer(@RequestBody Map<String, String> req) {
+    public Map<String, Object> transfer(@Valid @RequestBody TransferRequest req) {
         return service.transfer(
-                req.get("userKey"),
-                req.get("depositAccountNo"),
-                req.get("withdrawalAccountNo"),
-                req.get("transactionBalance"),
-                req.get("depositTransactionSummary"),
-                req.get("withdrawalTransactionSummary")
+                req.getUserKey(),
+                req.getDepositAccountNo(),
+                req.getWithdrawalAccountNo(),
+                req.getTransactionBalance(),
+                req.getDepositTransactionSummary(),
+                req.getWithdrawalTransactionSummary(),
+                req.getAccountPin()
         );
     }
 
