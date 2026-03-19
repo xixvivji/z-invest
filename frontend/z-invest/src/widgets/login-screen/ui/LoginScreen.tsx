@@ -3,8 +3,8 @@ import { getSsafyLoginUrl, parseAuthCallbackHash } from "@/shared/api/auth";
 import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const ACCESS_TOKEN_KEY = "ssafy_access_token";
-const REFRESH_TOKEN_KEY = "ssafy_refresh_token";
+const ACCESS_TOKEN_KEY = "accessToken";
+const REFRESH_TOKEN_KEY = "refreshToken";
 
 export const LoginScreen = () => {
   const navigate = useNavigate();
