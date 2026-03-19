@@ -1,8 +1,10 @@
 package com.ssafy.backend.domain.stock.controller;
 
 import com.ssafy.backend.domain.stock.dto.StockBackfillResponse;
+import com.ssafy.backend.domain.stock.dto.StockFundamentalSyncResponse;
 import com.ssafy.backend.domain.stock.dto.StockMasterImportResponse;
 import com.ssafy.backend.domain.stock.service.StockBackfillService;
+import com.ssafy.backend.domain.stock.service.StockFundamentalSyncService;
 import com.ssafy.backend.domain.stock.service.StockMasterImportService;
 import com.ssafy.backend.global.response.ApiResponse;
 import com.ssafy.backend.global.response.ApiResponses;
@@ -25,6 +27,7 @@ public class StockBatchController {
 
     private final StockMasterImportService stockMasterImportService;
     private final StockBackfillService stockBackfillService;
+    private final StockFundamentalSyncService stockFundamentalSyncService;
 
     @Operation(summary = "코스피 종목 마스터 적재", description = "코스피 종목 메타 정보를 읽어 신규 추가, 변경 반영, 비활성화를 수행합니다.")
     @PostMapping("/master/import")
@@ -74,5 +77,14 @@ public class StockBatchController {
             @RequestParam(defaultValue = "390") int count
     ) {
         return ApiResponses.ok(stockBackfillService.backfillMinute(stockCode, count));
+    }
+
+    @Operation(summary = "펀더멘털 지표 동기화", description = "KIS 52주 고저가와 DART 영업이익률을 계산해 DB에 저장합니다.")
+    @PostMapping("/fundamentals/sync")
+    public ResponseEntity<ApiResponse<StockFundamentalSyncResponse>> syncFundamentals(
+            @Parameter(description = "특정 종목만 동기화할 경우 종목코드", example = "005930")
+            @RequestParam(required = false) String stockCode
+    ) {
+        return ApiResponses.ok(stockFundamentalSyncService.sync(stockCode));
     }
 }

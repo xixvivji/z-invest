@@ -67,6 +67,12 @@ public class StockPriceResponse {
     @Schema(description = "주당순자산(BPS)", example = "51822")
     private long bps;
 
+    @Schema(description = "52주 최고가", example = "81000")
+    private long fiftyTwoWeekHighPrice;
+
+    @Schema(description = "52주 최저가", example = "61000")
+    private long fiftyTwoWeekLowPrice;
+
     @Schema(description = "시세 데이터 출처", example = "KIS")
     private String source;
 

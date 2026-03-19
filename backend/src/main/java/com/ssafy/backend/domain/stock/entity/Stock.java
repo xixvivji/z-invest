@@ -47,6 +47,14 @@ public class Stock {
     @Builder.Default
     private boolean active = true;
 
+    private Long fiftyTwoWeekHighPrice;
+
+    private Long fiftyTwoWeekLowPrice;
+
+    private Double operatingProfitMargin;
+
+    private LocalDateTime fundamentalsUpdatedAt;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

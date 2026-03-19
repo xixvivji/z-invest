@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.stock.support;
 
 import com.ssafy.backend.domain.stock.service.StockBackfillService;
+import com.ssafy.backend.domain.stock.service.StockFundamentalSyncService;
 import com.ssafy.backend.domain.stock.service.StockMasterImportService;
 import com.ssafy.backend.global.config.StockScheduleProperties;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public class StockScheduler {
     private final StockScheduleProperties stockScheduleProperties;
     private final StockMasterImportService stockMasterImportService;
     private final StockBackfillService stockBackfillService;
+    private final StockFundamentalSyncService stockFundamentalSyncService;
 
     @Scheduled(cron = "${stock.schedule.master-cron:0 0 2 * * MON-FRI}", zone = "${stock.schedule.zone:Asia/Seoul}")
     public void syncKospiMaster() {
@@ -48,5 +50,16 @@ public class StockScheduler {
         log.info("Starting scheduled KOSPI minute backfill.");
         stockBackfillService.backfillMinute(null, stockScheduleProperties.getMinuteCount());
         log.info("Finished scheduled KOSPI minute backfill.");
+    }
+
+    @Scheduled(cron = "${stock.schedule.fundamentals-cron:0 0 18 * * MON-FRI}", zone = "${stock.schedule.zone:Asia/Seoul}")
+    public void syncFundamentals() {
+        if (!stockScheduleProperties.isFundamentalsEnabled()) {
+            return;
+        }
+
+        log.info("Starting scheduled KOSPI fundamentals sync.");
+        stockFundamentalSyncService.sync(null);
+        log.info("Finished scheduled KOSPI fundamentals sync.");
     }
 }
