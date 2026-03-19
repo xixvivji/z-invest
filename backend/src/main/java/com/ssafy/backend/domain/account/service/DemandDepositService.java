@@ -252,8 +252,16 @@ public class DemandDepositService {
             String withdrawalAccountNo,
             String transactionBalance,
             String depositTransactionSummary,
-            String withdrawalTransactionSummary
+            String withdrawalTransactionSummary,
+            String accountPin
     ) {
+        Account account = getOwnedAccount(userKey, withdrawalAccountNo);
+        validateAccountPin(accountPin);
+        if (account.getAccountPinHash() == null
+                || !passwordEncoder.matches(accountPin, account.getAccountPinHash())) {
+            throw new IllegalArgumentException("계좌 비밀번호가 일치하지 않습니다.");
+        }
+
         return client.transfer(
                 userKey,
                 depositAccountNo,
