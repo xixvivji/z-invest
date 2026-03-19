@@ -1,5 +1,5 @@
 // 동영상 업로드 관련 API 예시
-import axios from "@/shared/api/axios";
+import axios from "@/shared/api/base";
 
 export const uploadVideo = async (file: File) => {
   const formData = new FormData();

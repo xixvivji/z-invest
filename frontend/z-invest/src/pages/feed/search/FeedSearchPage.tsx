@@ -1,63 +1,64 @@
 import { useState } from "react";
-import Header from "@/widgets/header/Header";
 import FeedCardGrid from "@/widgets/feed-card-grid/FeedCardGrid";
 import StockSearchBar from "@/widgets/stock-search/StockSearchBar";
+import { searchShortforms } from "@/shared/api/shortform";
+import Header from "@/widgets/header/Header";
 
-type Feed = {
-  id: number;
-  thumbnail: string;
+interface ShortformFeed {
+  shortformId: string;
+  thumbnailUrl: string;
   title: string;
-  author: string;
-  authorImage: string;
-  views: string;
-  price: string;
-  status: "up" | "down" | "same";
-};
+  uploaderInfo?: {
+    nickname: string;
+    profileImageUrl: string;
+  };
+  viewCount: number;
+  // 필요한 필드 추가 가능
+}
 
 export default function FeedSearchPage() {
-  const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [feeds, setFeeds] = useState<ShortformFeed[]>([]);
   const [loading, setLoading] = useState(false);
   const [stock, setStock] = useState("");
-  const [sort, setSort] = useState<"popular" | "latest">("popular");
-
-  const mockFetch = () => {
-    const newFeeds: Feed[] = Array.from({ length: 6 }, () => ({
-      id: Math.random(),
-      thumbnail: "/images/thumb1.png",
-      title: "삼성전자 장기투자 전략 공개",
-      author: "주식요정",
-      authorImage: "/images/profile1.png",
-      views: "120K",
-      price: "78,500",
-      status: ["up", "down", "same"][Math.floor(Math.random() * 3)] as
-        | "up"
-        | "down"
-        | "same",
-    }));
-
-    setFeeds((prev) => [...prev, ...newFeeds]);
-  };
+  const [sort, setSort] = useState<"POPULAR" | "LATEST">("POPULAR");
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [hasMore, setHasMore] = useState(true);
 
   const handleSearch = (s: string) => {
     setStock(s);
     setFeeds([]);
-    setLoading(true);
+    setCursor(undefined);
+    setHasMore(true);
+    fetchFeeds(s, sort, undefined, true);
+  };
 
-    setTimeout(() => {
-      mockFetch();
+  const fetchFeeds = async (
+    keyword: string,
+    sortType: "POPULAR" | "LATEST",
+    nextCursor?: string,
+    isNewSearch?: boolean,
+  ) => {
+    setLoading(true);
+    try {
+      const res = await searchShortforms({
+        keyword,
+        sort: sortType,
+        cursor: nextCursor,
+        size: 10,
+      });
+      setFeeds((prev) =>
+        isNewSearch ? res.data.items : [...prev, ...res.data.items],
+      );
+      setCursor(res.data.nextCursor);
+      setHasMore(res.data.hasMore);
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   const loadMore = () => {
-    if (loading) return;
-
-    setLoading(true);
-
-    setTimeout(() => {
-      mockFetch();
-      setLoading(false);
-    }, 1000);
+    if (loading || !hasMore) return;
+    fetchFeeds(stock, sort, cursor);
   };
 
   return (
@@ -84,9 +85,15 @@ export default function FeedSearchPage() {
           <div className="flex px-4 mt-3 mb-3">
             <div className="flex bg-gray-100 rounded-full p-1 w-full">
               <button
-                onClick={() => setSort("popular")}
+                onClick={() => {
+                  setSort("POPULAR");
+                  setFeeds([]);
+                  setCursor(undefined);
+                  setHasMore(true);
+                  fetchFeeds(stock, "POPULAR", undefined, true);
+                }}
                 className={`flex-1 py-1 text-sm rounded-full ${
-                  sort === "popular"
+                  sort === "POPULAR"
                     ? "bg-white shadow text-primary"
                     : "text-gray-400"
                 }`}
@@ -95,9 +102,15 @@ export default function FeedSearchPage() {
               </button>
 
               <button
-                onClick={() => setSort("latest")}
+                onClick={() => {
+                  setSort("LATEST");
+                  setFeeds([]);
+                  setCursor(undefined);
+                  setHasMore(true);
+                  fetchFeeds(stock, "LATEST", undefined, true);
+                }}
                 className={`flex-1 py-1.5 text-sm rounded-full ${
-                  sort === "latest"
+                  sort === "LATEST"
                     ? "bg-white shadow text-primary"
                     : "text-gray-400"
                 }`}
@@ -108,7 +121,20 @@ export default function FeedSearchPage() {
           </div>
 
           {/* 피드 */}
-          <FeedCardGrid feeds={feeds} loading={loading} loadMore={loadMore} />
+          <FeedCardGrid
+            feeds={feeds.map((feed) => ({
+              id: Number(feed.shortformId),
+              thumbnail: feed.thumbnailUrl,
+              title: feed.title,
+              author: feed.uploaderInfo?.nickname ?? "",
+              authorImage: feed.uploaderInfo?.profileImageUrl ?? "",
+              views: String(feed.viewCount),
+              price: "-",
+              status: "same",
+            }))}
+            loading={loading}
+            loadMore={loadMore}
+          />
         </>
       )}
     </div>
