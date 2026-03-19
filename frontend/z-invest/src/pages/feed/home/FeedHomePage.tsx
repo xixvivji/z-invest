@@ -1,7 +1,7 @@
 // src/pages/feed/ui/FeedHomePage.tsx
 
 import { useEffect, useState } from "react";
-import { FeedItem } from "@/features/feed/ui/FeedItem";
+import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { fetchShortformFeed } from "@/shared/api/shortform";
 

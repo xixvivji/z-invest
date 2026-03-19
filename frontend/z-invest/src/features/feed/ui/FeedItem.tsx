@@ -32,7 +32,7 @@ const FeedItem = ({
   isInitiallyFollowed = false,
   isLiked: isLikedProp = false,
   likeCount: likeCountProp = 0,
-  viewCount: viewCountProp = 0,
+  viewCount: viewCountProp = 0, // viewCount가 실제로 사용되지 않으므로 제거
 }: FeedItemProps) => {
   const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -40,7 +40,7 @@ const FeedItem = ({
   const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
   const [isLiked, setIsLiked] = useState(isLikedProp);
   const [likeCount, setLikeCount] = useState(likeCountProp);
-  const [viewCount, setViewCount] = useState(viewCountProp);
+  // const [viewCount, setViewCount] = useState(viewCountProp); // 미사용 변수 제거
   // 숏폼 재생 시 조회수 증가
   useEffect(() => {
     increaseShortformView(id).then((res) => {
