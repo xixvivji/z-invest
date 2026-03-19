@@ -53,7 +53,12 @@ public class DemandDepositController {
     @PostMapping("/account")
     public Map<String, Object> createAccount(@RequestBody Map<String, String> req) {
         String typeNo = req.getOrDefault("accountTypeUniqueNo", props.getAccountTypeUniqueNo());
-        return service.createAccount(req.get("userKey"), typeNo);
+        return service.createAccount(
+                req.get("userKey"),
+                typeNo,
+                req.get("accountPin"),
+                req.get("accountName")
+        );
     }
 
     @Operation(summary = "금융망 계좌 목록 조회", description = "금융망 기준 계좌 목록을 조회합니다.")
@@ -119,6 +124,21 @@ public class DemandDepositController {
     @PatchMapping("/ui/accounts/{accountNo}/nickname")
     public Object updateAccountNickname(@PathVariable String accountNo, @RequestBody Map<String, String> req) {
         return service.updateAccountNickname(req.get("userKey"), accountNo, req.get("accountName"));
+    }
+
+    @PostMapping("/ui/accounts/{accountNo}/pin/verify")
+    public Map<String, Object> verifyAccountPin(@PathVariable String accountNo, @RequestBody Map<String, String> req) {
+        return service.verifyAccountPin(req.get("userKey"), accountNo, req.get("accountPin"));
+    }
+
+    @PatchMapping("/ui/accounts/{accountNo}/pin")
+    public Object updateAccountPin(@PathVariable String accountNo, @RequestBody Map<String, String> req) {
+        return service.updateAccountPin(
+                req.get("userKey"),
+                accountNo,
+                req.get("currentAccountPin"),
+                req.get("newAccountPin")
+        );
     }
 
     @Operation(summary = "계좌 상세 조회", description = "금융망 기준 계좌 상세 정보를 조회합니다.")
