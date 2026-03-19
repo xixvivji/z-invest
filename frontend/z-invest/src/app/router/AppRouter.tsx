@@ -126,6 +126,7 @@ export function AppRouter() {
 
           {/* stock */}
           <Route path="/stock" element={<StockHomePage />} />
+          <Route path="/stock/:stockCode" element={<StockHomePage />} />
           <Route path="/stock/buy" element={<StockBuySellPage />} />
           <Route path="/stock/sell" element={<StockBuySellPage />} />
 
