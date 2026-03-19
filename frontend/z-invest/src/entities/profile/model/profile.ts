@@ -10,7 +10,7 @@ export interface ProfileResponse {
   email: string;
   name: string;
   provider: string;
-  userKey: string;
+  userKey: string | null;
   userId: string;
   financialInstitution: string | null;
   financialLinkedAt: string | null;

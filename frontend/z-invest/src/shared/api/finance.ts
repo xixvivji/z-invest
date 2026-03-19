@@ -1,13 +1,12 @@
-import axios from "axios";
+import base from "@/shared/api/base";
 
-// 금융망 userKey 조회/자동 발급
-export async function getFinanceUserKey() {
-  const res = await axios.post("/api/v1/finance/userkey");
-  return res.data;
+interface FinanceUserKeyResponse {
+  userKey: string;
+  userId: string;
+  status: string;
 }
 
-// 금융망 연동 현황 조회
-export async function getFinanceLinkStatus() {
-  const res = await axios.get("/api/v1/finance/me");
-  return res.data;
-}
+export const provisionFinanceUserKey = async () => {
+  const { data } = await base.post<FinanceUserKeyResponse>("/v1/finance/userkey");
+  return data;
+};
