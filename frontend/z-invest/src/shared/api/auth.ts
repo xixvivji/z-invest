@@ -3,7 +3,14 @@ import base from "./base";
 // SSAFY 로그인 URL 반환
 export async function getSsafyLoginUrl() {
   const res = await base.get("/v1/auth/ssafy/authorize");
-  return res.data.redirectUrl as string;
+  const redirectUrl =
+    res.data?.redirectUrl ?? res.data?.data?.redirectUrl ?? null;
+
+  if (!redirectUrl) {
+    throw new Error("SSAFY redirectUrl not found in authorize response.");
+  }
+
+  return redirectUrl as string;
 }
 
 // Access Token 갱신 (Refresh)
