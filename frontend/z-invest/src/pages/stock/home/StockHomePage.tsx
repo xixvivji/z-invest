@@ -14,6 +14,12 @@ import type {
   StockCandlesResponse,
   StockPrice,
 } from "@/shared/api/stock";
+import {
+  addFavorite,
+  removeFavorite,
+  getFavorites,
+  type StockFavorite,
+} from "@/shared/api/favorites";
 
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import ChartTabs from "@/widgets/stockChart/ChartTabs";
@@ -27,6 +33,14 @@ import TradeButtons from "@/features/tradeStock/TradeButtons";
 
 const StockHomePage = () => {
   const { stockCode } = useParams<{ stockCode: string }>();
+  const [isFavorite, setIsFavorite] = useState(false);
+  // 관심종목 상태 동기화
+  useEffect(() => {
+    if (!stockCode) return;
+    getFavorites().then((list: StockFavorite[]) => {
+      setIsFavorite(list.some((item) => item.code === stockCode));
+    });
+  }, [stockCode]);
   const [reportOpen, setReportOpen] = useState(false);
   const [chartType, setChartType] = useState<ChartType>("day");
   const [detail, setDetail] = useState<StockDetail | null>(null);
@@ -97,10 +111,32 @@ const StockHomePage = () => {
           )
         }
         rightContent={
-          <button className="w-10 h-10 flex items-center justify-end">
+          <button
+            className="w-10 h-10 flex items-center justify-end"
+            onClick={async () => {
+              if (!stockCode) return;
+              try {
+                if (isFavorite) {
+                  await removeFavorite(stockCode);
+                  setIsFavorite(false);
+                  alert("관심종목에서 삭제되었습니다.");
+                } else {
+                  await addFavorite(stockCode);
+                  setIsFavorite(true);
+                  alert("관심종목에 추가되었습니다.");
+                }
+              } catch {
+                alert("처리에 실패했습니다.");
+              }
+            }}
+          >
             <span
               className="bg-current"
-              style={getIconStyle("/icons/header/heart.svg")}
+              style={getIconStyle(
+                isFavorite
+                  ? "/icons/header/heart-fill.svg"
+                  : "/icons/header/heart.svg",
+              )}
             />
           </button>
         }

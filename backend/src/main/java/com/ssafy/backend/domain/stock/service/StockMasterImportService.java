@@ -23,6 +23,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -146,14 +150,38 @@ public class StockMasterImportService {
         }
 
         try {
-            byte[] body = restTemplate.getForObject(stockMasterProperties.getKospiSourceUrl(), byte[].class);
-            if (body == null || body.length == 0) {
-                throw new ServiceUnavailableException("Stock master source is empty.");
-            }
-            return new String(body, Charset.forName(stockMasterProperties.getCharset()));
+            return downloadSource(stockMasterProperties.getKospiSourceUrl());
         } catch (RestClientException exception) {
+            if (StringUtils.hasText(stockMasterProperties.getKospiFallbackSourceUrl())) {
+                try {
+                    return downloadSource(stockMasterProperties.getKospiFallbackSourceUrl());
+                } catch (RestClientException ignored) {
+                    throw new ServiceUnavailableException("Failed to download KOSPI stock master source.");
+                }
+            }
             throw new ServiceUnavailableException("Failed to download KOSPI stock master source.");
         }
+    }
+
+    private String downloadSource(String sourceUrl) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.USER_AGENT, stockMasterProperties.getUserAgent());
+        headers.set(HttpHeaders.REFERER, stockMasterProperties.getReferer());
+        headers.set(HttpHeaders.ACCEPT_LANGUAGE, stockMasterProperties.getAcceptLanguage());
+        headers.set(HttpHeaders.ACCEPT, "text/csv,application/vnd.ms-excel,text/plain,*/*");
+        headers.set(HttpHeaders.CACHE_CONTROL, "no-cache");
+
+        ResponseEntity<byte[]> response = restTemplate.exchange(
+                sourceUrl,
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                byte[].class
+        );
+        byte[] body = response.getBody();
+        if (body == null || body.length == 0) {
+            throw new ServiceUnavailableException("Stock master source is empty.");
+        }
+        return new String(body, Charset.forName(stockMasterProperties.getCharset()));
     }
 
     private String readLocalFile(Path path) {

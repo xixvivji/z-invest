@@ -121,7 +121,7 @@ const FeedItem = ({
         <div className="pointer-events-auto">
           <Button
             variant="primary"
-            onClick={() => navigate("/stock")}
+            onClick={() => navigate(`/stock/${stockCode}`)}
             className="-mb-3 !bg-primary w-full h-[42px] text-[17px] gap-3 shadow-lg"
           >
             {renderIcon(icons.money, "text-white", "w-5 h-5", {})}

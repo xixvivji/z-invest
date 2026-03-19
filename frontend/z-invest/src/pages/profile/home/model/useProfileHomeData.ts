@@ -23,6 +23,7 @@ interface ProfileHomeAccountViewModel {
 }
 
 export interface ProfileHomeProfileViewModel {
+  appUserId: number;
   name: string;
   handle: string;
   profileImageUrl: string | null;
@@ -90,6 +91,7 @@ const maskAccountNumber = (accountNo: string) => {
 const mapProfile = (
   profile: ProfileResponse,
 ): ProfileHomeProfileViewModel => ({
+  appUserId: profile.appUserId,
   name: profile.name,
   handle: profile.userId ? `@${profile.userId}` : "@-",
   // TODO: Swagger profile response does not currently expose a profile image field.
@@ -177,7 +179,13 @@ export const useProfileHomeData = (activeTab: TabId) => {
     }));
 
     try {
+      const profile = profileState.data;
+      if (!profile) {
+        throw new Error("프로필 정보가 아직 준비되지 않았습니다.");
+      }
+
       const response = await fetchMyProfileShortforms({
+        userId: profile.appUserId,
         size: PROFILE_SHORTFORMS_PAGE_SIZE,
       });
 
@@ -221,7 +229,7 @@ export const useProfileHomeData = (activeTab: TabId) => {
 
     shortformsRequestedRef.current = true;
     void loadMyShortforms();
-  }, [activeTab, profileState.initialized]);
+  }, [activeTab, profileState.data, profileState.initialized]);
 
   return {
     profile: profileState.data,
