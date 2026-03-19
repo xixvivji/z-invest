@@ -38,7 +38,7 @@ const StockHomePage = () => {
   useEffect(() => {
     if (!stockCode) return;
     getFavorites().then((list: StockFavorite[]) => {
-      setIsFavorite(list.some((item) => item.code === stockCode));
+      setIsFavorite(list.some((item) => item.stockCode === stockCode));
     });
   }, [stockCode]);
   const [reportOpen, setReportOpen] = useState(false);

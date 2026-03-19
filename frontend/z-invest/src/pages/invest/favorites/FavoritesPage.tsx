@@ -10,21 +10,12 @@ import {
   removeFavorite,
 } from "@/shared/api/favorites";
 
-type FavoriteStock = {
-  favoriteId: number;
-  stockCode: string;
-  stockName: string;
-  market: string;
-  currentPrice: number;
-  changePrice: number;
-  changeRate: number;
-  changeDirection: "UP" | "DOWN" | "EVEN";
-};
+import type { StockFavorite } from "@/shared/api/favorites";
 
 const FavoritesPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
-  const [favorites, setFavorites] = useState<FavoriteStock[]>([]);
+  const [favorites, setFavorites] = useState<StockFavorite[]>([]);
   // loading, error 변수 제거 (실제 사용하지 않음)
 
   // 관심종목 목록 불러오기
@@ -38,7 +29,9 @@ const FavoritesPage = () => {
   };
 
   useEffect(() => {
-    fetchFavorites();
+    (async () => {
+      await fetchFavorites();
+    })();
   }, []);
 
   // 관심종목 삭제
