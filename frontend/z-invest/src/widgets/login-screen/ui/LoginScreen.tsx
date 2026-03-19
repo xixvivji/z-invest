@@ -1,8 +1,29 @@
 import { Button } from "@/shared/ui/button/Button";
-import { getSsafyLoginUrl } from "@/shared/api/auth";
-import { useCallback } from "react";
+import { getSsafyLoginUrl, parseAuthCallbackHash } from "@/shared/api/auth";
+import { useCallback, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+const ACCESS_TOKEN_KEY = "ssafy_access_token";
+const REFRESH_TOKEN_KEY = "ssafy_refresh_token";
 
 export const LoginScreen = () => {
+  const navigate = useNavigate();
+
+  // OAuth 콜백 해시 처리
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.includes("access_token=")) return;
+
+    const { accessToken, refreshToken } = parseAuthCallbackHash(hash);
+    if (!accessToken) return;
+
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+
+    window.history.replaceState({}, "", "/login");
+    navigate("/feed", { replace: true });
+  }, [navigate]);
+
   // SSAFY 로그인 버튼 클릭 핸들러
   const handleLogin = useCallback(async () => {
     try {
