@@ -1,18 +1,14 @@
-import axios from "axios";
-
-// API 서버 base URL (환경에 맞게 수정)
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://192.168.100.129:8080";
+import base from "./base";
 
 // SSAFY 로그인 URL 반환
 export async function getSsafyLoginUrl() {
-  const res = await axios.get(`${API_BASE_URL}/api/v1/auth/ssafy/authorize`);
+  const res = await base.get("/v1/auth/ssafy/authorize");
   return res.data.redirectUrl as string;
 }
 
 // Access Token 갱신 (Refresh)
 export async function refreshAccessToken(refreshToken: string) {
-  const res = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
+  const res = await base.post("/v1/auth/refresh", {
     refreshToken,
   });
   return res.data as {
@@ -27,7 +23,7 @@ export async function refreshAccessToken(refreshToken: string) {
 
 // 현재 로그인 사용자 정보 조회 (JWT 필요)
 export async function getMe(accessToken: string) {
-  const res = await axios.get(`${API_BASE_URL}/api/v1/auth/me`, {
+  const res = await base.get("/v1/auth/me", {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
