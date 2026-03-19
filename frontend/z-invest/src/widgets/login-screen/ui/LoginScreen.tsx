@@ -2,6 +2,10 @@ import { Button } from "@/shared/ui/button/Button";
 import { getSsafyLoginUrl, parseAuthCallbackHash } from "@/shared/api/auth";
 import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  getPostLoginRedirectPath,
+} from "@/shared/lib/auth/getPostLoginRedirectPath";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
@@ -21,7 +25,17 @@ export const LoginScreen = () => {
     if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
 
     window.history.replaceState({}, "", "/login");
-    navigate("/feed", { replace: true });
+
+    const redirectAfterLogin = async () => {
+      try {
+        const nextPath = await getPostLoginRedirectPath();
+        navigate(nextPath, { replace: true });
+      } catch {
+        navigate(DEFAULT_POST_LOGIN_PATH, { replace: true });
+      }
+    };
+
+    void redirectAfterLogin();
   }, [navigate]);
 
   // SSAFY 로그인 버튼 클릭 핸들러

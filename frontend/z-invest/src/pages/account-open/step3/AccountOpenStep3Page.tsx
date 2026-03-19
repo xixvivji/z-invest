@@ -68,8 +68,8 @@ const KEYPAD_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const AccountOpenStep3Page = () => {
   const navigate = useNavigate();
   const [modalType, setModalType] = useState<ModalType>(null);
-  const [nickname, setNickname] = useState("Z맘대로");
-  const [nicknameDraft, setNicknameDraft] = useState("Z맘대로");
+  const [nickname, setNickname] = useState("");
+  const [nicknameDraft, setNicknameDraft] = useState("");
   const [password, setPassword] = useState("");
   const [passwordDraft, setPasswordDraft] = useState("");
   const [firstPasswordDraft, setFirstPasswordDraft] = useState("");
@@ -215,7 +215,13 @@ const AccountOpenStep3Page = () => {
         <div className="mt-auto pt-8">
           <button
             type="button"
-            onClick={() => navigate("/account-open/complete")}
+            onClick={() =>
+              navigate("/account-open/complete", {
+                state: {
+                  nickname,
+                },
+              })
+            }
             disabled={!canGoNext}
             className="h-[58px] w-full rounded-full bg-secondary text-[18px] font-bold text-white shadow-[0_10px_16px_rgba(130,154,233,0.28)] disabled:bg-secondary/40"
           >
