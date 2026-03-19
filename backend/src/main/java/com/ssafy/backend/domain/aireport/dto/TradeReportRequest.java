@@ -7,31 +7,31 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 
-@Schema(description = "Generate an AI trade report for a stock order action.")
+@Schema(description = "주문 전 AI 매매 리포트 생성 요청")
 public record TradeReportRequest(
-        @Schema(description = "Stock code", example = "005930")
+        @Schema(description = "종목 코드", example = "005930")
         @NotBlank
         String stockCode,
 
-        @Schema(description = "Trade mode", example = "buy", allowableValues = {"buy", "sell"})
+        @Schema(description = "매매 유형", example = "buy", allowableValues = {"buy", "sell"})
         @NotBlank
         @Pattern(regexp = "(?i)buy|sell")
         String tradeMode,
 
-        @Schema(description = "Requested order price", example = "71500")
+        @Schema(description = "주문 가격", example = "71500")
         @PositiveOrZero
         Long orderPrice,
 
-        @Schema(description = "Requested quantity", example = "3")
+        @Schema(description = "주문 수량", example = "3")
         @PositiveOrZero
         Integer quantity,
 
-        @Schema(description = "Portfolio weight for this stock in [0,1]", example = "0.32")
+        @Schema(description = "포트폴리오 내 해당 종목 비중(0~1)", example = "0.32")
         @DecimalMin("0.0")
         @DecimalMax("1.0")
         Double holdingRatio,
 
-        @Schema(description = "Force refresh news cache", example = "false")
+        @Schema(description = "뉴스 캐시를 강제로 새로고침할지 여부", example = "false")
         boolean forceRefresh
 ) {
 }

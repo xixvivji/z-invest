@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import html
 import json
 import os
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +30,10 @@ class NewsConfigurationError(NewsServiceError):
 
 class NewsUpstreamError(NewsServiceError):
     """Raised when an upstream API call fails."""
+
+
+HANGUL_RE = re.compile(r"[가-힣]")
+MULTI_SPACE_RE = re.compile(r"\s+")
 
 
 def _load_environment() -> None:
@@ -143,25 +149,37 @@ class NewsService:
             if sentiment not in ALLOWED_SENTIMENTS:
                 sentiment = "중립"
 
+            raw_title = str(item.get("title", "")).strip()
+            raw_summary = str(item.get("summary", "")).strip()
+
             candidate = self._match_candidate(
                 url=str(item.get("url", "")),
-                title=str(item.get("title", "")),
+                title=raw_title,
                 candidates=candidates,
             )
             if candidate is not None:
                 sentiment = self._score_candidate_sentiment(candidate=candidate, fallback=sentiment)
-                title = str(candidate.get("title", "")).strip()
                 url = str(candidate.get("url", "")).strip()
                 time = str(candidate.get("pub_date_ymd", "")).strip()
             else:
-                title = str(item.get("title", "")).strip()
                 url = str(item.get("url", "")).strip()
                 time = str(item.get("time", "")).strip()
+
+            title = self._normalize_display_title(
+                title=raw_title,
+                summary=raw_summary,
+                stock_name=stock_name,
+            )
+            summary = self._normalize_summary(
+                summary=raw_summary,
+                title=title,
+                stock_name=stock_name,
+            )
 
             news_items.append(
                 {
                     "title": title,
-                    "summary": str(item.get("summary", "")),
+                    "summary": summary,
                     "sentiment": sentiment,
                     "url": url,
                     "time": time,
@@ -216,6 +234,47 @@ class NewsService:
                 return candidate
 
         return None
+
+    @staticmethod
+    def _clean_text(value: str) -> str:
+        cleaned = html.unescape(value or "")
+        cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+        cleaned = MULTI_SPACE_RE.sub(" ", cleaned)
+        return cleaned.strip()
+
+    @staticmethod
+    def _contains_hangul(text: str) -> bool:
+        return bool(HANGUL_RE.search(text or ""))
+
+    def _normalize_display_title(self, title: str, summary: str, stock_name: str) -> str:
+        title = self._clean_text(title)
+        summary = self._clean_text(summary)
+
+        if self._contains_hangul(title):
+            return title
+
+        if self._contains_hangul(summary):
+            base = re.split(r"[.!?]", summary, maxsplit=1)[0].strip()
+            base = base.removeprefix(stock_name).strip(" -:")
+            if len(base) > 26:
+                base = base[:26].rstrip() + "..."
+            if base:
+                return base
+
+        fallback = f"{stock_name} 관련 주요 뉴스"
+        return fallback[:26].rstrip() + ("..." if len(fallback) > 26 else "")
+
+    def _normalize_summary(self, summary: str, title: str, stock_name: str) -> str:
+        summary = self._clean_text(summary)
+        title = self._clean_text(title)
+
+        if self._contains_hangul(summary):
+            return summary
+
+        if self._contains_hangul(title):
+            return f"{title} 관련 내용입니다."
+
+        return f"{stock_name} 관련 최신 기사입니다."
 
     def get_news_for_front(self, stock_name: str, force_refresh: bool = False) -> dict[str, Any]:
         stock_name = stock_name.strip()

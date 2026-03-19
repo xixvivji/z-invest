@@ -5,6 +5,7 @@ import com.ssafy.backend.domain.aireport.dto.StockDetailReportResponse;
 import com.ssafy.backend.domain.aireport.dto.TradeReportResponse;
 import com.ssafy.backend.global.config.AiReportProperties;
 import com.ssafy.backend.global.exception.ServiceUnavailableException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -53,12 +54,18 @@ public class AiReportClient {
     public record TradeGenerateRequest(
             String stockCode,
             String stockName,
+            String sector,
             String tradeMode,
             long currentPrice,
             Long orderPrice,
             Integer quantity,
             Double holdingRatio,
             Double changeRate,
+            Long fiftyTwoWeekHighPrice,
+            Long fiftyTwoWeekLowPrice,
+            Double operatingProfitMargin,
+            CandleMetricsInput candleMetrics,
+            PositionContextInput positionContext,
             boolean forceRefresh
     ) {
     }
@@ -67,11 +74,19 @@ public class AiReportClient {
             String shortformId,
             String stockCode,
             String stockName,
+            String title,
             String aiSummary,
+            String sector,
             long currentPrice,
             Double changeRate,
             Long foreignNetBuyQuantity,
             Long institutionNetBuyQuantity,
+            Integer durationSeconds,
+            Long likeCount,
+            Long viewCount,
+            boolean official,
+            CandleMetricsInput candleMetrics,
+            PositionContextInput positionContext,
             boolean forceRefresh
     ) {
     }
@@ -93,7 +108,42 @@ public class AiReportClient {
             Double operatingProfitMargin,
             Long foreignNetBuyQuantity,
             Long institutionNetBuyQuantity,
+            CandleMetricsInput candleMetrics,
+            PositionContextInput positionContext,
+            List<PeerComparisonInput> peerComparisons,
             boolean forceRefresh
+    ) {
+    }
+
+    public record CandleMetricsInput(
+            Double dailyTrendRate5,
+            Double dailyTrendRate20,
+            Double averageDailyRangeRate,
+            Double latestDailyVolumeRatio,
+            Double minuteTrendRate30,
+            Double intradayRangeRate,
+            Double latestMinuteVolumeRatio
+    ) {
+    }
+
+    public record PositionContextInput(
+            boolean hasHolding,
+            Long holdingQuantity,
+            Long averagePrice,
+            Double unrealizedProfitRate,
+            Integer recentBuyCount,
+            Integer recentSellCount,
+            String lastExecutionSide,
+            Long lastExecutionPrice,
+            String lastExecutedAt
+    ) {
+    }
+
+    public record PeerComparisonInput(
+            String name,
+            String metric,
+            double value,
+            boolean highlighted
     ) {
     }
 }

@@ -26,6 +26,20 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
             from Stock s
             where s.market = :market
               and s.active = true
+              and s.sector = :sector
+              and s.code <> :code
+            order by s.name asc
+            """)
+    List<Stock> findSectorPeers(@Param("market") MarketType market,
+                                @Param("sector") String sector,
+                                @Param("code") String code,
+                                Pageable pageable);
+
+    @Query("""
+            select s
+            from Stock s
+            where s.market = :market
+              and s.active = true
               and (
                     :keyword = ''
                  or lower(s.name) like lower(concat('%', :keyword, '%'))

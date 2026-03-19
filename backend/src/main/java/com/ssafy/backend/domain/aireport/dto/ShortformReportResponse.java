@@ -3,79 +3,79 @@ package com.ssafy.backend.domain.aireport.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-@Schema(description = "AI report response for a shortform summary modal")
+@Schema(description = "숏폼 요약 모달용 AI 리포트 응답")
 public record ShortformReportResponse(
-        @Schema(description = "Report title")
+        @Schema(description = "리포트 제목")
         String reportTitle,
 
-        @Schema(description = "Stock label shown in the header")
+        @Schema(description = "헤더에 표시할 종목 라벨")
         String stockLabel,
 
-        @Schema(description = "Video summary bullets")
+        @Schema(description = "영상 요약 목록")
         List<VideoSummaryPoint> videoSummary,
 
-        @Schema(description = "Beginner analysis section title")
+        @Schema(description = "초보자용 분석 섹션 제목")
         String beginnerAnalysisTitle,
 
-        @Schema(description = "Indicator cards for the shortform")
+        @Schema(description = "숏폼용 지표 카드 목록")
         List<IndicatorCard> indicatorCards,
 
-        @Schema(description = "Risk news section title")
+        @Schema(description = "리스크 뉴스 섹션 제목")
         String riskNewsTitle,
 
-        @Schema(description = "News cards linked to the shortform context")
+        @Schema(description = "숏폼 맥락에 연결된 뉴스 카드 목록")
         List<RiskNewsItem> riskNews,
 
-        @Schema(description = "CTA button text")
+        @Schema(description = "CTA 버튼 문구")
         String ctaText,
 
-        @Schema(description = "Generated timestamp", example = "2026-03-19T18:20:00")
+        @Schema(description = "생성 시각", example = "2026-03-19T18:20:00")
         String generatedAt
 ) {
-    @Schema(description = "Shortform video summary point")
+    @Schema(description = "숏폼 영상 요약 항목")
     public record VideoSummaryPoint(
-            @Schema(description = "Summary text")
+            @Schema(description = "요약 문구")
             String text
     ) {
     }
 
-    @Schema(description = "Indicator card for the shortform report")
+    @Schema(description = "숏폼 리포트용 지표 카드")
     public record IndicatorCard(
-            @Schema(description = "Card title")
+            @Schema(description = "카드 제목")
             String title,
 
-            @Schema(description = "Card subtitle")
+            @Schema(description = "카드 부제")
             String subtitle,
 
-            @Schema(description = "Main value text")
+            @Schema(description = "핵심 값 문구")
             String valueText,
 
-            @Schema(description = "Tone for the value", allowableValues = {"positive", "warning"})
+            @Schema(description = "값 강조 톤", allowableValues = {"positive", "warning"})
             String valueTone,
 
-            @Schema(description = "Detailed explanation")
+            @Schema(description = "상세 설명")
             String description
     ) {
     }
 
-    @Schema(description = "News impact item for the shortform report")
+    @Schema(description = "숏폼 리포트 뉴스 영향 항목")
     public record RiskNewsItem(
-            @Schema(description = "Impact score", example = "45")
+            @Schema(description = "영향 점수", example = "45")
             int score,
 
-            @Schema(description = "Badge label", example = "Impact")
+            @Schema(description = "배지 라벨", example = "영향력")
             String label,
 
-            @Schema(description = "News title")
+            @Schema(description = "뉴스 제목")
             String title,
 
-            @Schema(description = "Press source")
+            @Schema(description = "언론사")
             String source,
 
-            @Schema(description = "Relative publish time")
+            @Schema(description = "상대적 발행 시각")
             String publishedAt,
 
-            @Schema(description = "Tone", allowableValues = {"positive", "negative"})
+            @Schema(description = "표시 톤", allowableValues = {"positive", "negative"})
             String tone
     ) {
     }

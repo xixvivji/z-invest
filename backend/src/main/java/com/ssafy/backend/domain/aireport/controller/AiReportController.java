@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,40 +22,43 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "AI Reports", description = "Endpoints for trade, shortform, and stock detail AI reports.")
+@Tag(name = "AI 리포트", description = "매수/매도 판단, 숏폼 분석, 종목 상세 분석용 AI 리포트를 제공하는 API입니다.")
 @RestController
 @RequestMapping("/api/v1/ai-reports")
 @RequiredArgsConstructor
 public class AiReportController {
     private final AiReportService aiReportService;
 
-    @Operation(summary = "Generate trade report", description = "Build the AI report shown before a buy or sell action.")
+    @Operation(summary = "매매 전 AI 리포트 생성", description = "매수 또는 매도 전에 표시할 AI 리포트를 생성합니다.")
     @PostMapping("/trade")
     public ResponseEntity<ApiResponse<TradeReportResponse>> generateTradeReport(
+            @AuthenticationPrincipal String userId,
             @Valid @RequestBody TradeReportRequest request
     ) {
-        return ApiResponses.ok(aiReportService.generateTradeReport(request));
+        return ApiResponses.ok(aiReportService.generateTradeReport(userId, request));
     }
 
-    @Operation(summary = "Get shortform report", description = "Build the AI report for a shortform summary modal.")
+    @Operation(summary = "숏폼 AI 리포트 조회", description = "숏폼 요약 모달에 표시할 AI 리포트를 생성합니다.")
     @GetMapping("/shortforms/{shortformId}")
     public ResponseEntity<ApiResponse<ShortformReportResponse>> getShortformReport(
-            @Parameter(description = "Shortform identifier", example = "550e8400-e29b-41d4-a716-446655440000")
+            @AuthenticationPrincipal String userId,
+            @Parameter(description = "숏폼 식별자", example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable String shortformId,
-            @Parameter(description = "Force refresh news cache", example = "false")
+            @Parameter(description = "뉴스 캐시를 강제로 새로고침할지 여부", example = "false")
             @RequestParam(defaultValue = "false") boolean forceRefresh
     ) {
-        return ApiResponses.ok(aiReportService.getShortformReport(shortformId, forceRefresh));
+        return ApiResponses.ok(aiReportService.getShortformReport(userId, shortformId, forceRefresh));
     }
 
-    @Operation(summary = "Get stock detail report", description = "Build the detailed AI report for a stock page.")
+    @Operation(summary = "종목 상세 AI 리포트 조회", description = "종목 상세 페이지에 표시할 AI 리포트를 생성합니다.")
     @GetMapping("/stocks/{stockCode}")
     public ResponseEntity<ApiResponse<StockDetailReportResponse>> getStockDetailReport(
-            @Parameter(description = "Stock code", example = "005930")
+            @AuthenticationPrincipal String userId,
+            @Parameter(description = "종목 코드", example = "005930")
             @PathVariable String stockCode,
-            @Parameter(description = "Force refresh news cache", example = "false")
+            @Parameter(description = "뉴스 캐시를 강제로 새로고침할지 여부", example = "false")
             @RequestParam(defaultValue = "false") boolean forceRefresh
     ) {
-        return ApiResponses.ok(aiReportService.getStockDetailReport(stockCode, forceRefresh));
+        return ApiResponses.ok(aiReportService.getStockDetailReport(userId, stockCode, forceRefresh));
     }
 }
