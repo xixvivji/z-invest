@@ -2,6 +2,7 @@ import { useState } from "react";
 import FeedCardGrid from "@/widgets/feed-card-grid/FeedCardGrid";
 import StockSearchBar from "@/widgets/stock-search/StockSearchBar";
 import { searchShortforms } from "@/shared/api/shortform";
+import type { StockSearchResult } from "@/shared/api/stock";
 import Header from "@/widgets/header/Header";
 
 interface ShortformFeed {
@@ -24,12 +25,13 @@ export default function FeedSearchPage() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [hasMore, setHasMore] = useState(true);
 
-  const handleSearch = (s: string) => {
-    setStock(s);
+  const handleSearch = (value: string | StockSearchResult) => {
+    const keyword = typeof value === "string" ? value : value.name;
+    setStock(keyword);
     setFeeds([]);
     setCursor(undefined);
     setHasMore(true);
-    fetchFeeds(s, sort, undefined, true);
+    fetchFeeds(keyword, sort, undefined, true);
   };
 
   const fetchFeeds = async (

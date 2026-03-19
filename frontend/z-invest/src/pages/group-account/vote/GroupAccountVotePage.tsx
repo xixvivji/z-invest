@@ -5,6 +5,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
+import type { StockSearchResult } from "@/shared/api/stock";
 
 const quickAmounts = ["100000", "500000", "1000000"] as const;
 
@@ -197,7 +198,9 @@ const GroupAccountVotePage = () => {
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={(stock) => {
-          setStockName(stock);
+          const stockName =
+            typeof stock === "string" ? stock : (stock as StockSearchResult).name;
+          setStockName(stockName);
           setErrorMessage("");
           setIsSearchModalOpen(false);
         }}
