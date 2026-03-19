@@ -179,7 +179,23 @@ const FavoritesPage = () => {
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={async (stock) => {
           setIsSearchModalOpen(false);
-          const code = typeof stock === "string" ? stock : stock?.stockCode;
+          // string 또는 { code, name } 객체 모두 대응
+          let code: string | undefined;
+          if (typeof stock === "string") {
+            code = stock;
+          } else if (stock && typeof stock === "object") {
+            if (
+              "code" in stock &&
+              typeof (stock as { code: unknown }).code === "string"
+            ) {
+              code = (stock as { code: string }).code;
+            } else if (
+              "stockCode" in stock &&
+              typeof (stock as { stockCode: unknown }).stockCode === "string"
+            ) {
+              code = (stock as { stockCode: string }).stockCode;
+            }
+          }
           if (code) {
             try {
               await addFavorite(code);
