@@ -37,7 +37,7 @@ const ProfileHomePage = () => {
   const followingCount = profile?.followingCountText ?? "-";
 
   return (
-    <section className="min-h-[calc(100vh-80px)] bg-white pb-[calc(104px+env(safe-area-inset-bottom))]">
+    <section className="min-h-[calc(100vh-80px)] bg-white">
       <div className="mx-auto max-w-[420px] space-y-7 px-5 py-6">
         <section className="flex flex-col items-center pt-1">
           <div className="relative">
