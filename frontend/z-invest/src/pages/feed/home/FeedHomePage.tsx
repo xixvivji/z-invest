@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { fetchShortformFeed } from "@/shared/api/shortform";
+import { useNavigate } from "react-router-dom";
 
 interface Feed {
   shortformId: string;
@@ -17,6 +18,7 @@ const FeedHomePage = () => {
   const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setTimeout(() => setLoading(true), 0);
@@ -33,6 +35,10 @@ const FeedHomePage = () => {
     { label: "공식", value: "OFFICIAL" },
   ];
   const searchIconPath = "/src/features/feed/icons/search.svg";
+
+  const handleSearch = () => {
+    navigate("/feed/search");
+  };
 
   return (
     <main className="relative h-screen w-full overflow-y-scroll snap-y snap-mandatory bg-black scrollbar-hide">
@@ -58,7 +64,10 @@ const FeedHomePage = () => {
             </button>
           ))}
         </nav>
-        <button className="p-2 active:scale-90 transition-transform">
+        <button
+          className="p-2 active:scale-90 transition-transform"
+          onClick={handleSearch}
+        >
           {renderIcon(searchIconPath, "text-white", "w-6 h-6")}
         </button>
       </header>
