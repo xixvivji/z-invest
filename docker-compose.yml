@@ -19,6 +19,22 @@ x-backend-env: &backend-env
   APP_CORS_ALLOWED_ORIGIN_0: ${APP_CORS_ALLOWED_ORIGIN_0}
   APP_CORS_ALLOWED_ORIGIN_1: ${APP_CORS_ALLOWED_ORIGIN_1}
   APP_CORS_ALLOWED_ORIGIN_2: ${APP_CORS_ALLOWED_ORIGIN_2}
+  STOCK_MASTER_LOCAL_PATH: ${STOCK_MASTER_LOCAL_PATH:-/app/data/kospi-master.csv}
+  STOCK_MASTER_KOSPI_FALLBACK_SOURCE_URL: ${STOCK_MASTER_KOSPI_FALLBACK_SOURCE_URL:-}
+  STOCK_MASTER_USER_AGENT: ${STOCK_MASTER_USER_AGENT:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36}
+  STOCK_MASTER_REFERER: ${STOCK_MASTER_REFERER:-https://kind.krx.co.kr/corpgeneral/corpList.do?method=loadInitPage}
+  STOCK_MASTER_ACCEPT_LANGUAGE: ${STOCK_MASTER_ACCEPT_LANGUAGE:-ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7}
+  STOCK_SCHEDULE_MASTER_ENABLED: ${STOCK_SCHEDULE_MASTER_ENABLED:-true}
+  STOCK_SCHEDULE_DAILY_ENABLED: ${STOCK_SCHEDULE_DAILY_ENABLED:-true}
+  STOCK_SCHEDULE_MINUTE_ENABLED: ${STOCK_SCHEDULE_MINUTE_ENABLED:-true}
+  STOCK_SCHEDULE_FUNDAMENTALS_ENABLED: ${STOCK_SCHEDULE_FUNDAMENTALS_ENABLED:-true}
+  STOCK_SCHEDULE_ZONE: ${STOCK_SCHEDULE_ZONE:-Asia/Seoul}
+  STOCK_SCHEDULE_MASTER_CRON: ${STOCK_SCHEDULE_MASTER_CRON:-0 0 2 * * MON-FRI}
+  STOCK_SCHEDULE_DAILY_CRON: ${STOCK_SCHEDULE_DAILY_CRON:-0 0 17 * * MON-FRI}
+  STOCK_SCHEDULE_MINUTE_CRON: ${STOCK_SCHEDULE_MINUTE_CRON:-0 */5 9-15 * * MON-FRI}
+  STOCK_SCHEDULE_FUNDAMENTALS_CRON: ${STOCK_SCHEDULE_FUNDAMENTALS_CRON:-0 0 18 * * MON-FRI}
+  STOCK_SCHEDULE_DAILY_COUNT: ${STOCK_SCHEDULE_DAILY_COUNT:-600}
+  STOCK_SCHEDULE_MINUTE_COUNT: ${STOCK_SCHEDULE_MINUTE_COUNT:-390}
 
 services:
   nginx-proxy:
@@ -38,6 +54,8 @@ services:
     image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-blue
     environment: *backend-env
+    volumes:
+      - ./infra/stock-master:/app/data:ro
     networks:
       z-invest-net:
         aliases:
@@ -52,6 +70,8 @@ services:
     image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-green
     environment: *backend-env
+    volumes:
+      - ./infra/stock-master:/app/data:ro
     networks:
       z-invest-net:
         aliases:
