@@ -75,7 +75,7 @@ const RecentViewedPage = () => {
             <button
               key={item.id}
               type="button"
-              onClick={() => navigate("/stock")}
+              onClick={() => navigate(`/stock/${item.id}`)}
               className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
@@ -109,9 +109,15 @@ const RecentViewedPage = () => {
       <StockSearchModal
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
-        onSelectStock={() => {
+        onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
-          navigate("/stock");
+          let code: string | undefined;
+          if (typeof stock === "string") {
+            code = stock;
+          } else if (stock && typeof stock === "object" && "code" in stock) {
+            code = (stock as { code: string }).code;
+          }
+          if (code) navigate(`/stock/${code}`);
         }}
       />
     </div>

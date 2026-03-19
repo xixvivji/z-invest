@@ -92,6 +92,34 @@ const FavoritesPage = () => {
         </div>
 
         <div className="bg-white pb-24">
+<<<<<<< HEAD
+          {favoritesStocks.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(`/stock/${item.id}`)}
+              className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
+                {item.name.slice(0, 1)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-bold text-slate-900">
+                  {item.name}
+                </p>
+                <p className="text-xs font-medium text-slate-500">
+                  {item.id} | {item.market}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-bold text-slate-900">
+                  {item.price}
+                </p>
+                <p
+                  className={`text-sm font-bold ${
+                    item.positive ? "text-red-500" : "text-blue-500"
+                  }`}
+=======
           {loading ? (
             <div className="py-16 text-center text-slate-400">
               불러오는 중...
@@ -112,6 +140,7 @@ const FavoritesPage = () => {
                   type="button"
                   onClick={() => navigate(`/stock/${item.stockCode}`)}
                   className="flex min-w-0 flex-1 items-center gap-4 text-left"
+>>>>>>> f99b03a83941d6ac102920ed56c0e3604cfbfa8f
                 >
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
                     {item.stockName.slice(0, 1)}
@@ -177,6 +206,17 @@ const FavoritesPage = () => {
       <StockSearchModal
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
+<<<<<<< HEAD
+        onSelectStock={(stock) => {
+          setIsSearchModalOpen(false);
+          let code: string | undefined;
+          if (typeof stock === "string") {
+            code = stock;
+          } else if (stock && typeof stock === "object" && "code" in stock) {
+            code = (stock as { code: string }).code;
+          }
+          if (code) navigate(`/stock/${code}`);
+=======
         onSelectStock={async (stock) => {
           setIsSearchModalOpen(false);
           // string 또는 { code, name } 객체 모두 대응
@@ -204,6 +244,7 @@ const FavoritesPage = () => {
               alert("관심종목 추가에 실패했습니다.");
             }
           }
+>>>>>>> f99b03a83941d6ac102920ed56c0e3604cfbfa8f
         }}
       />
     </div>
