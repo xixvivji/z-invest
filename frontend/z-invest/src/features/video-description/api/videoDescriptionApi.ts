@@ -1,5 +1,5 @@
 // 동영상 설명 관련 API 예시
-import axios from "@/shared/api/axios";
+import axios from "@/shared/api/base";
 
 export const updateVideoDescription = async (
   videoId: string,

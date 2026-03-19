@@ -1,5 +1,6 @@
 // src/features/feed/ui/FeedItem.tsx
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
@@ -7,27 +8,46 @@ import {
   FeedAiReportModal,
   samsungFeedAiReportMock,
 } from "@/widgets/aiReport/feed-report";
+import {
+  toggleShortformLike,
+  increaseShortformView,
+} from "@/shared/api/shortform";
 
 interface FeedItemProps {
-  id: number;
+  id: string;
   stockName: string;
   stockCode: string;
   userProfileUrl?: string;
   isInitiallyFollowed?: boolean;
+  isLiked?: boolean;
+  likeCount?: number;
+  viewCount?: number;
 }
 
-export const FeedItem = ({
+const FeedItem = ({
   id,
   stockName,
   stockCode,
   userProfileUrl = "https://via.placeholder.com/100",
   isInitiallyFollowed = false,
+  isLiked: isLikedProp = false,
+  likeCount: likeCountProp = 0,
+  viewCount: viewCountProp = 0,
 }: FeedItemProps) => {
   const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
-  const [isLiked, setIsLiked] = useState(false);
+  const [isLiked, setIsLiked] = useState(isLikedProp);
+  const [likeCount, setLikeCount] = useState(likeCountProp);
+  const [viewCount, setViewCount] = useState(viewCountProp);
+  // 숏폼 재생 시 조회수 증가
+  useEffect(() => {
+    increaseShortformView(id).then((res) => {
+      if (res.data?.viewCount !== undefined) setViewCount(res.data.viewCount);
+    });
+    // eslint-disable-next-line
+  }, [id]);
 
   // 아이콘 경로 설정
   const icons = {
@@ -149,7 +169,13 @@ export const FeedItem = ({
 
         <div className="flex flex-col items-center">
           <button
-            onClick={() => setIsLiked(!isLiked)}
+            onClick={async () => {
+              const res = await toggleShortformLike(id);
+              if (res.data) {
+                setIsLiked(res.data.liked);
+                setLikeCount(res.data.likeCount);
+              }
+            }}
             className="w-12 h-12 flex items-center justify-center transition-transform active:scale-150"
           >
             {renderIcon(
@@ -159,7 +185,7 @@ export const FeedItem = ({
             )}
           </button>
           <span className="text-white text-[13px] font-bold drop-shadow-md">
-            24.5K
+            {likeCount}
           </span>
         </div>
 
