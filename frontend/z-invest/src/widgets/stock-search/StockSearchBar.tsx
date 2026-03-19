@@ -1,15 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import SearchIcon from "@/shared/assets/icons/search.svg";
-
-const mockStocks = [
-  { code: "005930", name: "삼성전자" },
-  { code: "000660", name: "SK하이닉스" },
-  { code: "035720", name: "카카오" },
-  { code: "035420", name: "NAVER" },
-];
+import { searchStocks } from "@/shared/api/stock";
+import type { StockSearchResult } from "@/shared/api/stock";
 
 interface Props {
-  onSearch: (stock: string) => void;
+  onSearch: (stock: string | StockSearchResult) => void;
 }
 
 export default function StockSearchBar({ onSearch }: Props) {
@@ -17,19 +12,44 @@ export default function StockSearchBar({ onSearch }: Props) {
   const [selectedStock, setSelectedStock] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [results, setResults] = useState<StockSearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
 
-  const results = mockStocks.filter(
-    (s) => s.name.includes(query) || s.code.includes(query),
-  );
+  useEffect(() => {
+    let isMounted = true;
+    if (!query) {
+      // 동기 setState 경고 방지: 마이크로태스크로 미룸
+      Promise.resolve().then(() => {
+        if (isMounted) setResults([]);
+      });
+      return;
+    }
+    // setSearching(true)도 비동기로 실행
+    Promise.resolve().then(() => {
+      if (isMounted) setSearching(true);
+    });
+    const timeout = setTimeout(() => {
+      searchStocks(query)
+        .then((data) => {
+          if (isMounted) setResults(data);
+        })
+        .finally(() => {
+          if (isMounted) setSearching(false);
+        });
+    }, 200);
+    return () => {
+      isMounted = false;
+      clearTimeout(timeout);
+    };
+  }, [query]);
 
-  const handleSearch = (stock: string) => {
-    setSelectedStock(stock);
+  const handleSearch = (stock: string | StockSearchResult) => {
+    const display = typeof stock === "string" ? stock : stock.name;
+    setSelectedStock(display);
     setQuery("");
-
     setRecent((prev) =>
-      [stock, ...prev.filter((r) => r !== stock)].slice(0, 5),
+      [display, ...prev.filter((r) => r !== display)].slice(0, 5),
     );
-
     onSearch(stock);
     setShowDropdown(false);
   };
@@ -86,11 +106,15 @@ export default function StockSearchBar({ onSearch }: Props) {
       {/* 자동완성 */}
       {showDropdown && query && (
         <div className="bg-white shadow rounded-xl mt-2 overflow-hidden">
-          {results.length > 0 ? (
+          {searching ? (
+            <div className="px-4 py-3 text-sm text-gray-400 text-center">
+              검색 중...
+            </div>
+          ) : results.length > 0 ? (
             results.map((s) => (
               <div
                 key={s.code}
-                onClick={() => handleSearch(s.name)}
+                onClick={() => handleSearch(s)}
                 className="px-4 py-2 hover:bg-gray-100 text-sm cursor-pointer"
               >
                 {highlightText(s.code)} · {highlightText(s.name)}

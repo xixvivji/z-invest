@@ -70,7 +70,7 @@ function StockRows({ rows }: { rows: StockRow[] }) {
         <button
           key={`${item.symbol}-${item.name}`}
           type="button"
-          onClick={() => navigate("/stock")}
+          onClick={() => navigate(`/stock/${item.symbol}`)}
           className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
         >
           <div
@@ -144,9 +144,15 @@ const HoldingsPage = () => {
       <StockSearchModal
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
-        onSelectStock={() => {
+        onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
-          navigate("/stock");
+          let code: string | undefined;
+          if (typeof stock === "string") {
+            code = stock;
+          } else if (stock && typeof stock === "object" && "code" in stock) {
+            code = (stock as { code: string }).code;
+          }
+          if (code) navigate(`/stock/${code}`);
         }}
       />
     </div>

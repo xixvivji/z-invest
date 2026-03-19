@@ -484,6 +484,13 @@ const OrdersPage = () => {
         onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
           setSearchStock(stock);
+          let code: string | undefined;
+          if (typeof stock === "string") {
+            code = stock;
+          } else if (stock && typeof stock === "object" && "code" in stock) {
+            code = (stock as { code: string }).code;
+          }
+          if (code) navigate(`/stock/${code}`);
         }}
       />
     </div>
