@@ -1,6 +1,8 @@
 # latest  vs  ${CI_COMMIT_SHORT_SHA}, ${IMAGE_TAG}
 x-backend-env: &backend-env
   SPRING_PROFILES_ACTIVE: prod
+  TZ: Asia/Seoul
+  JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
   DB_URL: jdbc:postgresql://db:5432/zinvest
   DB_USERNAME: ${POSTGRES_USER}
   DB_PASSWORD: ${POSTGRES_PASSWORD}
