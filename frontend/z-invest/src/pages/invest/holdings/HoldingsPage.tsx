@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getHoldings } from "@/shared/api/holdings";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
@@ -14,32 +15,25 @@ type StockRow = {
   positive: boolean;
 };
 
-const holdingsStocks: StockRow[] = [
-  {
-    name: "삼성전자",
-    symbol: "005930",
-    market: "코스피",
-    priceLabel: "74,200원",
-    changeLabel: "+1.23%",
-    positive: true,
-  },
-  {
-    name: "Apple",
-    symbol: "AAPL",
-    market: "나스닥",
-    priceLabel: "$189.43",
-    changeLabel: "-0.45%",
-    positive: false,
-  },
-  {
-    name: "NVIDIA",
-    symbol: "NVDA",
-    market: "나스닥",
-    priceLabel: "$875.21",
-    changeLabel: "+4.12%",
-    positive: true,
-  },
-];
+// API 응답 타입
+type HoldingApiItem = {
+  holdingId: number;
+  stockCode: string;
+  stockName: string;
+  market: string;
+  quantity: number;
+  averagePrice: number;
+  currentPrice: number;
+  evaluationAmount: number;
+  purchaseAmount: number;
+  profitLoss: number;
+  profitRate: number;
+  changePrice: number;
+  changeRate: number;
+  changeDirection: string;
+};
+
+// 목업 데이터 제거, 실제 데이터는 useEffect에서 관리
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -70,7 +64,7 @@ function StockRows({ rows }: { rows: StockRow[] }) {
         <button
           key={`${item.symbol}-${item.name}`}
           type="button"
-          onClick={() => navigate("/stock")}
+          onClick={() => navigate(`/stock/${item.symbol}`)}
           className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
         >
           <div
@@ -111,6 +105,45 @@ function StockRows({ rows }: { rows: StockRow[] }) {
 const HoldingsPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [rows, setRows] = useState<StockRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchHoldings() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getHoldings();
+        // API 응답에서 data 배열 파싱
+        const data: HoldingApiItem[] = res.data || [];
+        // StockRow 형태로 변환
+        const mapped: StockRow[] = data.map((item) => ({
+          name: item.stockName,
+          symbol: item.stockCode,
+          market: item.market,
+          priceLabel:
+            item.currentPrice?.toLocaleString() +
+            (item.market === "코스피" ? "원" : ""),
+          changeLabel:
+            (item.changeDirection === "UP"
+              ? "+"
+              : item.changeDirection === "DOWN"
+                ? "-"
+                : "") +
+            (item.changeRate * 100).toFixed(2) +
+            "%",
+          positive: item.changeDirection === "UP",
+        }));
+        setRows(mapped);
+      } catch {
+        setError("보유 종목을 불러오지 못했습니다.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchHoldings();
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
@@ -138,7 +171,13 @@ const HoldingsPage = () => {
           <InvestTopTabs activeTab="holdings" />
         </div>
 
-        <StockRows rows={holdingsStocks} />
+        {loading ? (
+          <div className="py-16 text-center text-slate-400">불러오는 중...</div>
+        ) : error ? (
+          <div className="py-16 text-center text-red-400">{error}</div>
+        ) : (
+          <StockRows rows={rows} />
+        )}
       </main>
 
       <StockSearchModal
