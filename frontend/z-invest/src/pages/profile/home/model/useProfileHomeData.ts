@@ -1,0 +1,238 @@
+import { isAxiosError } from "axios";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ProfileResponse } from "@/entities/profile/model/profile";
+import type { ShortformProfileItemResponse } from "@/entities/shortform/model/shortform";
+import { getMyProfile } from "@/shared/api/profile";
+import { fetchMyProfileShortforms } from "@/shared/api/shortform";
+import type { ApiResponse } from "@/shared/type/api";
+
+type TabId = "mine" | "liked";
+
+interface LoadableState<T> {
+  data: T | null;
+  loading: boolean;
+  error: string | null;
+  initialized: boolean;
+}
+
+interface ProfileHomeAccountViewModel {
+  accountName: string;
+  accountType: string;
+  maskedAccountNo: string;
+  balanceText: string;
+}
+
+export interface ProfileHomeProfileViewModel {
+  name: string;
+  handle: string;
+  profileImageUrl: string | null;
+  followerCountText: string;
+  followingCountText: string;
+  financialLinked: boolean;
+  financialLinkedLabel: string;
+  primaryAccount: ProfileHomeAccountViewModel | null;
+}
+
+export interface ProfileHomeShortformCardViewModel {
+  id: string;
+  thumbnail: string | null;
+  viewsText: string;
+}
+
+interface ProfileHomeShortformsViewModel {
+  items: ProfileHomeShortformCardViewModel[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+const profileNumberFormatter = new Intl.NumberFormat("ko-KR");
+const PROFILE_SHORTFORMS_PAGE_SIZE = 12;
+
+const initialProfileState: LoadableState<ProfileHomeProfileViewModel> = {
+  data: null,
+  loading: true,
+  error: null,
+  initialized: false,
+};
+
+const initialShortformsState: LoadableState<ProfileHomeShortformsViewModel> = {
+  data: null,
+  loading: false,
+  error: null,
+  initialized: false,
+};
+
+const formatCount = (value: number) => profileNumberFormatter.format(value);
+
+const formatCurrency = (value: number) =>
+  `₩${profileNumberFormatter.format(value)}`;
+
+const maskAccountNumber = (accountNo: string) => {
+  const parts = accountNo.split("-").filter(Boolean);
+
+  if (parts.length >= 3) {
+    return parts
+      .map((part, index) =>
+        index === parts.length - 2 ? "*".repeat(Math.min(part.length, 3)) : part,
+      )
+      .join("-");
+  }
+
+  const digitsOnly = accountNo.replace(/\D/g, "");
+
+  if (digitsOnly.length < 7) {
+    return accountNo;
+  }
+
+  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
+};
+
+const mapProfile = (
+  profile: ProfileResponse,
+): ProfileHomeProfileViewModel => ({
+  name: profile.name,
+  handle: profile.userId ? `@${profile.userId}` : "@-",
+  // TODO: Swagger profile response does not currently expose a profile image field.
+  profileImageUrl: null,
+  followerCountText: formatCount(profile.followerCount),
+  followingCountText: formatCount(profile.followingCount),
+  financialLinked: profile.financialLinked,
+  financialLinkedLabel: profile.financialLinked
+    ? profile.financialInstitution
+      ? `${profile.financialInstitution} 연동 완료`
+      : "금융 연동 완료"
+    : "금융 미연동",
+  primaryAccount: profile.primaryAccount
+    ? {
+        accountName: profile.primaryAccount.accountName,
+        accountType: profile.primaryAccount.accountType,
+        maskedAccountNo: maskAccountNumber(profile.primaryAccount.accountNo),
+        balanceText: formatCurrency(profile.primaryAccount.balance),
+      }
+    : null,
+});
+
+const mapShortformItem = (
+  item: ShortformProfileItemResponse,
+): ProfileHomeShortformCardViewModel => ({
+  id: item.shortformId,
+  thumbnail: item.thumbnailUrl || null,
+  viewsText: formatCount(item.viewCount),
+});
+
+const getErrorMessage = (error: unknown) => {
+  if (isAxiosError<ApiResponse<unknown>>(error)) {
+    return error.response?.data?.message ?? "잠시 후 다시 시도해 주세요.";
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "잠시 후 다시 시도해 주세요.";
+};
+
+export const useProfileHomeData = (activeTab: TabId) => {
+  const [profileState, setProfileState] =
+    useState<LoadableState<ProfileHomeProfileViewModel>>(initialProfileState);
+  const [shortformsState, setShortformsState] =
+    useState<LoadableState<ProfileHomeShortformsViewModel>>(
+      initialShortformsState,
+    );
+
+  const profileRequestedRef = useRef(false);
+  const shortformsRequestedRef = useRef(false);
+
+  const loadProfile = useEffectEvent(async () => {
+    setProfileState((current) => ({
+      ...current,
+      loading: true,
+      error: null,
+    }));
+
+    try {
+      const response = await getMyProfile();
+
+      setProfileState({
+        data: mapProfile(response.data),
+        loading: false,
+        error: null,
+        initialized: true,
+      });
+    } catch (error) {
+      setProfileState((current) => ({
+        ...current,
+        loading: false,
+        error: getErrorMessage(error),
+        initialized: true,
+      }));
+    }
+  });
+
+  const loadMyShortforms = useEffectEvent(async () => {
+    setShortformsState((current) => ({
+      ...current,
+      loading: true,
+      error: null,
+    }));
+
+    try {
+      const response = await fetchMyProfileShortforms({
+        size: PROFILE_SHORTFORMS_PAGE_SIZE,
+      });
+
+      setShortformsState({
+        data: {
+          items: response.data.items.map(mapShortformItem),
+          nextCursor: response.data.nextCursor,
+          hasMore: response.data.hasMore,
+        },
+        loading: false,
+        error: null,
+        initialized: true,
+      });
+    } catch (error) {
+      setShortformsState((current) => ({
+        ...current,
+        loading: false,
+        error: getErrorMessage(error),
+        initialized: true,
+      }));
+    }
+  });
+
+  useEffect(() => {
+    if (profileRequestedRef.current) {
+      return;
+    }
+
+    profileRequestedRef.current = true;
+    void loadProfile();
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "mine" || !profileState.initialized) {
+      return;
+    }
+
+    if (shortformsRequestedRef.current) {
+      return;
+    }
+
+    shortformsRequestedRef.current = true;
+    void loadMyShortforms();
+  }, [activeTab, profileState.initialized]);
+
+  return {
+    profile: profileState.data,
+    profileLoading: profileState.loading,
+    profileError: profileState.error,
+    reloadProfile: loadProfile,
+    myShortforms: shortformsState.data?.items ?? [],
+    myShortformsHasMore: shortformsState.data?.hasMore ?? false,
+    myShortformsLoading: shortformsState.loading,
+    myShortformsError: shortformsState.error,
+    myShortformsInitialized: shortformsState.initialized,
+    reloadMyShortforms: loadMyShortforms,
+  };
+};
