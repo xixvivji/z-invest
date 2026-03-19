@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 const INTRO_LIMIT = 50;
 
 const ProfileEditPage = () => {
-  const [nickname, setNickname] = useState("투자왕김제니");
-  const [intro, setIntro] = useState("미래를 준비하는 Z세대 투자자입니다.");
+  const [nickname, setNickname] = useState("");
+  const [intro, setIntro] = useState("");
   const [isProfilePublic, setIsProfilePublic] = useState(true);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ const ProfileEditPage = () => {
                 />
               ) : (
                 <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[linear-gradient(135deg,#7D7BEF_0%,#A3D46F_100%)] text-2xl font-extrabold text-white shadow-lg">
-                  K
+                  <div className="h-10 w-10 rounded-full border-[4px] border-white/70" />
                 </div>
               )}
               <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[16px] text-white shadow-md">
@@ -85,6 +85,7 @@ const ProfileEditPage = () => {
               value={nickname}
               onChange={(event) => setNickname(event.target.value)}
               maxLength={20}
+              placeholder="닉네임을 입력하세요"
               className="h-14 w-full rounded-2xl border-none bg-slate-100 px-4 text-base font-semibold text-slate-900 outline-none ring-2 ring-transparent transition focus:ring-secondary"
             />
           </label>
@@ -102,6 +103,7 @@ const ProfileEditPage = () => {
                 setIntro(event.target.value.slice(0, INTRO_LIMIT))
               }
               rows={4}
+              placeholder="소개를 입력하세요"
               className="w-full resize-none rounded-2xl border-none bg-slate-100 p-4 text-base font-semibold text-slate-900 outline-none ring-2 ring-transparent transition focus:ring-secondary"
             />
           </label>

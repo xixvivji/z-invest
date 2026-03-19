@@ -4,13 +4,13 @@ import NoChangeIcon from "@/shared/assets/icons/NoChange.svg";
 import PlayIcon from "@/shared/assets/icons/play.svg";
 
 interface Props {
-  thumbnail: string;
-  title: string;
-  author: string;
-  authorImage: string;
-  views: string;
-  price: string;
-  status: "up" | "down" | "same";
+  thumbnail?: string | null;
+  title?: string | null;
+  author?: string | null;
+  authorImage?: string | null;
+  views?: string | null;
+  price?: string | null;
+  status?: "up" | "down" | "same";
 }
 
 export default function FeedCard({
@@ -24,34 +24,60 @@ export default function FeedCard({
 }: Props) {
   const icon =
     status === "up" ? UpIcon : status === "down" ? DownIcon : NoChangeIcon;
+  const shouldShowFooter = Boolean(
+    title || author || authorImage || (price && status),
+  );
 
   return (
-    <div className="relative w-full aspect-[9/16] rounded-2xl overflow-hidden bg-gray-200">
-      <img
-        src={thumbnail}
-        className="absolute inset-0 w-full h-full object-cover"
-      />
+    <div className="relative aspect-[9/16] w-full overflow-hidden rounded-2xl bg-gray-200">
+      {thumbnail ? (
+        <img
+          src={thumbnail}
+          alt={title ?? "숏폼 썸네일"}
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#dfe4f3_0%,#cfd5e5_42%,#b8bfd2_100%)]" />
+      )}
 
-      {/* 조회수 */}
-      <div className="absolute top-3 left-3 flex items-center gap-1 bg-black/50 px-3 py-1 text-xs text-white rounded-full">
-        <img src={PlayIcon} className="w-3 h-3" alt="play" />
-        <span>{views}</span>
-      </div>
-
-      {/* 하단 */}
-      <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/70 to-transparent text-white">
-        <div className="flex items-center gap-2 mb-1">
-          <img src={authorImage} className="w-6 h-6 rounded-full" />
-          <span className="text-xs">{author}</span>
+      {views ? (
+        <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1 text-xs text-white">
+          <img src={PlayIcon} className="h-3 w-3" alt="play" />
+          <span>{views}</span>
         </div>
+      ) : null}
 
-        <p className="text-sm font-semibold line-clamp-2 mb-2">{title}</p>
+      {shouldShowFooter ? (
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-white">
+          {author || authorImage ? (
+            <div className="mb-1 flex items-center gap-2">
+              {authorImage ? (
+                <img
+                  src={authorImage}
+                  alt={author ?? "작성자 이미지"}
+                  className="h-6 w-6 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="h-6 w-6 rounded-full bg-white/25" />
+              )}
+              {author ? <span className="text-xs">{author}</span> : null}
+            </div>
+          ) : null}
 
-        <div className="flex items-center gap-1 text-xs bg-white/20 px-2 py-1 rounded-full w-fit">
-          <img src={icon} className="w-3 h-3" />
-          <span>{price}원</span>
+          {title ? (
+            <p className="mb-2 line-clamp-2 text-sm font-semibold">{title}</p>
+          ) : null}
+
+          {price && status ? (
+            <div className="flex w-fit items-center gap-1 rounded-full bg-white/20 px-2 py-1 text-xs">
+              <img src={icon} className="h-3 w-3" alt="" aria-hidden="true" />
+              <span>{price}원</span>
+            </div>
+          ) : null}
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
