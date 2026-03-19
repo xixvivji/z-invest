@@ -5,15 +5,21 @@ import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { fetchShortformFeed } from "@/shared/api/shortform";
 
+interface Feed {
+  shortformId: string;
+  title: string;
+  stockTags?: { stockTicker: string }[];
+  // 필요한 필드 추가
+}
+
 const FeedHomePage = () => {
-  const [activeTab, setActiveTab] = useState<
-    "RECOMMEND" | "FOLLOWING" | "OFFICIAL"
-  >("RECOMMEND");
-  const [feeds, setFeeds] = useState<any[]>([]);
+  type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
+  const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
+  const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
+    setTimeout(() => setLoading(true), 0);
     fetchShortformFeed({ type: activeTab })
       .then((res) => {
         setFeeds(res.data.items || []);
@@ -21,7 +27,7 @@ const FeedHomePage = () => {
       .finally(() => setLoading(false));
   }, [activeTab]);
 
-  const tabs = [
+  const tabs: { label: string; value: TabType }[] = [
     { label: "추천", value: "RECOMMEND" },
     { label: "팔로잉", value: "FOLLOWING" },
     { label: "공식", value: "OFFICIAL" },
@@ -36,7 +42,7 @@ const FeedHomePage = () => {
           {tabs.map((tab) => (
             <button
               key={tab.value}
-              onClick={() => setActiveTab(tab.value as any)}
+              onClick={() => setActiveTab(tab.value)}
               className="relative flex flex-col items-center group"
             >
               <span
