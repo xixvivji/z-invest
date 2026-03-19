@@ -242,6 +242,17 @@ public class SsafyDemandDepositClient {
         request.putAll(body);
 
         String url = props.getBaseUrl() + path;
+        log.info(
+                "SSAFY demand-deposit request header: path={}, apiName={}, transmissionDate={}, transmissionTime={}, institutionCode={}, fintechAppNo={}, institutionTransactionUniqueNo={}, userKeyPresent={}",
+                path,
+                header.getApiName(),
+                header.getTransmissionDate(),
+                header.getTransmissionTime(),
+                header.getInstitutionCode(),
+                header.getFintechAppNo(),
+                header.getInstitutionTransactionUniqueNo(),
+                header.getUserKey() != null && !header.getUserKey().isBlank()
+        );
         log.debug("POST {} \nRequest: {}", url, request);
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, request, Map.class);
