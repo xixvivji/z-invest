@@ -3,6 +3,12 @@ import { useLocation } from "react-router-dom";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
+import {
+  addFavorite,
+  getFavorites,
+  removeFavorite,
+  type StockFavorite,
+} from "@/shared/api/favorites";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import OrderModeTabs from "@/widgets/stock-order-form/OrderModeTabs";
 import StockOrderBook from "@/widgets/stock-orderbook/StockOrderBook";
@@ -10,41 +16,116 @@ import StockOrderForm from "@/widgets/stock-order-form/StockOrderForm";
 import BuySubmitBar from "@/features/tradeStock/BuySubmitBar";
 import AiTradeDecisionModal from "@/widgets/aiReport/AiTradeDecisionModal";
 
+type TradeLocationState = {
+  stockCode?: string;
+  stockName?: string;
+  market?: string;
+  currentPrice?: number;
+};
+
 const StockBuySellPage = () => {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const tradeState = (state ?? null) as TradeLocationState | null;
   const pathMode: TradeMode = pathname.endsWith("/sell") ? "sell" : "buy";
+  const stockCode =
+    typeof tradeState?.stockCode === "string" ? tradeState.stockCode : "";
+  const stockName =
+    typeof tradeState?.stockName === "string" && tradeState.stockName
+      ? tradeState.stockName
+      : "종목 선택";
+  const market = typeof tradeState?.market === "string" ? tradeState.market : "";
+  const initialPrice =
+    typeof tradeState?.currentPrice === "number"
+      ? String(tradeState.currentPrice)
+      : "";
 
   const [mode, setMode] = useState<TradeMode>(pathMode);
-  const [buyPrice, setBuyPrice] = useState("325000");
+  const [buyPrice, setBuyPrice] = useState(initialPrice);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
 
   useEffect(() => {
     setMode(pathMode);
   }, [pathMode]);
 
+  useEffect(() => {
+    setBuyPrice(initialPrice);
+  }, [initialPrice]);
+
+  useEffect(() => {
+    if (!stockCode) {
+      setIsFavorite(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    getFavorites()
+      .then((favorites: StockFavorite[]) => {
+        if (!isMounted) return;
+        setIsFavorite(
+          favorites.some((favorite) => favorite.stockCode === stockCode),
+        );
+      })
+      .catch(() => {
+        if (isMounted) {
+          setIsFavorite(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [stockCode]);
+
+  const handleFavoriteClick = async () => {
+    if (!stockCode) return;
+
+    try {
+      if (isFavorite) {
+        await removeFavorite(stockCode);
+        setIsFavorite(false);
+        alert("관심종목에서 제거했습니다.");
+      } else {
+        await addFavorite(stockCode);
+        setIsFavorite(true);
+        alert("관심종목에 추가했습니다.");
+      }
+    } catch {
+      alert("처리에 실패했습니다.");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white">
-      {/* 상단바 설정 */}
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title={
           <div className="flex flex-col items-center">
-            <span className="text-[17px] font-bold text-gray-900 leading-tight">
-              삼성전자
+            <span className="text-[17px] font-bold leading-tight text-gray-900">
+              {stockName}
             </span>
-            <span className="text-[11px] text-gray-500 font-medium">
-              KOSPI · 005930
-            </span>
+            {stockCode ? (
+              <span className="text-[11px] font-medium text-gray-500">
+                {[market, stockCode].filter(Boolean).join(" | ")}
+              </span>
+            ) : null}
           </div>
         }
         rightContent={
           <button
-            onClick={() => console.log("검색 클릭")}
-            className="w-10 h-10 flex items-center justify-end text-gray-800 active:opacity-50"
+            type="button"
+            onClick={handleFavoriteClick}
+            disabled={!stockCode}
+            className="flex h-10 w-10 items-center justify-end text-gray-800 active:opacity-50 disabled:opacity-40"
           >
             <span
               className="bg-current"
-              style={getIconStyle("/icons/header/heart.svg")}
+              style={getIconStyle(
+                isFavorite
+                  ? "/icons/header/heart-fill.svg"
+                  : "/icons/header/heart.svg",
+              )}
             />
           </button>
         }
@@ -62,7 +143,7 @@ const StockBuySellPage = () => {
         >
           <div className="w-[150px] shrink-0 overflow-y-auto border-r border-[#e4e6ec] px-2 py-2">
             <StockOrderBook
-              onSelectPrice={(price) => setBuyPrice(String(price))}
+              onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
             />
           </div>
 
@@ -84,12 +165,12 @@ const StockBuySellPage = () => {
         </section>
       </main>
 
-      {isTradeReportOpen && (
+      {isTradeReportOpen ? (
         <AiTradeDecisionModal
           mode={mode}
           onClose={() => setIsTradeReportOpen(false)}
         />
-      )}
+      ) : null}
     </div>
   );
 };

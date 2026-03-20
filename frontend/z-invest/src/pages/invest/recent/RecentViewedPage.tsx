@@ -1,48 +1,49 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
+import {
+  formatChangeRateLabel,
+  formatStockPriceLabel,
+  getChangeRateTextClass,
+} from "@/pages/invest/shared/stockDisplay";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
-
-const recentStocks = [
-  {
-    id: "AAPL",
-    name: "애플",
-    market: "NASDAQ",
-    price: "189.43 USD",
-    change: "-1.24%",
-    positive: false,
-  },
-  {
-    id: "TSLA",
-    name: "테슬라",
-    market: "NASDAQ",
-    price: "175.34 USD",
-    change: "+2.15%",
-    positive: true,
-  },
-  {
-    id: "005930",
-    name: "삼성전자",
-    market: "KOSPI",
-    price: "78,200 KRW",
-    change: "+0.85%",
-    positive: true,
-  },
-  {
-    id: "NVDA",
-    name: "엔비디아",
-    market: "NASDAQ",
-    price: "875.21 USD",
-    change: "+4.12%",
-    positive: true,
-  },
-];
+import {
+  getRecentViewedStocks,
+  type RecentViewedStock,
+} from "@/shared/api/recent";
 
 const RecentViewedPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [recentStocks, setRecentStocks] = useState<RecentViewedStock[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getRecentViewedStocks()
+      .then((stocks) => {
+        if (!isMounted) return;
+        setRecentStocks(stocks ?? []);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setRecentStocks([]);
+        setError("최근조회 목록을 불러오지 못했습니다.");
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
@@ -71,38 +72,55 @@ const RecentViewedPage = () => {
         </div>
 
         <div className="bg-white pb-24">
-          {recentStocks.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigate(`/stock/${item.id}`)}
-              className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
-                {item.name.slice(0, 1)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-bold text-slate-900">
-                  {item.name}
-                </p>
-                <p className="text-xs font-medium text-slate-500">
-                  {item.id} | {item.market}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-base font-bold text-slate-900">
-                  {item.price}
-                </p>
-                <p
-                  className={`text-sm font-bold ${
-                    item.positive ? "text-red-500" : "text-blue-500"
-                  }`}
-                >
-                  {item.change}
-                </p>
-              </div>
-            </button>
-          ))}
+          {loading ? (
+            <div className="px-4 py-10 text-center text-sm text-slate-400">
+              최근조회 종목을 불러오는 중입니다.
+            </div>
+          ) : error ? (
+            <div className="px-4 py-10 text-center text-sm text-red-400">
+              {error}
+            </div>
+          ) : recentStocks.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-slate-400">
+              최근 조회한 종목이 없습니다.
+            </div>
+          ) : (
+            recentStocks.map((item) => (
+              <button
+                key={item.recentViewedId}
+                type="button"
+                onClick={() => navigate(`/stock/${item.stockCode}`)}
+                className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
+                  {(item.stockName || item.stockCode).slice(0, 1)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-bold text-slate-900">
+                    {item.stockName}
+                  </p>
+                  <p className="text-xs font-medium text-slate-500">
+                    {item.sector?.trim() || "-"} | {item.market}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-base font-bold text-slate-900">
+                    {formatStockPriceLabel(item.currentPrice)}
+                  </p>
+                  <p
+                    className={`text-sm font-bold ${getChangeRateTextClass(
+                      item.changeDirection,
+                    )}`}
+                  >
+                    {formatChangeRateLabel(
+                      item.changeRate,
+                      item.changeDirection,
+                    )}
+                  </p>
+                </div>
+              </button>
+            ))
+          )}
         </div>
       </main>
 
@@ -111,16 +129,34 @@ const RecentViewedPage = () => {
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
+
           let code: string | undefined;
+
           if (typeof stock === "string") {
             code = stock;
-          } else if (stock && typeof stock === "object" && "code" in stock) {
+          } else if (
+            stock &&
+            typeof stock === "object" &&
+            "code" in stock &&
+            typeof (stock as { code?: unknown }).code === "string"
+          ) {
             code = (stock as { code: string }).code;
+          } else if (
+            stock &&
+            typeof stock === "object" &&
+            "stockCode" in stock &&
+            typeof (stock as { stockCode?: unknown }).stockCode === "string"
+          ) {
+            code = (stock as { stockCode: string }).stockCode;
           }
-          if (code) navigate(`/stock/${code}`);
+
+          if (code) {
+            navigate(`/stock/${code}`);
+          }
         }}
       />
     </div>
   );
 };
+
 export default RecentViewedPage;
