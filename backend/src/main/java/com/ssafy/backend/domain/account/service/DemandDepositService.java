@@ -60,7 +60,13 @@ public class DemandDepositService {
         Map<String, Object> response = client.createAccount(userKey, accountTypeUniqueNo);
 
         if (client.isSuccess(response)) {
-            saveAccountFromResponse(response, userKey, encodedPin, accountName);
+            saveAccountFromResponse(
+                    response,
+                    userKey,
+                    accountTypeUniqueNo,
+                    encodedPin,
+                    accountName
+            );
         }
 
         return response;
@@ -342,6 +348,7 @@ public class DemandDepositService {
     private void saveAccountFromResponse(
             Map<String, Object> response,
             String userKey,
+            String accountTypeUniqueNo,
             String accountPinHash,
             String accountName
     ) {
@@ -360,7 +367,12 @@ public class DemandDepositService {
                 .orElse(new Account());
 
         account.setAccountNo(accountNo);
-        account.setAccountTypeUniqueNo(str(recMap, "accountTypeUniqueNo"));
+        String resolvedAccountTypeUniqueNo = str(recMap, "accountTypeUniqueNo");
+        account.setAccountTypeUniqueNo(
+                resolvedAccountTypeUniqueNo != null && !resolvedAccountTypeUniqueNo.isBlank()
+                        ? resolvedAccountTypeUniqueNo
+                        : accountTypeUniqueNo
+        );
         account.setBankCode(str(recMap, "bankCode"));
         account.setAccountName(
                 accountName != null && !accountName.isBlank()
