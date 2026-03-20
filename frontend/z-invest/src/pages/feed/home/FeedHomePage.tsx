@@ -9,8 +9,12 @@ import { useNavigate } from "react-router-dom";
 interface Feed {
   shortformId: string;
   title: string;
+  videoUrl: string;
+  thumbnailUrl: string;
   stockTags?: { stockTicker: string }[];
-  // 필요한 필드 추가
+  liked: boolean;
+  likeCount: number;
+  viewCount: number;
 }
 
 const FeedHomePage = () => {
@@ -82,7 +86,11 @@ const FeedHomePage = () => {
             id={feed.shortformId}
             stockName={feed.title}
             stockCode={feed.stockTags?.[0]?.stockTicker || ""}
-            // 필요한 props 추가 매핑
+            videoUrl={feed.videoUrl}
+            thumbnailUrl={feed.thumbnailUrl}
+            isLiked={feed.liked}
+            likeCount={feed.likeCount}
+            viewCount={feed.viewCount}
           />
         ))
       )}

@@ -14,6 +14,8 @@ interface FeedItemProps {
   id: string;
   stockName: string;
   stockCode: string;
+  videoUrl?: string;
+  thumbnailUrl?: string;
   userProfileUrl?: string;
   isInitiallyFollowed?: boolean;
   isLiked?: boolean;
@@ -25,6 +27,8 @@ const FeedItem = ({
   id,
   stockName,
   stockCode,
+  videoUrl,
+  thumbnailUrl,
   userProfileUrl = "https://via.placeholder.com/100",
   isInitiallyFollowed = false,
   isLiked: isLikedProp = false,
@@ -61,9 +65,21 @@ const FeedItem = ({
   return (
     <div className="relative h-screen w-full bg-[#222222] snap-start overflow-hidden font-sans border-b border-white/5">
       {/* Layer 1: 배경 */}
-      <div className="absolute inset-0 bg-[#333333] flex items-center justify-center">
-        <span className="text-white/5 text-9xl font-black">VIDEO {id}</span>
-      </div>
+      {videoUrl ? (
+        <video
+          className="absolute inset-0 w-full h-full object-cover"
+          src={videoUrl}
+          poster={thumbnailUrl}
+          autoPlay
+          muted
+          loop
+          playsInline
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[#333333] flex items-center justify-center">
+          <span className="text-white/5 text-9xl font-black">VIDEO {id}</span>
+        </div>
+      )}
 
       {/* Layer 2: 하단 정보 영역*/}
       <div className="absolute bottom-24 left-0 right-0 p-4 pr-20 space-y-3 z-10 pointer-events-none">
