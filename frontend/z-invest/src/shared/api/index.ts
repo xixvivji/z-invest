@@ -8,5 +8,6 @@ export * from "./orders";
 export * from "./portfolio";
 export * from "./profile";
 export * from "./recent";
+export * from "./group_account";
 export * from "./shortform";
 export * from "./shortform-upload";
