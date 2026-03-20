@@ -1,7 +1,5 @@
 package com.ssafy.backend.domain.invest.holding.service;
 
-import com.ssafy.backend.domain.account.entity.Account;
-import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.auth.service.FinanceLinkService;
@@ -35,7 +33,6 @@ public class HoldingService {
     private final AppUserResolver appUserResolver;
     private final StockMarketDataService stockMarketDataService;
     private final FinanceLinkService financeLinkService;
-    private final DemandDepositService demandDepositService;
     private final GroupMemberRepository groupMemberRepository;
     private final InvestmentAccountService investmentAccountService;
 
@@ -55,7 +52,7 @@ public class HoldingService {
         long totalPurchaseAmount = holdings.stream().mapToLong(HoldingResponse::getPurchaseAmount).sum();
         long totalProfitLoss = holdings.stream().mapToLong(HoldingResponse::getProfitLoss).sum();
         double totalProfitRate = totalPurchaseAmount == 0L ? 0.0 : (totalProfitLoss * 100.0) / totalPurchaseAmount;
-        long availableCash = getAvailableCash(investmentAccount);
+        long availableCash = investmentAccount.getCashBalance();
 
         return PortfolioSummaryResponse.builder()
                 .holdingCount(holdings.size())
@@ -241,28 +238,6 @@ public class HoldingService {
                 stockMarketDataService.getCurrentPrice(holding.getStock())
         );
         return HoldingResponse.from(holding, priceResponse);
-    }
-
-    @SuppressWarnings("unchecked")
-    private long getAvailableCash(InvestmentAccount investmentAccount) {
-        try {
-            Account account = investmentAccount.getCashAccount();
-            if (account == null) {
-                return 0L;
-            }
-
-            Map<String, Object> response = demandDepositService.getBalance(account.getUserKey(), account.getAccountNo());
-            Object recObj = response.get("REC");
-            if (recObj instanceof Map<?, ?> rec) {
-                Object balance = rec.get("accountBalance");
-                if (balance != null) {
-                    return Long.parseLong(balance.toString());
-                }
-            }
-        } catch (Exception ignored) {
-            // Keep portfolio summary available even when finance balance lookup fails.
-        }
-        return 0L;
     }
 
     private PortfolioDashboardResponse.PortfolioAllocationItem toAllocation(String label, long amount, long totalAssetAmount) {

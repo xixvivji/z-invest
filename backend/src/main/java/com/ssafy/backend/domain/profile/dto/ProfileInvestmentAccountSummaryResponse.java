@@ -8,6 +8,7 @@ import lombok.Builder;
 public record ProfileInvestmentAccountSummaryResponse(
         String investmentAccountNo,
         String investmentAccountName,
+        long cashBalance,
         String status,
         String linkedCashAccountNo
 ) {
@@ -16,6 +17,7 @@ public record ProfileInvestmentAccountSummaryResponse(
         return ProfileInvestmentAccountSummaryResponse.builder()
                 .investmentAccountNo(investmentAccount.getInvestmentAccountNo())
                 .investmentAccountName(investmentAccount.getInvestmentAccountName())
+                .cashBalance(investmentAccount.getCashBalance())
                 .status(investmentAccount.getStatus() == null ? null : investmentAccount.getStatus().name())
                 .linkedCashAccountNo(cashAccount == null ? null : cashAccount.getAccountNo())
                 .build();

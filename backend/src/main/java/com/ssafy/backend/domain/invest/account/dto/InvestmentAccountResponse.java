@@ -9,6 +9,7 @@ public record InvestmentAccountResponse(
         Long id,
         String investmentAccountNo,
         String investmentAccountName,
+        long cashBalance,
         String status,
         Long linkedCashAccountId,
         String linkedCashAccountNo,
@@ -20,6 +21,7 @@ public record InvestmentAccountResponse(
                 .id(investmentAccount.getId())
                 .investmentAccountNo(investmentAccount.getInvestmentAccountNo())
                 .investmentAccountName(investmentAccount.getInvestmentAccountName())
+                .cashBalance(investmentAccount.getCashBalance())
                 .status(investmentAccount.getStatus() == null ? null : investmentAccount.getStatus().name())
                 .linkedCashAccountId(cashAccount == null ? null : cashAccount.getId())
                 .linkedCashAccountNo(cashAccount == null ? null : cashAccount.getAccountNo())
