@@ -1,12 +1,7 @@
 import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { ProfileResponse } from "@/entities/profile/model/profile";
 import type { ShortformProfileItemResponse } from "@/entities/shortform/model/shortform";
-import {
-  fetchDemandDepositAccountSummaries,
-  type DemandDepositAccountSummary,
-} from "@/shared/api/account-open";
-import { getMyProfile } from "@/shared/api/profile";
+import { getMyProfile, type ProfileResponse } from "@/shared/api/profile";
 import { fetchMyProfileShortforms } from "@/shared/api/shortform";
 import type { ApiResponse } from "@/shared/type/api";
 
@@ -19,11 +14,18 @@ interface LoadableState<T> {
   initialized: boolean;
 }
 
-interface ProfileHomeAccountViewModel {
+type ProfileHomeAccountCardKind = "primary" | "investment";
+
+interface ProfileHomeAccountCardViewModel {
+  id: string;
+  kind: ProfileHomeAccountCardKind;
+  sectionLabel: string;
   accountName: string;
-  accountType: string;
-  maskedAccountNo: string;
-  balanceText: string;
+  badgeLabel: string;
+  accountNumberText: string;
+  detailText: string;
+  valueCaption: string;
+  valueText: string;
 }
 
 export interface ProfileHomeProfileViewModel {
@@ -35,7 +37,8 @@ export interface ProfileHomeProfileViewModel {
   followingCountText: string;
   financialLinked: boolean;
   financialLinkedLabel: string;
-  primaryAccount: ProfileHomeAccountViewModel | null;
+  accountCards: ProfileHomeAccountCardViewModel[];
+  hasTransferableAccount: boolean;
 }
 
 export interface ProfileHomeShortformCardViewModel {
@@ -92,53 +95,102 @@ const maskAccountNumber = (accountNo: string) => {
   return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
 };
 
-const buildPrimaryAccount = (
-  profile: ProfileResponse,
-  accountSummary: DemandDepositAccountSummary | null,
-): ProfileHomeAccountViewModel | null => {
-  const profilePrimaryAccount = profile.primaryAccount;
-  const accountNo = accountSummary?.accountNo ?? profilePrimaryAccount?.accountNo;
+const isFinanceLinked = (financeLinkStatus: string | null) =>
+  financeLinkStatus === "LINKED";
+
+const investmentStatusLabelMap: Record<string, string> = {
+  ACTIVE: "운용 중",
+  INACTIVE: "준비 중",
+  SUSPENDED: "운용 중지",
+  CLOSED: "해지됨",
+};
+
+const formatInvestmentStatus = (status: string | null | undefined) => {
+  const normalizedStatus = status?.trim().toUpperCase();
+
+  if (!normalizedStatus) {
+    return "상태 확인";
+  }
+
+  return investmentStatusLabelMap[normalizedStatus] ?? normalizedStatus;
+};
+
+const buildPrimaryAccountCard = (
+  primaryAccount: ProfileResponse["primaryAccount"],
+  financialLinkedLabel: string,
+): ProfileHomeAccountCardViewModel | null => {
+  const accountNo = primaryAccount?.accountNo;
 
   if (!accountNo) {
     return null;
   }
 
   const balanceText =
-    typeof accountSummary?.balance === "number"
-      ? formatCurrency(accountSummary.balance)
-      : typeof profilePrimaryAccount?.balance === "number"
-        ? formatCurrency(profilePrimaryAccount.balance)
+    typeof primaryAccount?.balance === "number"
+      ? formatCurrency(primaryAccount.balance)
       : "-";
 
   return {
-    accountName:
-      accountSummary?.accountName || profilePrimaryAccount?.accountName || "-",
-    accountType:
-      accountSummary?.accountType || profilePrimaryAccount?.accountType || "-",
-    maskedAccountNo: maskAccountNumber(accountNo),
-    balanceText,
+    id: "primary-account",
+    kind: "primary",
+    sectionLabel: "대표 계좌",
+    accountName: primaryAccount?.accountName || "-",
+    badgeLabel: primaryAccount?.accountType || "-",
+    accountNumberText: maskAccountNumber(accountNo),
+    detailText: financialLinkedLabel,
+    valueCaption: "잔액",
+    valueText: balanceText,
   };
 };
 
-const mapProfile = (
-  profile: ProfileResponse,
-  accountSummary: DemandDepositAccountSummary | null = null,
-): ProfileHomeProfileViewModel => ({
-  appUserId: profile.appUserId,
-  name: profile.name,
-  handle: profile.userId ? `@${profile.userId}` : "@-",
-  // TODO: Swagger profile response does not currently expose a profile image field.
-  profileImageUrl: null,
-  followerCountText: formatCount(profile.followerCount),
-  followingCountText: formatCount(profile.followingCount),
-  financialLinked: profile.financialLinked,
-  financialLinkedLabel: profile.financialLinked
-    ? profile.financialInstitution
-      ? `${profile.financialInstitution} 연동 완료`
-      : "금융 연동 완료"
-    : "금융 미연동",
-  primaryAccount: buildPrimaryAccount(profile, accountSummary),
-});
+const buildInvestmentAccountCard = (
+  investmentAccount: ProfileResponse["investmentAccount"],
+): ProfileHomeAccountCardViewModel | null => {
+  const investmentAccountNo = investmentAccount?.investmentAccountNo?.trim();
+
+  if (!investmentAccountNo) {
+    return null;
+  }
+
+  const linkedCashAccountText = investmentAccount?.linkedCashAccountNo
+    ? maskAccountNumber(investmentAccount.linkedCashAccountNo)
+    : "-";
+
+  return {
+    id: "investment-account",
+    kind: "investment",
+    sectionLabel: "투자 계좌",
+    accountName: investmentAccount?.investmentAccountName || "투자 계좌",
+    badgeLabel: formatInvestmentStatus(investmentAccount?.status),
+    accountNumberText: investmentAccountNo,
+    detailText: "주식 투자 전용 계좌",
+    valueCaption: "연결 계좌",
+    valueText: linkedCashAccountText,
+  };
+};
+
+const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
+  const financialLinked = isFinanceLinked(profile.financeLinkStatus);
+  const financialLinkedLabel = financialLinked ? "금융 연동 완료" : "금융 미연동";
+  const accountCards = [
+    buildPrimaryAccountCard(profile.primaryAccount, financialLinkedLabel),
+    buildInvestmentAccountCard(profile.investmentAccount),
+  ].filter((card): card is ProfileHomeAccountCardViewModel => card !== null);
+
+  return {
+    appUserId: profile.appUserId,
+    name: profile.name,
+    handle: profile.userId ? `@${profile.userId}` : "@-",
+    // TODO: Swagger profile response does not currently expose a profile image field.
+    profileImageUrl: null,
+    followerCountText: formatCount(profile.followerCount),
+    followingCountText: formatCount(profile.followingCount),
+    financialLinked,
+    financialLinkedLabel,
+    accountCards,
+    hasTransferableAccount: Boolean(profile.primaryAccount?.accountNo),
+  };
+};
 
 const mapShortformItem = (
   item: ShortformProfileItemResponse,
@@ -181,27 +233,9 @@ export const useProfileHomeData = (activeTab: TabId) => {
     try {
       const response = await getMyProfile();
       const profile = response.data;
-      let primaryAccountSummary: DemandDepositAccountSummary | null = null;
-
-      if (profile.accountCount > 0 && profile.userKey) {
-        try {
-          const accountSummaries = await fetchDemandDepositAccountSummaries(
-            profile.userKey,
-          );
-          primaryAccountSummary =
-            accountSummaries.find((account) => account.accountType === "PERSONAL") ??
-            accountSummaries[0] ??
-            null;
-        } catch (error) {
-          console.warn(
-            "Failed to load demand deposit account summaries for profile home.",
-            error,
-          );
-        }
-      }
 
       setProfileState({
-        data: mapProfile(profile, primaryAccountSummary),
+        data: mapProfile(profile),
         loading: false,
         error: null,
         initialized: true,

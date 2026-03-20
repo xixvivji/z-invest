@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type TouchEvent } from "react";
 import { Link } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
@@ -12,8 +12,44 @@ const shortTabs: { id: TabId; label: string }[] = [
   { id: "liked", label: "좋아요한 영상" },
 ];
 
+const ACCOUNT_CARD_SWIPE_THRESHOLD = 50;
+
+const ACCOUNT_CARD_THEMES = {
+  primary: {
+    outerClass: "rounded-[22px] bg-[linear-gradient(135deg,#A9DE71_0%,#8F9CF7_100%)]",
+    innerClass:
+      "rounded-[21px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)]",
+    sectionClass: "text-[12px] font-semibold text-[#798090]",
+    titleClass: "text-[#202336]",
+    badgeClass:
+      "shrink-0 rounded-full bg-secondary-2/30 px-2.5 py-1 text-[10px] font-bold text-secondary",
+    numberClass: "text-[#8e92a1]",
+    detailClass: "text-[#7f8493]",
+    captionClass: "text-[#7f8493]",
+    valueClass: "text-[#1d2033]",
+  },
+  investment: {
+    outerClass: "rounded-[22px] bg-[linear-gradient(135deg,#202D55_0%,#5064F8_100%)]",
+    innerClass:
+      "rounded-[21px] bg-[linear-gradient(145deg,#1d2440_0%,#29365e_55%,#4256de_100%)]",
+    sectionClass: "text-[12px] font-semibold text-white/65",
+    titleClass: "text-white",
+    badgeClass:
+      "shrink-0 rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold text-white",
+    numberClass: "text-white/82",
+    detailClass: "text-white/60",
+    captionClass: "text-white/55",
+    valueClass: "text-white",
+  },
+} as const;
+
 const ProfileHomePage = () => {
   const [activeTab, setActiveTab] = useState<TabId>("mine");
+  const [currentAccountIndex, setCurrentAccountIndex] = useState(0);
+  const [accountTouchStartX, setAccountTouchStartX] = useState<number | null>(
+    null,
+  );
+  const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
   const {
     profile,
     profileLoading,
@@ -27,14 +63,67 @@ const ProfileHomePage = () => {
     reloadMyShortforms,
   } = useProfileHomeData(activeTab);
 
-  const primaryAccount = profile?.primaryAccount ?? null;
-  const showLinkedAccountCard = Boolean(
-    profile?.financialLinked && primaryAccount,
-  );
+  const accountCards = profile?.accountCards ?? [];
+  const showLinkedAccountCard = accountCards.length > 0;
+  const hasTransferableAccount = profile?.hasTransferableAccount ?? false;
+  const currentAccountCard = accountCards[currentAccountIndex] ?? null;
+  const currentAccountTheme = currentAccountCard
+    ? ACCOUNT_CARD_THEMES[currentAccountCard.kind]
+    : null;
   const profileName = profile?.name ?? (profileLoading ? "프로필 불러오는 중" : "프로필");
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
   const followingCount = profile?.followingCountText ?? "-";
+
+  useEffect(() => {
+    if (currentAccountIndex < accountCards.length) {
+      return;
+    }
+
+    setCurrentAccountIndex(0);
+  }, [accountCards.length, currentAccountIndex]);
+
+  const moveToAccountCard = (nextIndex: number) => {
+    if (
+      isAccountTransitioning ||
+      nextIndex === currentAccountIndex ||
+      nextIndex < 0 ||
+      nextIndex >= accountCards.length
+    ) {
+      return;
+    }
+
+    setIsAccountTransitioning(true);
+
+    window.setTimeout(() => {
+      setCurrentAccountIndex(nextIndex);
+      setIsAccountTransitioning(false);
+    }, 150);
+  };
+
+  const handleAccountTouchStart = (event: TouchEvent<HTMLElement>) => {
+    setAccountTouchStartX(event.targetTouches[0].clientX);
+  };
+
+  const handleAccountTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    if (accountTouchStartX === null) {
+      return;
+    }
+
+    const touchEndX = event.changedTouches[0].clientX;
+    const distance = accountTouchStartX - touchEndX;
+
+    setAccountTouchStartX(null);
+
+    if (distance > ACCOUNT_CARD_SWIPE_THRESHOLD) {
+      moveToAccountCard(currentAccountIndex + 1);
+      return;
+    }
+
+    if (distance < -ACCOUNT_CARD_SWIPE_THRESHOLD) {
+      moveToAccountCard(currentAccountIndex - 1);
+    }
+  };
 
   return (
     <section className="min-h-[calc(100vh-80px)] bg-white">
@@ -109,33 +198,115 @@ const ProfileHomePage = () => {
         </section>
 
         <section>
-          {showLinkedAccountCard ? (
-            <div className="rounded-[22px] bg-[linear-gradient(135deg,#A9DE71_0%,#8F9CF7_100%)] p-[1px] shadow-[0_16px_30px_rgba(118,125,190,0.10)]">
-              <div className="rounded-[21px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-[17px] font-bold tracking-[-0.03em] text-[#202336]">
-                    {primaryAccount?.accountName}
-                  </h3>
-                  <span className="rounded-full bg-secondary-2/30 px-2 py-1 text-[10px] font-bold text-secondary">
-                    {primaryAccount?.accountType}
-                  </span>
+          {showLinkedAccountCard && currentAccountCard && currentAccountTheme ? (
+            <>
+              <section
+                className="overflow-hidden rounded-[26px] transition-all duration-300"
+                style={{
+                  opacity: isAccountTransitioning ? 0.5 : 1,
+                  transform: isAccountTransitioning
+                    ? "translateX(8px)"
+                    : "translateX(0)",
+                }}
+                onTouchStart={handleAccountTouchStart}
+                onTouchEnd={handleAccountTouchEnd}
+              >
+                <div
+                  className={`${currentAccountTheme.outerClass} p-[1px] shadow-[0_16px_30px_rgba(118,125,190,0.12)]`}
+                >
+                  <div
+                    className={`relative overflow-hidden ${currentAccountTheme.innerClass} px-5 py-5`}
+                  >
+                    {currentAccountCard.kind === "investment" ? (
+                      <>
+                        <div
+                          aria-hidden="true"
+                          className="absolute right-[-18px] top-[-10px] h-24 w-24 rotate-45 rounded-[28px] border border-white/10 bg-white/5"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute right-[28px] top-[26px] h-14 w-14 rotate-45 rounded-[18px] border border-white/10 bg-white/5"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <div
+                          aria-hidden="true"
+                          className="absolute right-[-24px] top-[-26px] h-28 w-28 rounded-full bg-white/60 blur-2xl"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute bottom-[-24px] right-[26px] h-24 w-24 rounded-full bg-[#dce9cb]/60 blur-xl"
+                        />
+                      </>
+                    )}
+
+                    <div className="relative flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className={currentAccountTheme.sectionClass}>
+                          {currentAccountCard.sectionLabel}
+                        </p>
+                        <h3
+                          className={`mt-2 truncate text-[18px] font-bold tracking-[-0.03em] ${currentAccountTheme.titleClass}`}
+                        >
+                          {currentAccountCard.accountName}
+                        </h3>
+                      </div>
+                      <span className={currentAccountTheme.badgeClass}>
+                        {currentAccountCard.badgeLabel}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`relative mt-6 text-[13px] font-medium ${currentAccountTheme.numberClass}`}
+                    >
+                      {currentAccountCard.accountNumberText}
+                    </p>
+                    <p
+                      className={`relative mt-2 text-[12px] font-semibold ${currentAccountTheme.detailClass}`}
+                    >
+                      {currentAccountCard.detailText}
+                    </p>
+
+                    <div className="relative mt-5">
+                      <p
+                        className={`text-[11px] font-bold tracking-[0.04em] ${currentAccountTheme.captionClass}`}
+                      >
+                        {currentAccountCard.valueCaption}
+                      </p>
+                      <p
+                        className={`mt-1 text-[20px] font-extrabold tracking-[-0.03em] ${currentAccountTheme.valueClass}`}
+                      >
+                        {currentAccountCard.valueText}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <p className="mt-3 text-[13px] font-medium text-[#8e92a1]">
-                  {primaryAccount?.maskedAccountNo}
-                </p>
-                <p className="mt-2 text-[12px] font-semibold text-[#7f8493]">
-                  {profile?.financialLinkedLabel}
-                </p>
-                <p className="mt-4 text-[20px] font-extrabold tracking-[-0.03em] text-[#1d2033]">
-                  {primaryAccount?.balanceText}
-                </p>
-              </div>
-            </div>
+              </section>
+
+              {accountCards.length > 1 ? (
+                <div className="mt-4 flex justify-center gap-2">
+                  {accountCards.map((card, index) => (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => moveToAccountCard(index)}
+                      className={`transition-all duration-300 ${
+                        index === currentAccountIndex
+                          ? "h-2 w-6 rounded-full bg-secondary"
+                          : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
+                      }`}
+                      aria-label={`${card.sectionLabel} 보기`}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </>
           ) : (
             <div className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-4 shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
               <div className="flex items-center gap-2">
                 <h3 className="text-[17px] font-bold tracking-[-0.03em] text-[#202336]">
-                  대표 계좌
+                  내 계좌
                 </h3>
                 <span className="rounded-full bg-[#eceff6] px-2 py-1 text-[10px] font-bold text-[#7d8293]">
                   {profile?.financialLinkedLabel ?? "확인 필요"}
@@ -144,7 +315,7 @@ const ProfileHomePage = () => {
               <p className="mt-3 text-[13px] leading-6 text-[#6b7280]">
                 {profileLoading
                   ? "계좌 정보를 불러오는 중입니다."
-                  : "연결된 대표 계좌가 없거나 금융 연동이 완료되지 않았습니다."}
+                  : "연결된 계좌 정보가 없거나 금융 연동이 완료되지 않았습니다."}
               </p>
             </div>
           )}
@@ -162,7 +333,7 @@ const ProfileHomePage = () => {
               />
               계좌 관리
             </Link>
-            {showLinkedAccountCard ? (
+            {hasTransferableAccount ? (
               <Link
                 to="/transfer/select"
                 className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
