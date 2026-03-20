@@ -4,7 +4,7 @@ import { provisionFinanceUserKey } from "@/shared/api/finance";
 import { getMyProfile } from "@/shared/api/profile";
 
 const ACCOUNT_OPEN_ENDPOINT = "/demand-deposit/account";
-export const PERSONAL_ACCOUNT_TYPE_UNIQUE_NO = "999-1-b1a1b45a31ca4c";
+export const PERSONAL_ACCOUNT_TYPE_UNIQUE_NO = "999-1-b1a1b45d31ca4c";
 
 export interface DemandDepositResponseHeader {
   responseCode?: string;
