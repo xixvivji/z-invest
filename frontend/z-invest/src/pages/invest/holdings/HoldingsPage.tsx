@@ -1,25 +1,32 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHoldings } from "@/shared/api/holdings";
+import { getStockDetail } from "@/shared/api/stock";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
+import {
+  formatChangeRateLabel,
+  formatStockPriceLabel,
+  getChangeRateTextClass,
+} from "@/pages/invest/shared/stockDisplay";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 
 type StockRow = {
   name: string;
   symbol: string;
+  sectorLabel: string;
   market: string;
   priceLabel: string;
   changeLabel: string;
-  positive: boolean;
+  changeTextClass: string;
 };
 
-// API 응답 타입
 type HoldingApiItem = {
   holdingId: number;
   stockCode: string;
   stockName: string;
+  sector?: string | null;
   market: string;
   quantity: number;
   averagePrice: number;
@@ -30,10 +37,8 @@ type HoldingApiItem = {
   profitRate: number;
   changePrice: number;
   changeRate: number;
-  changeDirection: string;
+  changeDirection: "UP" | "DOWN" | "EVEN";
 };
-
-// 목업 데이터 제거, 실제 데이터는 useEffect에서 관리
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -80,19 +85,14 @@ function StockRows({ rows }: { rows: StockRow[] }) {
               {item.name}
             </p>
             <p className="text-xs font-medium text-slate-500">
-              {item.symbol} | {item.market}
+              {item.sectorLabel} | {item.market}
             </p>
           </div>
           <div className="text-right">
             <p className="text-base font-bold text-slate-900">
               {item.priceLabel}
             </p>
-            <p
-              className={cx(
-                "text-sm font-bold",
-                item.positive ? "text-red-500" : "text-blue-500",
-              )}
-            >
+            <p className={cx("text-sm font-bold", item.changeTextClass)}>
               {item.changeLabel}
             </p>
           </div>
@@ -110,39 +110,57 @@ const HoldingsPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
+
     async function fetchHoldings() {
-      setLoading(true);
-      setError(null);
       try {
         const res = await getHoldings();
-        // API 응답에서 data 배열 파싱
         const data: HoldingApiItem[] = res.data || [];
-        // StockRow 형태로 변환
-        const mapped: StockRow[] = data.map((item) => ({
-          name: item.stockName,
-          symbol: item.stockCode,
-          market: item.market,
-          priceLabel:
-            item.currentPrice?.toLocaleString() +
-            (item.market === "코스피" ? "원" : ""),
-          changeLabel:
-            (item.changeDirection === "UP"
-              ? "+"
-              : item.changeDirection === "DOWN"
-                ? "-"
-                : "") +
-            (item.changeRate * 100).toFixed(2) +
-            "%",
-          positive: item.changeDirection === "UP",
-        }));
+        const mapped: StockRow[] = await Promise.all(
+          data.map(async (item) => {
+            let sectorLabel = item.sector?.trim();
+
+            if (!sectorLabel) {
+              try {
+                const stockDetail = await getStockDetail(item.stockCode);
+                sectorLabel = stockDetail.sector?.trim();
+              } catch {
+                sectorLabel = "";
+              }
+            }
+
+            return {
+              name: item.stockName,
+              symbol: item.stockCode,
+              sectorLabel: sectorLabel || "-",
+              market: item.market,
+              priceLabel: formatStockPriceLabel(item.currentPrice),
+              changeLabel: formatChangeRateLabel(
+                item.changeRate,
+                item.changeDirection,
+              ),
+              changeTextClass: getChangeRateTextClass(item.changeDirection),
+            };
+          }),
+        );
+
+        if (!isMounted) return;
         setRows(mapped);
       } catch {
+        if (!isMounted) return;
         setError("보유 종목을 불러오지 못했습니다.");
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     }
-    fetchHoldings();
+
+    void fetchHoldings();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
@@ -185,13 +203,18 @@ const HoldingsPage = () => {
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={(stock) => {
           setIsSearchModalOpen(false);
+
           let code: string | undefined;
+
           if (typeof stock === "string") {
             code = stock;
           } else if (stock && typeof stock === "object" && "code" in stock) {
             code = (stock as { code: string }).code;
           }
-          if (code) navigate(`/stock/${code}`);
+
+          if (code) {
+            navigate(`/stock/${code}`);
+          }
         }}
       />
     </div>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
-import { getIconStyle } from "@/widgets/header/getIconStyle";
 import type { ChartType } from "@/widgets/stockChart/ChartTabs";
 import {
   getStockCandles,
@@ -173,7 +172,7 @@ const StockHomePage = () => {
         rightContent={
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-end"
+            className="flex h-10 w-10 items-center justify-end text-[22px] leading-none text-gray-800"
             onClick={async () => {
               if (!stockCode) return;
 
@@ -191,15 +190,9 @@ const StockHomePage = () => {
                 alert("처리에 실패했습니다.");
               }
             }}
+            aria-label={isFavorite ? "관심종목 해제" : "관심종목 추가"}
           >
-            <span
-              className="bg-current"
-              style={getIconStyle(
-                isFavorite
-                  ? "/icons/header/heart-fill.svg"
-                  : "/icons/header/heart.svg",
-              )}
-            />
+            <span>{isFavorite ? "♥" : "♡"}</span>
           </button>
         }
       />

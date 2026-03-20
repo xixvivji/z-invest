@@ -4,6 +4,7 @@ export * from "./auth";
 export * from "./favorites";
 export * from "./finance";
 export * from "./holdings";
+export * from "./orders";
 export * from "./profile";
 export * from "./recent";
 export * from "./shortform";

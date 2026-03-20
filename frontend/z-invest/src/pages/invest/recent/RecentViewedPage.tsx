@@ -3,32 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
+import {
+  formatChangeRateLabel,
+  formatStockPriceLabel,
+  getChangeRateTextClass,
+} from "@/pages/invest/shared/stockDisplay";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 import {
   getRecentViewedStocks,
   type RecentViewedStock,
 } from "@/shared/api/recent";
-
-const CHANGE_TEXT_CLASS: Record<RecentViewedStock["changeDirection"], string> = {
-  UP: "text-red-500",
-  DOWN: "text-blue-500",
-  EVEN: "text-slate-500",
-};
-
-const normalizeChangeRate = (changeRate: number) =>
-  Math.abs(changeRate) <= 1 ? changeRate * 100 : changeRate;
-
-const formatChangeRate = (
-  changeRate: number,
-  changeDirection: RecentViewedStock["changeDirection"],
-) => {
-  const normalizedRate = normalizeChangeRate(changeRate);
-  const absRate = Math.abs(normalizedRate).toFixed(2);
-
-  if (changeDirection === "UP") return `+${absRate}%`;
-  if (changeDirection === "DOWN") return `-${absRate}%`;
-  return `${absRate}%`;
-};
 
 const RecentViewedPage = () => {
   const navigate = useNavigate();
@@ -116,19 +100,22 @@ const RecentViewedPage = () => {
                     {item.stockName}
                   </p>
                   <p className="text-xs font-medium text-slate-500">
-                    {item.stockCode} | {item.market}
+                    {item.sector?.trim() || "-"} | {item.market}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-base font-bold text-slate-900">
-                    {item.currentPrice.toLocaleString()}
+                    {formatStockPriceLabel(item.currentPrice)}
                   </p>
                   <p
-                    className={`text-sm font-bold ${
-                      CHANGE_TEXT_CLASS[item.changeDirection]
-                    }`}
+                    className={`text-sm font-bold ${getChangeRateTextClass(
+                      item.changeDirection,
+                    )}`}
                   >
-                    {formatChangeRate(item.changeRate, item.changeDirection)}
+                    {formatChangeRateLabel(
+                      item.changeRate,
+                      item.changeDirection,
+                    )}
                   </p>
                 </div>
               </button>

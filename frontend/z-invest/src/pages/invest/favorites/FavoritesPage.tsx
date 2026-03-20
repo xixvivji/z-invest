@@ -1,23 +1,26 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 import {
-  getFavorites,
+  formatChangeRateLabel,
+  formatStockPriceLabel,
+  getChangeRateTextClass,
+} from "@/pages/invest/shared/stockDisplay";
+import {
   addFavorite,
+  getFavorites,
   removeFavorite,
+  type StockFavorite,
 } from "@/shared/api/favorites";
-
-import type { StockFavorite } from "@/shared/api/favorites";
 
 const FavoritesPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [favorites, setFavorites] = useState<StockFavorite[]>([]);
 
-  // 목록 불러오기
   const fetchFavorites = async () => {
     try {
       const list = await getFavorites();
@@ -28,14 +31,17 @@ const FavoritesPage = () => {
   };
 
   useEffect(() => {
-    setTimeout(() => {
-      fetchFavorites();
+    const timer = window.setTimeout(() => {
+      void fetchFavorites();
     }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, []);
 
-  // ⭐ 토글 함수 (핵심)
   const toggleFavorite = async (stockCode: string) => {
-    const exists = favorites.some((f) => f.stockCode === stockCode);
+    const exists = favorites.some((favorite) => favorite.stockCode === stockCode);
 
     try {
       if (exists) {
@@ -43,6 +49,7 @@ const FavoritesPage = () => {
       } else {
         await addFavorite(stockCode);
       }
+
       await fetchFavorites();
     } catch {
       alert("관심종목 처리 실패");
@@ -56,8 +63,10 @@ const FavoritesPage = () => {
         showBackButton={false}
         rightContent={
           <button
+            type="button"
             onClick={() => setIsSearchModalOpen(true)}
             className="flex h-10 w-10 items-center justify-end"
+            aria-label="검색"
           >
             <span
               className="bg-current"
@@ -72,10 +81,11 @@ const FavoritesPage = () => {
           <InvestTopTabs activeTab="watchlist" />
         </div>
 
-        <div className="sticky top-[106px] flex justify-between px-4 py-4 border-b">
+        <div className="sticky top-[106px] flex justify-between border-b px-4 py-4">
           <p>총 {favorites.length}개 종목</p>
           <button
-            className="text-primary font-bold"
+            type="button"
+            className="font-bold text-primary"
             onClick={() => setIsSearchModalOpen(true)}
           >
             + 종목 추가
@@ -89,48 +99,41 @@ const FavoritesPage = () => {
               className="flex items-center gap-4 border-b px-4 py-3"
             >
               <button
+                type="button"
                 onClick={() => navigate(`/stock/${item.stockCode}`)}
                 className="flex flex-1 items-center gap-4"
               >
-                <div className="h-12 w-12 bg-gray-100 rounded-full flex items-center justify-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
                   {item.stockName[0]}
                 </div>
 
                 <div className="flex-1">
                   <p className="font-bold">{item.stockName}</p>
                   <p className="text-xs text-gray-500">
-                    {item.stockCode} | {item.market}
+                    {item.sector?.trim() || "-"} | {item.market}
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p>{item.currentPrice?.toLocaleString()}</p>
+                  <p>{formatStockPriceLabel(item.currentPrice)}</p>
                   <p
-                    className={
-                      item.changeDirection === "UP"
-                        ? "text-red-500"
-                        : item.changeDirection === "DOWN"
-                          ? "text-blue-500"
-                          : ""
-                    }
+                    className={getChangeRateTextClass(item.changeDirection)}
                   >
-                    {(item.changeDirection === "UP"
-                      ? "+"
-                      : item.changeDirection === "DOWN"
-                        ? "-"
-                        : "") +
-                      (item.changeRate * 100).toFixed(2) +
-                      "%"}
+                    {formatChangeRateLabel(
+                      item.changeRate,
+                      item.changeDirection,
+                    )}
                   </p>
                 </div>
               </button>
 
-              {/* ❗ 삭제 → toggle로 통일 */}
               <button
+                type="button"
                 onClick={() => toggleFavorite(item.stockCode)}
                 className="text-gray-400 hover:text-red-400"
+                aria-label="관심종목 삭제"
               >
-                ✕
+                ×
               </button>
             </div>
           ))}
@@ -142,6 +145,7 @@ const FavoritesPage = () => {
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={async (stock) => {
           let code: string | undefined;
+
           if (typeof stock === "string") {
             code = stock;
           } else if (
@@ -159,6 +163,7 @@ const FavoritesPage = () => {
           ) {
             code = (stock as { stockCode: string }).stockCode;
           }
+
           if (code) {
             await toggleFavorite(code);
             setIsSearchModalOpen(false);
