@@ -39,6 +39,8 @@ export function SplashPage() {
 
         return true;
       } catch {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
         navigate("/login", { replace: true });
         return false;
       }
