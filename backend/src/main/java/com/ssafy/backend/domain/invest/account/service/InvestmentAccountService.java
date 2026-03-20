@@ -47,6 +47,21 @@ public class InvestmentAccountService {
                 ));
     }
 
+    @Transactional
+    public InvestmentAccount increaseCashBalance(InvestmentAccount investmentAccount, long amount) {
+        investmentAccount.setCashBalance(investmentAccount.getCashBalance() + amount);
+        return investmentAccountRepository.save(investmentAccount);
+    }
+
+    @Transactional
+    public InvestmentAccount decreaseCashBalance(InvestmentAccount investmentAccount, long amount) {
+        if (investmentAccount.getCashBalance() < amount) {
+            throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Investment account cash balance is insufficient.");
+        }
+        investmentAccount.setCashBalance(investmentAccount.getCashBalance() - amount);
+        return investmentAccountRepository.save(investmentAccount);
+    }
+
     private InvestmentAccount updateLinkedCashAccount(InvestmentAccount existing, Account cashAccount) {
         existing.setCashAccount(cashAccount);
         if (existing.getInvestmentAccountNo() == null || existing.getInvestmentAccountNo().isBlank()) {

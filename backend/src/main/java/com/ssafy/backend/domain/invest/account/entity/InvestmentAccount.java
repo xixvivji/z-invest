@@ -50,6 +50,10 @@ public class InvestmentAccount {
     @Column(nullable = false)
     private String investmentAccountName;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private long cashBalance = 0L;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
