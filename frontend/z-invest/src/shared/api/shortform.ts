@@ -4,13 +4,13 @@ import type { ApiResponse } from "@/shared/type/api";
 
 // 1. 조회수 증가
 export const increaseShortformView = async (shortformId: string) => {
-  const { data } = await axios.post(`/shortforms/${shortformId}/view`);
+  const { data } = await axios.post(`/v1/shortforms/${shortformId}/view`);
   return data;
 };
 
 // 2. 좋아요 토글
 export const toggleShortformLike = async (shortformId: string) => {
-  const { data } = await axios.post(`/shortforms/${shortformId}/like`);
+  const { data } = await axios.post(`/v1/shortforms/${shortformId}/like`);
   return data;
 };
 
@@ -23,7 +23,7 @@ export interface ShortformSearchParams {
 }
 
 export const searchShortforms = async (params: ShortformSearchParams) => {
-  const { data } = await axios.get("/shortforms/search", { params });
+  const { data } = await axios.get("/v1/shortforms/search", { params });
   return data;
 };
 
@@ -35,7 +35,7 @@ export interface ShortformFeedParams {
 }
 
 export const fetchShortformFeed = async (params: ShortformFeedParams) => {
-  const { data } = await axios.get("/shortforms/feed", { params });
+  const { data } = await axios.get("/v1/shortforms/feed", { params });
   return data;
 };
 

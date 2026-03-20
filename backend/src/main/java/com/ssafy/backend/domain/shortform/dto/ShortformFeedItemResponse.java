@@ -26,6 +26,18 @@ public class ShortformFeedItemResponse {
     @Schema(description = "AI 요약")
     private String aiSummary;
 
+    @Schema(description = "STT 요약 1 (STT 완료 시)")
+    private String sttSummary1;
+
+    @Schema(description = "STT 요약 2 (STT 완료 시)")
+    private String sttSummary2;
+
+    @Schema(description = "STT 요약 3 (STT 완료 시)")
+    private String sttSummary3;
+
+    @Schema(description = "STT 처리 상태 (PENDING/COMPLETED/FAILED/null)")
+    private String sttStatus;
+
     @Schema(description = "종목 태그 목록")
     private List<StockTagResponse> stockTags;
 
