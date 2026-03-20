@@ -90,7 +90,14 @@ public class StockDetailResponse {
                 .active(stock.isActive())
                 .currency("KRW")
                 .priceApiAvailable(true)
-                .supportedChartIntervals(List.of(ChartInterval.DAILY.name(), ChartInterval.MINUTE.name()))
+                .supportedChartIntervals(List.of(
+                        ChartInterval.ONE_MINUTE.name(),
+                        ChartInterval.FIVE_MINUTE.name(),
+                        ChartInterval.FIFTEEN_MINUTE.name(),
+                        ChartInterval.DAILY.name(),
+                        ChartInterval.WEEKLY.name(),
+                        ChartInterval.MONTHLY.name()
+                ))
                 .dailyChartScope("daily:2y")
                 .minuteChartScope("minute:30d")
                 .marketCap(price.getMarketCap())

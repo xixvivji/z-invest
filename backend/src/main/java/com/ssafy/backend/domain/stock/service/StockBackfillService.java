@@ -63,13 +63,13 @@ public class StockBackfillService {
         List<Stock> stocks = resolveStocks(stockCode);
         int savedCount = 0;
         for (Stock stock : stocks) {
-            StockChartResponse chart = kisStockClient.getChart(stock, ChartInterval.MINUTE, requestedCount);
+            StockChartResponse chart = kisStockClient.getChart(stock, ChartInterval.ONE_MINUTE, requestedCount);
             savedCount += saveMinuteCandles(stock, chart.getCandles());
         }
 
         return StockBackfillResponse.builder()
                 .market(SERVICE_MARKET.name())
-                .interval(ChartInterval.MINUTE.name())
+                .interval(ChartInterval.ONE_MINUTE.name())
                 .requestedStockCode(StringUtils.hasText(stockCode) ? stockCode.trim() : null)
                 .stockCount(stocks.size())
                 .requestedCount(requestedCount)
