@@ -1,10 +1,11 @@
 import StockSearchBar from "@/widgets/stock-search/StockSearchBar";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
+import type { StockSearchResult } from "@/shared/api/stock";
 
 type StockSearchModalProps = {
   open: boolean;
   onClose: () => void;
-  onSelectStock: (stock: string) => void;
+  onSelectStock: (stock: string | StockSearchResult) => void;
 };
 
 export default function StockSearchModal({

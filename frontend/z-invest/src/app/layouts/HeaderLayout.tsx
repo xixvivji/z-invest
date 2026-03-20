@@ -53,6 +53,20 @@ const getHeaderTitle = (pathname: string): ReactNode => {
       <span className="text-[17px] font-bold text-gray-900">계좌 관리</span>
     );
   }
+  if (pathname.startsWith("/account/settings/password")) {
+    return (
+      <span className="text-[17px] font-bold text-gray-900">
+        계좌 비밀번호 변경
+      </span>
+    );
+  }
+  if (pathname.startsWith("/account/settings/nickname")) {
+    return (
+      <span className="text-[17px] font-bold text-gray-900">
+        계좌 별명 수정
+      </span>
+    );
+  }
   if (pathname.startsWith("/transfer/history")) {
     return (
       <span className="text-[17px] font-bold text-gray-900">이체 내역</span>
@@ -73,16 +87,6 @@ const getHeaderTitle = (pathname: string): ReactNode => {
     "/account/settings/limit": (
       <span className="text-[17px] font-bold text-gray-900">
         이체 한도 변경
-      </span>
-    ),
-    "/account/settings/nickname": (
-      <span className="text-[17px] font-bold text-gray-900">
-        계좌 별명 수정
-      </span>
-    ),
-    "/account/settings/password": (
-      <span className="text-[17px] font-bold text-gray-900">
-        계좌 비밀번호 변경
       </span>
     ),
     "/profile/edit": (

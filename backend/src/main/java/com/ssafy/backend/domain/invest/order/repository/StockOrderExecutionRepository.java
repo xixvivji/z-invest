@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.order.repository;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
 import com.ssafy.backend.domain.invest.order.entity.StockOrderExecution;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import java.util.List;
@@ -10,5 +11,5 @@ public interface StockOrderExecutionRepository extends JpaRepository<StockOrderE
 
     List<StockOrderExecution> findAllByStockOrderAppUserOrderByExecutedAtDesc(AppUser appUser);
 
-    List<StockOrderExecution> findAllByStockOrderAppUserAndStockOrderStockOrderByExecutedAtDesc(AppUser appUser, Stock stock);
+    List<StockOrderExecution> findAllByStockOrderInvestmentAccountOrderByExecutedAtDesc(InvestmentAccount investmentAccount);
 }

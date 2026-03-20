@@ -147,7 +147,15 @@ export function AppRouter() {
             element={<ChangeAccountNicknamePage />}
           />
           <Route
+            path="/account/settings/nickname/:accountId"
+            element={<ChangeAccountNicknamePage />}
+          />
+          <Route
             path="/account/settings/password"
+            element={<ChangeAccountPasswordPage />}
+          />
+          <Route
+            path="/account/settings/password/:accountId"
             element={<ChangeAccountPasswordPage />}
           />
           <Route

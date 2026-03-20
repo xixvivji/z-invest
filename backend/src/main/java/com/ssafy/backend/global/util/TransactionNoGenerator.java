@@ -19,7 +19,11 @@ public class TransactionNoGenerator {
     private static final AtomicInteger SEQUENCE = new AtomicInteger(0);
 
     public String generate() {
-        String datePart = LocalDateTime.now().format(DATE_FORMATTER); // 14자리
+        return generate(LocalDateTime.now());
+    }
+
+    public String generate(LocalDateTime dateTime) {
+        String datePart = dateTime.format(DATE_FORMATTER); // 14자리
         int seq = SEQUENCE.getAndIncrement() % 1_000_000;
         String seqPart = String.format("%06d", seq);                  // 6자리
         return datePart + seqPart;                                     // 20자리

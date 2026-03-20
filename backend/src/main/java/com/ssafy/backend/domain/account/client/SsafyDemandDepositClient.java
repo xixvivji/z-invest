@@ -238,10 +238,21 @@ public class SsafyDemandDepositClient {
     @SuppressWarnings("unchecked")
     private Map<String, Object> post(String path, SsafyRequestHeader header, Map<String, Object> body) {
         Map<String, Object> request = new LinkedHashMap<>();
-        request.put("Header", header);
+        request.put("Header", toHeaderMap(header));
         request.putAll(body);
 
         String url = props.getBaseUrl() + path;
+        log.info(
+                "SSAFY demand-deposit request header: path={}, apiName={}, transmissionDate={}, transmissionTime={}, institutionCode={}, fintechAppNo={}, institutionTransactionUniqueNo={}, userKeyPresent={}",
+                path,
+                header.getApiName(),
+                header.getTransmissionDate(),
+                header.getTransmissionTime(),
+                header.getInstitutionCode(),
+                header.getFintechAppNo(),
+                header.getInstitutionTransactionUniqueNo(),
+                header.getUserKey() != null && !header.getUserKey().isBlank()
+        );
         log.debug("POST {} \nRequest: {}", url, request);
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, request, Map.class);
@@ -263,5 +274,21 @@ public class SsafyDemandDepositClient {
         } catch (Exception e) {
             return Map.of("responseCode", "UNKNOWN", "responseMessage", body);
         }
+    }
+
+    private Map<String, Object> toHeaderMap(SsafyRequestHeader header) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("apiName", header.getApiName());
+        map.put("transmissionDate", header.getTransmissionDate());
+        map.put("transmissionTime", header.getTransmissionTime());
+        map.put("institutionCode", header.getInstitutionCode());
+        map.put("fintechAppNo", header.getFintechAppNo());
+        map.put("apiServiceCode", header.getApiServiceCode());
+        map.put("institutionTransactionUniqueNo", header.getInstitutionTransactionUniqueNo());
+        map.put("apiKey", header.getApiKey());
+        if (header.getUserKey() != null && !header.getUserKey().isBlank()) {
+            map.put("userKey", header.getUserKey());
+        }
+        return map;
     }
 }

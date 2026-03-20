@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -20,6 +21,7 @@ public class HeaderBuilder {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HHmmss");
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     /** userKey 없는 API용 (상품 등록/조회) */
     public SsafyRequestHeader build(String apiName) {
@@ -32,7 +34,7 @@ public class HeaderBuilder {
     }
 
     private SsafyRequestHeader buildInternal(String apiName, String userKey) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(KST);
         return SsafyRequestHeader.builder()
                 .apiName(apiName)
                 .transmissionDate(now.format(DATE_FMT))
@@ -40,7 +42,7 @@ public class HeaderBuilder {
                 .institutionCode(props.getInstitutionCode())
                 .fintechAppNo(props.getFintechAppNo())
                 .apiServiceCode(apiName)
-                .institutionTransactionUniqueNo(txNoGen.generate())
+                .institutionTransactionUniqueNo(txNoGen.generate(now))
                 .apiKey(props.getApiKey())
                 .userKey(userKey)
                 .build();

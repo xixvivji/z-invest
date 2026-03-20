@@ -9,6 +9,7 @@ import {
   getStockCandles,
   getStockPrice,
 } from "@/shared/api/stock";
+import { backfillStockMinute } from "@/shared/api/stock-batch";
 import type {
   StockDetail,
   StockCandlesResponse,
@@ -38,11 +39,12 @@ const StockHomePage = () => {
   useEffect(() => {
     if (!stockCode) return;
     getFavorites().then((list: StockFavorite[]) => {
-      setIsFavorite(list.some((item) => item.code === stockCode));
+      setIsFavorite(list.some((item) => item.stockCode === stockCode));
     });
   }, [stockCode]);
   const [reportOpen, setReportOpen] = useState(false);
   const [chartType, setChartType] = useState<ChartType>("day");
+  const [minuteLoading, setMinuteLoading] = useState(false);
   const [detail, setDetail] = useState<StockDetail | null>(null);
   const [candles, setCandles] = useState<StockCandlesResponse | null>(null);
   const [price, setPrice] = useState<StockPrice | null>(null);
@@ -57,6 +59,26 @@ const StockHomePage = () => {
         return "DAILY";
       default:
         return "MINUTE";
+    }
+  };
+
+  // 분봉 탭 여부
+  const isMinuteTab = ["1min", "5min", "15min"].includes(chartType);
+
+  // 분봉 백필 핸들러
+  const handleBackfillMinute = async () => {
+    if (!stockCode) return;
+    setMinuteLoading(true);
+    try {
+      await backfillStockMinute(stockCode);
+      // 백필 후 차트 데이터 새로고침
+      const candlesData = await getStockCandles(stockCode, "MINUTE", 30);
+      setCandles(candlesData);
+      alert("분봉 데이터가 갱신되었습니다.");
+    } catch {
+      alert("분봉 백필에 실패했습니다.");
+    } finally {
+      setMinuteLoading(false);
     }
   };
 
@@ -152,6 +174,17 @@ const StockHomePage = () => {
           <>
             <StockPriceSection price={price ?? undefined} />
             <ChartTabs value={chartType} onChange={setChartType} />
+            {isMinuteTab && (
+              <div className="flex justify-end px-4 mb-1">
+                <button
+                  className="px-3 py-1 rounded bg-secondary text-white text-xs font-medium disabled:opacity-50"
+                  onClick={handleBackfillMinute}
+                  disabled={minuteLoading}
+                >
+                  {minuteLoading ? "분봉 백필 중..." : "분봉 백필"}
+                </button>
+              </div>
+            )}
             <StockChart type={chartType} candles={candles?.candles ?? []} />
             <AiReportSummary onOpen={() => setReportOpen(true)} />
             <StockStats />

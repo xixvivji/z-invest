@@ -7,7 +7,7 @@ import {
 } from "@/shared/lib/auth/getPostLoginRedirectPath";
 import { SplashScreen } from "@/widgets/Splash/splash-screen";
 
-const SPLASH_DURATION_MS = 5000;
+const SPLASH_DURATION_MS = 1000; // 1초
 const SPLASH_STEPS = 100;
 const STEP_INTERVAL_MS = SPLASH_DURATION_MS / SPLASH_STEPS;
 
@@ -39,6 +39,8 @@ export function SplashPage() {
 
         return true;
       } catch {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
         navigate("/login", { replace: true });
         return false;
       }
@@ -55,7 +57,7 @@ export function SplashPage() {
 
         setTimeout(() => {
           void checkLogin();
-        }, 300);
+        }, 500); // 0.5초
       }
     }, STEP_INTERVAL_MS);
 

@@ -156,7 +156,7 @@ sast-scan:
 container-scan:
   stage: security
   image:
-    name: aquasec/trivy
+    name: aquasec/trivy:0.57.1
     entrypoint: [""]
   script:
     - trivy fs .
@@ -258,8 +258,7 @@ deploy:
     - docker:dind
   script:
     - docker login -u ${DOCKER_USER} -p $DOCKERHUB_TOKEN
-
-    - echo "IMAGE_TAG=${CI_COMMIT_SHORT_SHA}" > .env
+    - export IMAGE_TAG=${CI_COMMIT_SHORT_SHA}
     
     # 1. 현재 어떤 색상이 떠있는지 이름으로 확인
     - |

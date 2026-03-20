@@ -7,10 +7,13 @@ import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
+import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
+import com.ssafy.backend.domain.invest.account.repository.InvestmentAccountRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
 import com.ssafy.backend.domain.profile.dto.ProfileAccountSummaryResponse;
+import com.ssafy.backend.domain.profile.dto.ProfileInvestmentAccountSummaryResponse;
 import com.ssafy.backend.domain.profile.dto.ProfileResponse;
 import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
 import com.ssafy.backend.global.exception.NotFoundException;
@@ -30,6 +33,7 @@ public class ProfileQueryService {
     private final ShortformRepository shortformRepository;
     private final UserFollowRepository userFollowRepository;
     private final AppUserResolver appUserResolver;
+    private final InvestmentAccountRepository investmentAccountRepository;
 
     @Transactional(readOnly = true)
     public ProfileResponse getMyProfile(String userId) {
@@ -49,6 +53,7 @@ public class ProfileQueryService {
         String userKey = member != null ? member.getUserKey() : null;
 
         ProfileAccountSummaryResponse primaryAccount = null;
+        ProfileInvestmentAccountSummaryResponse investmentAccount = null;
         int accountCount = 0;
         if (userKey != null) {
             accountCount = accountRepository.findAllByUserKey(userKey).size();
@@ -61,6 +66,11 @@ public class ProfileQueryService {
                         .balance(extractBalanceSafe(userKey, account.getAccountNo()))
                         .build();
             }
+        }
+
+        InvestmentAccount linkedInvestmentAccount = investmentAccountRepository.findByAppUser(appUser).orElse(null);
+        if (linkedInvestmentAccount != null) {
+            investmentAccount = ProfileInvestmentAccountSummaryResponse.from(linkedInvestmentAccount);
         }
 
         return ProfileResponse.builder()
@@ -78,6 +88,7 @@ public class ProfileQueryService {
                 .followingCount(userFollowRepository.countByFollower(appUser))
                 .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, appUser))
                 .primaryAccount(primaryAccount)
+                .investmentAccount(investmentAccount)
                 .build();
     }
 
