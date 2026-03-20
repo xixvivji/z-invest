@@ -12,4 +12,7 @@ public interface StockOrderExecutionRepository extends JpaRepository<StockOrderE
     List<StockOrderExecution> findAllByStockOrderAppUserOrderByExecutedAtDesc(AppUser appUser);
 
     List<StockOrderExecution> findAllByStockOrderInvestmentAccountOrderByExecutedAtDesc(InvestmentAccount investmentAccount);
+
+    List<StockOrderExecution> findAllByStockOrderAppUserAndStockOrderStockOrderByExecutedAtDesc(AppUser appUser, Stock stock
+);
 }

@@ -1,0 +1,323 @@
+{
+  "groups": [
+    {
+      "name": "app.cors",
+      "type": "com.ssafy.backend.global.security.properties.CorsProperties",
+      "sourceType": "com.ssafy.backend.global.security.properties.CorsProperties"
+    },
+    {
+      "name": "auth",
+      "type": "com.ssafy.backend.global.security.properties.AuthProperties",
+      "sourceType": "com.ssafy.backend.global.security.properties.AuthProperties"
+    },
+    {
+      "name": "cloud.aws",
+      "type": "com.ssafy.backend.global.config.AwsProperties",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties"
+    },
+    {
+      "name": "cloud.aws.credentials",
+      "type": "com.ssafy.backend.global.config.AwsProperties$Credentials",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties",
+      "sourceMethod": "public com.ssafy.backend.global.config.AwsProperties.Credentials getCredentials() "
+    },
+    {
+      "name": "cloud.aws.s3",
+      "type": "com.ssafy.backend.global.config.AwsProperties$S3",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties",
+      "sourceMethod": "public com.ssafy.backend.global.config.AwsProperties.S3 getS3() "
+    },
+    {
+      "name": "kis",
+      "type": "com.ssafy.backend.global.config.KisProperties",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "ssafy.api",
+      "type": "com.ssafy.backend.global.config.SsafyApiProperties",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.oauth",
+      "type": "com.ssafy.backend.global.config.SsafyOAuthProperties",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "stock.master",
+      "type": "com.ssafy.backend.global.config.StockMasterProperties",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.schedule",
+      "type": "com.ssafy.backend.global.config.StockScheduleProperties",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.cors.allow-credentials",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.ssafy.backend.global.security.properties.CorsProperties",
+      "defaultValue": false
+    },
+    {
+      "name": "app.cors.allowed-headers",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.ssafy.backend.global.security.properties.CorsProperties"
+    },
+    {
+      "name": "app.cors.allowed-methods",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.ssafy.backend.global.security.properties.CorsProperties"
+    },
+    {
+      "name": "app.cors.allowed-origin-patterns",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.ssafy.backend.global.security.properties.CorsProperties"
+    },
+    {
+      "name": "auth.jwt-expire-seconds",
+      "type": "java.lang.Long",
+      "sourceType": "com.ssafy.backend.global.security.properties.AuthProperties",
+      "defaultValue": 0
+    },
+    {
+      "name": "auth.jwt-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.security.properties.AuthProperties"
+    },
+    {
+      "name": "cloud.aws.credentials.access-key",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties$Credentials"
+    },
+    {
+      "name": "cloud.aws.credentials.secret-key",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties$Credentials"
+    },
+    {
+      "name": "cloud.aws.s3.bucket",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties$S3"
+    },
+    {
+      "name": "cloud.aws.s3.region",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.AwsProperties$S3"
+    },
+    {
+      "name": "kis.app-key",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.app-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.base-url",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.path-intraday",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.path-intraday-daily",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.tr-id",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.tr-id-intraday-daily",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "kis.tr-id-quote",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.KisProperties"
+    },
+    {
+      "name": "ssafy.api.account-type-unique-no",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.allowed-origins",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.api-key",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.base-url",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.fintech-app-no",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.institution-code",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.user-id",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.api.user-key",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.SsafyApiProperties"
+    },
+    {
+      "name": "ssafy.oauth.authorization-uri",
+      "type": "java.lang.String",
+      "description": "SSAFY 인가 코드 요청 URL",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.client-id",
+      "type": "java.lang.String",
+      "description": "SSAFY 어플리케이션 Client ID",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.client-secret",
+      "type": "java.lang.String",
+      "description": "SSAFY 어플리케이션 Client Secret (서버에서만 사용)",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.frontend-redirect-uri",
+      "type": "java.lang.String",
+      "description": "로그인 완료 후 프론트로 리다이렉트할 기본 URL",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.redirect-uri",
+      "type": "java.lang.String",
+      "description": "인가 코드를 수신할 백엔드 콜백 URI (SSAFY에 사전 등록 필요)",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.token-uri",
+      "type": "java.lang.String",
+      "description": "SSAFY 토큰 발급\/갱신 URL",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "ssafy.oauth.user-info-uri",
+      "type": "java.lang.String",
+      "description": "SSAFY 사용자 정보 조회 URL",
+      "sourceType": "com.ssafy.backend.global.config.SsafyOAuthProperties"
+    },
+    {
+      "name": "stock.master.accept-language",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.charset",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.kospi-fallback-source-url",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.kospi-source-url",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.local-path",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.referer",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.master.user-agent",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockMasterProperties"
+    },
+    {
+      "name": "stock.schedule.daily-count",
+      "type": "java.lang.Integer",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.daily-cron",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.daily-enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.fundamentals-cron",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.fundamentals-enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.master-cron",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.master-enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.minute-count",
+      "type": "java.lang.Integer",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.minute-cron",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.minute-enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    },
+    {
+      "name": "stock.schedule.zone",
+      "type": "java.lang.String",
+      "sourceType": "com.ssafy.backend.global.config.StockScheduleProperties"
+    }
+  ],
+  "hints": []
+}
