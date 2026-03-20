@@ -48,7 +48,15 @@ public class TransferFacadeService {
 
         String holderName = null;
         if (recObj instanceof Map<?, ?> rec) {
-            holderName = firstString(rec, "accountHolderName", "userName", "name");
+            holderName = firstString(
+                    rec,
+                    "accountHolderName",
+                    "accountHolder",
+                    "customerName",
+                    "userName",
+                    "name",
+                    "accountName"
+            );
         }
 
         return TransferRecipientVerificationResponse.builder()
