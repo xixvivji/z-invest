@@ -188,7 +188,17 @@ public class DemandDepositController {
         );
     }
 
-    @Operation(summary = "거래내역 목록 조회", description = "조회 기간 기준 거래내역 목록을 조회합니다.")
+    @Operation(
+            summary = "거래내역 목록 조회",
+            description = "조회 기간 기준 거래내역 목록을 조회합니다.\n\n" +
+                    "**transactionType 값**\n" +
+                    "- `A` : 전체 (기본값)\n" +
+                    "- `M` : 입금\n" +
+                    "- `D` : 출금\n\n" +
+                    "**orderByType 값**\n" +
+                    "- `DESC` : 최신순 (기본값)\n" +
+                    "- `ASC` : 오래된순"
+    )
     @PostMapping("/account/history")
     public Map<String, Object> getHistory(@Valid @RequestBody TransactionHistoryRequest req) {
         return service.getTransactionHistory(
@@ -196,7 +206,7 @@ public class DemandDepositController {
                 req.getAccountNo(),
                 req.getStartDate(),
                 req.getEndDate(),
-                req.getTransactionType() == null || req.getTransactionType().isBlank() ? "M" : req.getTransactionType(),
+                req.getTransactionType() == null || req.getTransactionType().isBlank() ? "A" : req.getTransactionType(),
                 req.getOrderByType() == null || req.getOrderByType().isBlank() ? "DESC" : req.getOrderByType()
         );
     }
