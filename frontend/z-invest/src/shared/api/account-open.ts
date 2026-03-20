@@ -27,6 +27,17 @@ export interface CreateAccountOpenParams {
   accountTypeUniqueNo?: string;
 }
 
+export interface UpdateAccountPinParams {
+  accountNo: string;
+  currentAccountPin: string;
+  newAccountPin: string;
+}
+
+export interface UpdateAccountNicknameParams {
+  accountNo: string;
+  accountName: string;
+}
+
 export interface DemandDepositAccountSummary {
   id: number;
   accountNo: string;
@@ -156,6 +167,83 @@ export const createAccountOpen = async ({
         accountTypeUniqueNo,
         accountName: normalizedAccountName,
         accountPin,
+      },
+    );
+
+    return data;
+  } catch (error) {
+    const message = getAccountOpenErrorMessage(error);
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw error;
+  }
+};
+
+export const updateAccountPin = async ({
+  accountNo,
+  currentAccountPin,
+  newAccountPin,
+}: UpdateAccountPinParams) => {
+  const normalizedAccountNo = accountNo.trim();
+
+  if (!normalizedAccountNo) {
+    throw new Error("Account number is required.");
+  }
+
+  if (!/^\d{4}$/.test(currentAccountPin)) {
+    throw new Error("Current account pin must be exactly 4 digits.");
+  }
+
+  if (!/^\d{4}$/.test(newAccountPin)) {
+    throw new Error("New account pin must be exactly 4 digits.");
+  }
+
+  try {
+    const userKey = await getOrProvisionAccountOpenUserKey();
+    const { data } = await base.patch(
+      `/demand-deposit/ui/accounts/${encodeURIComponent(normalizedAccountNo)}/pin`,
+      {
+        userKey,
+        currentAccountPin,
+        newAccountPin,
+      },
+    );
+
+    return data;
+  } catch (error) {
+    const message = getAccountOpenErrorMessage(error);
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw error;
+  }
+};
+
+export const updateAccountNickname = async ({
+  accountNo,
+  accountName,
+}: UpdateAccountNicknameParams) => {
+  const normalizedAccountNo = accountNo.trim();
+  const normalizedAccountName = accountName.trim();
+
+  if (!normalizedAccountNo) {
+    throw new Error("Account number is required.");
+  }
+
+  if (!normalizedAccountName) {
+    throw new Error("Account name is required.");
+  }
+
+  try {
+    const userKey = await getOrProvisionAccountOpenUserKey();
+    const { data } = await base.patch(
+      `/demand-deposit/ui/accounts/${encodeURIComponent(normalizedAccountNo)}/nickname`,
+      {
+        userKey,
+        accountName: normalizedAccountName,
       },
     );
 

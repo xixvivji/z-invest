@@ -70,6 +70,9 @@ const ProfileHomePage = () => {
   const currentAccountTheme = currentAccountCard
     ? ACCOUNT_CARD_THEMES[currentAccountCard.kind]
     : null;
+  const accountManagementPath = currentAccountCard
+    ? `/account/manage/${currentAccountCard.id}`
+    : "/account/manage";
   const profileName = profile?.name ?? (profileLoading ? "프로필 불러오는 중" : "프로필");
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
@@ -322,7 +325,7 @@ const ProfileHomePage = () => {
 
           <div className="mt-3 flex justify-end gap-2">
             <Link
-              to="/account/manage"
+              to={accountManagementPath}
               className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-primary"
             >
               <img
