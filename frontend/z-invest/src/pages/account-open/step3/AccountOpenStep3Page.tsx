@@ -3,6 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { AccountOpenHeroCard } from "@/widgets/account-open";
 import XIcon from "@/shared/assets/icons/X.svg";
+import {
+  createAccountOpen,
+  getAccountOpenResponseMessage,
+  isAccountOpenSuccess,
+} from "@/shared/api/account-open";
 
 function PencilIcon() {
   return (
@@ -75,6 +80,8 @@ const AccountOpenStep3Page = () => {
   const [firstPasswordDraft, setFirstPasswordDraft] = useState("");
   const [passwordStage, setPasswordStage] = useState<PasswordStage>("create");
   const [passwordError, setPasswordError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const openNicknameModal = () => {
     setNicknameDraft(nickname);
@@ -140,6 +147,40 @@ const AccountOpenStep3Page = () => {
   };
 
   const canGoNext = nickname.trim().length > 0 && password.length === 4;
+
+  const handleAccountOpen = async () => {
+    if (!canGoNext || isSubmitting) {
+      return;
+    }
+
+    setSubmitError("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await createAccountOpen({
+        accountName: nickname.trim(),
+        accountPin: password,
+      });
+
+      if (!isAccountOpenSuccess(response)) {
+        throw new Error(
+          getAccountOpenResponseMessage(response) ?? "Failed to open account.",
+        );
+      }
+
+      navigate("/account-open/complete", {
+        state: {
+          nickname: nickname.trim(),
+        },
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to open account.";
+      setSubmitError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-white">
@@ -213,16 +254,15 @@ const AccountOpenStep3Page = () => {
         </section>
 
         <div className="mt-auto pt-8">
+          {submitError ? (
+            <p className="mb-3 text-center text-[12px] text-red-500">
+              {submitError}
+            </p>
+          ) : null}
           <button
             type="button"
-            onClick={() =>
-              navigate("/account-open/complete", {
-                state: {
-                  nickname,
-                },
-              })
-            }
-            disabled={!canGoNext}
+            onClick={() => void handleAccountOpen()}
+            disabled={!canGoNext || isSubmitting}
             className="h-[58px] w-full rounded-full bg-secondary text-[18px] font-bold text-white shadow-[0_10px_16px_rgba(130,154,233,0.28)] disabled:bg-secondary/40"
           >
             다음

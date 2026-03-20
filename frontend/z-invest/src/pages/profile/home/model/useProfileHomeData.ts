@@ -2,6 +2,10 @@ import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ProfileResponse } from "@/entities/profile/model/profile";
 import type { ShortformProfileItemResponse } from "@/entities/shortform/model/shortform";
+import {
+  fetchDemandDepositAccountSummaries,
+  type DemandDepositAccountSummary,
+} from "@/shared/api/account-open";
 import { getMyProfile } from "@/shared/api/profile";
 import { fetchMyProfileShortforms } from "@/shared/api/shortform";
 import type { ApiResponse } from "@/shared/type/api";
@@ -88,8 +92,37 @@ const maskAccountNumber = (accountNo: string) => {
   return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
 };
 
+const buildPrimaryAccount = (
+  profile: ProfileResponse,
+  accountSummary: DemandDepositAccountSummary | null,
+): ProfileHomeAccountViewModel | null => {
+  const profilePrimaryAccount = profile.primaryAccount;
+  const accountNo = accountSummary?.accountNo ?? profilePrimaryAccount?.accountNo;
+
+  if (!accountNo) {
+    return null;
+  }
+
+  const balanceText =
+    typeof accountSummary?.balance === "number"
+      ? formatCurrency(accountSummary.balance)
+      : typeof profilePrimaryAccount?.balance === "number"
+        ? formatCurrency(profilePrimaryAccount.balance)
+      : "-";
+
+  return {
+    accountName:
+      accountSummary?.accountName || profilePrimaryAccount?.accountName || "-",
+    accountType:
+      accountSummary?.accountType || profilePrimaryAccount?.accountType || "-",
+    maskedAccountNo: maskAccountNumber(accountNo),
+    balanceText,
+  };
+};
+
 const mapProfile = (
   profile: ProfileResponse,
+  accountSummary: DemandDepositAccountSummary | null = null,
 ): ProfileHomeProfileViewModel => ({
   appUserId: profile.appUserId,
   name: profile.name,
@@ -104,14 +137,7 @@ const mapProfile = (
       ? `${profile.financialInstitution} 연동 완료`
       : "금융 연동 완료"
     : "금융 미연동",
-  primaryAccount: profile.primaryAccount
-    ? {
-        accountName: profile.primaryAccount.accountName,
-        accountType: profile.primaryAccount.accountType,
-        maskedAccountNo: maskAccountNumber(profile.primaryAccount.accountNo),
-        balanceText: formatCurrency(profile.primaryAccount.balance),
-      }
-    : null,
+  primaryAccount: buildPrimaryAccount(profile, accountSummary),
 });
 
 const mapShortformItem = (
@@ -154,9 +180,28 @@ export const useProfileHomeData = (activeTab: TabId) => {
 
     try {
       const response = await getMyProfile();
+      const profile = response.data;
+      let primaryAccountSummary: DemandDepositAccountSummary | null = null;
+
+      if (profile.accountCount > 0 && profile.userKey) {
+        try {
+          const accountSummaries = await fetchDemandDepositAccountSummaries(
+            profile.userKey,
+          );
+          primaryAccountSummary =
+            accountSummaries.find((account) => account.accountType === "PERSONAL") ??
+            accountSummaries[0] ??
+            null;
+        } catch (error) {
+          console.warn(
+            "Failed to load demand deposit account summaries for profile home.",
+            error,
+          );
+        }
+      }
 
       setProfileState({
-        data: mapProfile(response.data),
+        data: mapProfile(profile, primaryAccountSummary),
         loading: false,
         error: null,
         initialized: true,
