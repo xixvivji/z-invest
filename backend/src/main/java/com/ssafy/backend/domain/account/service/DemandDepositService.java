@@ -300,7 +300,10 @@ public class DemandDepositService {
             String transactionType,
             String orderByType
     ) {
-        return client.getTransactionHistory(userKey, accountNo, startDate, endDate, transactionType, orderByType);
+        String resolvedUserKey = accountRepository.findByAccountNo(accountNo)
+                .map(Account::getUserKey)
+                .orElse(userKey);
+        return client.getTransactionHistory(resolvedUserKey, accountNo, startDate, endDate, transactionType, orderByType);
     }
 
     public Map<String, Object> getTransactionHistorySingle(String userKey, String accountNo, String transactionUniqueNo) {
