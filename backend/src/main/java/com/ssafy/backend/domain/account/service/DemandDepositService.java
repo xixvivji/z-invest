@@ -10,6 +10,9 @@ import com.ssafy.backend.domain.account.dto.TransferSetupResponse;
 import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.entity.enums.AccountType;
 import com.ssafy.backend.domain.account.repository.AccountRepository;
+import com.ssafy.backend.domain.invest.account.service.InvestmentAccountService;
+import com.ssafy.backend.domain.member.entity.Member;
+import com.ssafy.backend.domain.member.repository.MemberRepository;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -31,6 +34,8 @@ public class DemandDepositService {
     private final SsafyDemandDepositClient client;
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MemberRepository memberRepository;
+    private final InvestmentAccountService investmentAccountService;
 
     public Map<String, Object> createProduct(String bankCode, String accountName, String accountDescription) {
         return client.createProduct(bankCode, accountName, accountDescription);
@@ -387,8 +392,20 @@ public class DemandDepositService {
             account.setAccountType(AccountType.PERSONAL);
         }
 
-        accountRepository.save(account);
+        Account savedAccount = accountRepository.save(account);
+        provisionInvestmentAccount(userKey, savedAccount);
         log.info("Account saved: accountNo={}, userKey={}", accountNo, userKey);
+    }
+
+    private void provisionInvestmentAccount(String userKey, Account account) {
+        if (account.getAccountType() != AccountType.PERSONAL) {
+            return;
+        }
+
+        memberRepository.findByUserKey(userKey)
+                .map(Member::getAppUser)
+                .filter(appUser -> appUser != null)
+                .ifPresent(appUser -> investmentAccountService.createOrLinkPersonalAccount(appUser, account));
     }
 
     private String str(Map<String, Object> map, String key) {
