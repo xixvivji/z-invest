@@ -198,7 +198,7 @@ const BalancePage = () => {
           <div className="group relative overflow-hidden rounded-[2rem] bg-[#f5f2fe] p-8 shadow-[0_24px_48px_rgba(56,49,94,0.08)]">
             <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#4648d4]/10 blur-3xl transition-colors group-hover:bg-[#4648d4]/15" />
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#6f7197]">
-              Total Balance
+              평가 손익
             </p>
             <div className="flex items-baseline gap-2">
               <h2 className="text-4xl font-extrabold tracking-[-0.04em] text-[#1f2030]">
@@ -210,7 +210,9 @@ const BalancePage = () => {
               <div
                 className={`flex items-center rounded-full px-3 py-1 text-sm font-bold ${profitToneClass}`}
               >
-                <span>{loading ? "-" : formatSignedCurrency(totalProfitLoss)}</span>
+                <span>
+                  {loading ? "-" : formatSignedCurrency(totalProfitLoss)}
+                </span>
               </div>
               <span className={`text-sm font-bold ${profitTextClass}`}>
                 {loading ? "-" : formatSignedRate(totalProfitRate)}
@@ -290,7 +292,9 @@ const BalancePage = () => {
                       {item.stockName.slice(0, 1)}
                     </div>
                     <div>
-                      <h4 className="font-bold text-[#1f2030]">{item.stockName}</h4>
+                      <h4 className="font-bold text-[#1f2030]">
+                        {item.stockName}
+                      </h4>
                       <p className="text-[11px] font-semibold tracking-[0.04em] text-[#86849c]">
                         보유수량 {item.quantity.toLocaleString()}주
                       </p>

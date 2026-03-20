@@ -18,7 +18,7 @@ public class TransactionHistoryRequest extends AccountRequest {
     @Schema(description = "조회 종료일", example = "20260320")
     private String endDate;
 
-    @Schema(description = "거래 구분. 기본값 M", example = "M")
+    @Schema(description = "거래 구분. A=전체(기본값), M=입금, D=출금", example = "A")
     private String transactionType;
 
     @Schema(description = "정렬 방향. 기본값 DESC", example = "DESC")

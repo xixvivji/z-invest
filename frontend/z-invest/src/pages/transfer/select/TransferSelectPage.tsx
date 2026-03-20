@@ -77,7 +77,7 @@ const TransferSelectPage = () => {
           <input
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="계좌번호 또는 이름 입력"
+            placeholder="계좌번호"
             className="h-full flex-1 border-none bg-transparent px-4 text-[15px] font-medium text-[#202435] placeholder:text-[#A3A9B9] focus:ring-0"
           />
           <span className="px-4 text-[#98A0B3] group-focus-within:text-primary">
