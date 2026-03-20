@@ -1,8 +1,6 @@
 package com.ssafy.backend.domain.invest.holding.service;
 
 import com.ssafy.backend.domain.account.entity.Account;
-import com.ssafy.backend.domain.account.entity.enums.AccountType;
-import com.ssafy.backend.domain.account.repository.AccountRepository;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
@@ -10,6 +8,8 @@ import com.ssafy.backend.domain.auth.service.FinanceLinkService;
 import com.ssafy.backend.domain.group.entity.Group;
 import com.ssafy.backend.domain.group.entity.enums.GroupStatus;
 import com.ssafy.backend.domain.group.repository.GroupMemberRepository;
+import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
+import com.ssafy.backend.domain.invest.account.service.InvestmentAccountService;
 import com.ssafy.backend.domain.invest.holding.dto.HoldingResponse;
 import com.ssafy.backend.domain.invest.holding.dto.PortfolioDashboardResponse;
 import com.ssafy.backend.domain.invest.holding.dto.PortfolioSummaryResponse;
@@ -35,25 +35,27 @@ public class HoldingService {
     private final AppUserResolver appUserResolver;
     private final StockMarketDataService stockMarketDataService;
     private final FinanceLinkService financeLinkService;
-    private final AccountRepository accountRepository;
     private final DemandDepositService demandDepositService;
     private final GroupMemberRepository groupMemberRepository;
+    private final InvestmentAccountService investmentAccountService;
 
     @Transactional
     public List<HoldingResponse> getHoldings(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        return getHoldingResponses(appUser);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        return getHoldingResponses(investmentAccount);
     }
 
     @Transactional
     public PortfolioSummaryResponse getPortfolioSummary(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        List<HoldingResponse> holdings = getHoldingResponses(appUser);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
         long totalEvaluationAmount = holdings.stream().mapToLong(HoldingResponse::getEvaluationAmount).sum();
         long totalPurchaseAmount = holdings.stream().mapToLong(HoldingResponse::getPurchaseAmount).sum();
         long totalProfitLoss = holdings.stream().mapToLong(HoldingResponse::getProfitLoss).sum();
         double totalProfitRate = totalPurchaseAmount == 0L ? 0.0 : (totalProfitLoss * 100.0) / totalPurchaseAmount;
-        long availableCash = getAvailableCash(appUser);
+        long availableCash = getAvailableCash(investmentAccount);
 
         return PortfolioSummaryResponse.builder()
                 .holdingCount(holdings.size())
@@ -70,7 +72,8 @@ public class HoldingService {
     @Transactional
     public PortfolioDashboardResponse getPortfolioDashboard(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
-        List<HoldingResponse> holdings = getHoldingResponses(appUser);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
         PortfolioSummaryResponse summary = getPortfolioSummary(userId);
 
         long stockAmount = summary.getTotalEvaluationAmount();
@@ -143,7 +146,15 @@ public class HoldingService {
 
     @Transactional(readOnly = true)
     public Holding getHolding(AppUser appUser, Stock stock) {
-        return holdingRepository.findByAppUserAndStock(appUser, stock).orElse(null);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        return getHolding(investmentAccount, stock);
+    }
+
+    @Transactional(readOnly = true)
+    public Holding getHolding(InvestmentAccount investmentAccount, Stock stock) {
+        return holdingRepository.findByInvestmentAccountAndStock(investmentAccount, stock)
+                .or(() -> holdingRepository.findByAppUserAndStock(investmentAccount.getAppUser(), stock))
+                .orElse(null);
     }
 
     @Transactional
@@ -158,14 +169,20 @@ public class HoldingService {
 
     @Transactional
     public Holding applyExecutedBuy(AppUser appUser, Stock stock, long quantity, long price) {
-        Holding holding = getHolding(appUser, stock);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        Holding holding = getHolding(investmentAccount, stock);
         if (holding == null) {
             holding = Holding.builder()
                     .appUser(appUser)
+                    .investmentAccount(investmentAccount)
                     .stock(stock)
                     .quantity(0L)
                     .averagePrice(0L)
                     .build();
+        }
+
+        if (holding.getInvestmentAccount() == null) {
+            holding.setInvestmentAccount(investmentAccount);
         }
 
         long previousAmount = holding.getAveragePrice() * holding.getQuantity();
@@ -180,7 +197,8 @@ public class HoldingService {
 
     @Transactional
     public void applyExecutedSell(AppUser appUser, Stock stock, long quantity) {
-        Holding holding = getHolding(appUser, stock);
+        InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
+        Holding holding = getHolding(investmentAccount, stock);
         if (holding == null || holding.getQuantity() < quantity) {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Not enough holding quantity for sell order.");
         }
@@ -195,15 +213,19 @@ public class HoldingService {
         saveHolding(holding);
     }
 
-    private List<Holding> getUserHoldings(AppUser appUser) {
-        return holdingRepository.findAllByAppUserOrderByUpdatedAtDesc(appUser)
+    private List<Holding> getUserHoldings(InvestmentAccount investmentAccount) {
+        List<Holding> holdings = holdingRepository.findAllByInvestmentAccountOrderByUpdatedAtDesc(investmentAccount);
+        if (holdings.isEmpty()) {
+            holdings = holdingRepository.findAllByAppUserOrderByUpdatedAtDesc(investmentAccount.getAppUser());
+        }
+        return holdings
                 .stream()
                 .filter(holding -> holding.getQuantity() > 0)
                 .toList();
     }
 
-    private List<HoldingResponse> getHoldingResponses(AppUser appUser) {
-        List<Holding> holdings = getUserHoldings(appUser);
+    private List<HoldingResponse> getHoldingResponses(InvestmentAccount investmentAccount) {
+        List<Holding> holdings = getUserHoldings(investmentAccount);
         Map<String, StockPriceResponse> prices = stockMarketDataService.getCurrentPrices(
                 holdings.stream().map(Holding::getStock).toList()
         );
@@ -222,15 +244,14 @@ public class HoldingService {
     }
 
     @SuppressWarnings("unchecked")
-    private long getAvailableCash(AppUser appUser) {
+    private long getAvailableCash(InvestmentAccount investmentAccount) {
         try {
-            String userKey = financeLinkService.getOrProvisionUserKey(appUser);
-            Account account = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL).orElse(null);
+            Account account = investmentAccount.getCashAccount();
             if (account == null) {
                 return 0L;
             }
 
-            Map<String, Object> response = demandDepositService.getBalance(userKey, account.getAccountNo());
+            Map<String, Object> response = demandDepositService.getBalance(account.getUserKey(), account.getAccountNo());
             Object recObj = response.get("REC");
             if (recObj instanceof Map<?, ?> rec) {
                 Object balance = rec.get("accountBalance");

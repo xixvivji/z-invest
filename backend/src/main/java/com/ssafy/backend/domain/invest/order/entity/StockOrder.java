@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.order.entity;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,6 +37,10 @@ public class StockOrder {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "app_user_id", nullable = false)
     private AppUser appUser;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "investment_account_id")
+    private InvestmentAccount investmentAccount;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "stock_id", nullable = false)
