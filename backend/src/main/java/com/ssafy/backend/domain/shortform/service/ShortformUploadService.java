@@ -8,6 +8,7 @@ import com.ssafy.backend.domain.shortform.dto.UploadInitResponse;
 import com.ssafy.backend.domain.shortform.entity.Shortform;
 import com.ssafy.backend.domain.shortform.entity.ShortformStock;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
+import com.ssafy.backend.domain.shortform.event.ShortformUploadedEvent;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.domain.shortform.support.ShortformUploadPolicy;
@@ -15,6 +16,7 @@ import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.s3.S3Uploader;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -29,6 +31,7 @@ public class ShortformUploadService {
     private final ShortformRepository shortformRepository;
     private final ShortformStockRepository shortformStockRepository;
     private final S3Uploader s3Uploader;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 숏폼 업로드 초기화: 파일 검증 후 Presigned PUT URL 발급
@@ -100,6 +103,8 @@ public class ShortformUploadService {
 
         String videoUrl = s3Uploader.generatePresignedGetUrl(shortform.getVideoKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
         String thumbnailUrl = s3Uploader.generatePresignedGetUrl(shortform.getThumbnailKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
+
+        eventPublisher.publishEvent(new ShortformUploadedEvent(shortform.getId(), shortform.getVideoKey()));
 
         return UploadConfirmResponse.builder()
                 .shortformId(shortform.getId())

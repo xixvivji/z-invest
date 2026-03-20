@@ -7,12 +7,14 @@ import com.ssafy.backend.domain.shortform.dto.ShortformFeedItemResponse;
 import com.ssafy.backend.domain.shortform.dto.StockTagResponse;
 import com.ssafy.backend.domain.shortform.dto.UploaderInfoResponse;
 import com.ssafy.backend.domain.shortform.entity.Shortform;
+import com.ssafy.backend.domain.shortform.entity.ShortformSttResult;
 import com.ssafy.backend.domain.shortform.entity.ShortformStock;
 import com.ssafy.backend.domain.shortform.entity.enums.FeedType;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
 import com.ssafy.backend.domain.shortform.repository.ShortformLikeRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformScoreProjection;
+import com.ssafy.backend.domain.shortform.repository.ShortformSttResultRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformUserFollowRepository;
 import com.ssafy.backend.domain.shortform.support.ShortformUploadPolicy;
@@ -39,6 +41,7 @@ public class ShortformFeedService {
     private final ShortformLikeRepository shortformLikeRepository;
     private final ShortformUserFollowRepository userFollowRepository;
     private final AppUserRepository appUserRepository;
+    private final ShortformSttResultRepository sttResultRepository;
     private final S3Uploader s3Uploader;
 
     @Transactional(readOnly = true)
@@ -160,9 +163,11 @@ public class ShortformFeedService {
                 .stream().collect(Collectors.groupingBy(ShortformStock::getShortformId));
         Map<Long, AppUser> uploaderMap = appUserRepository.findAllById(uploaderIds)
                 .stream().collect(Collectors.toMap(AppUser::getId, u -> u));
+        Map<String, ShortformSttResult> sttMap = sttResultRepository.findAllByShortformIdIn(orderedIds)
+                .stream().collect(Collectors.toMap(ShortformSttResult::getShortformId, r -> r));
 
         List<ShortformFeedItemResponse> items = orderedShortforms.stream()
-                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet))
+                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap))
                 .toList();
 
         String nextCursor = null;
@@ -198,8 +203,11 @@ public class ShortformFeedService {
         Map<Long, AppUser> uploaderMap = appUserRepository.findAllById(uploaderIds)
                 .stream().collect(Collectors.toMap(AppUser::getId, u -> u));
 
+        Map<String, ShortformSttResult> sttMap = sttResultRepository.findAllByShortformIdIn(ids)
+                .stream().collect(Collectors.toMap(ShortformSttResult::getShortformId, r -> r));
+
         List<ShortformFeedItemResponse> items = page.stream()
-                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet))
+                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap))
                 .toList();
 
         String nextCursor = hasMore ? cursorExtractor.apply(page.get(page.size() - 1)) : null;
@@ -214,7 +222,8 @@ public class ShortformFeedService {
             Shortform s,
             Map<String, List<ShortformStock>> stockMap,
             Map<Long, AppUser> uploaderMap,
-            Set<String> likedSet
+            Set<String> likedSet,
+            Map<String, ShortformSttResult> sttMap
     ) {
         String videoUrl = s3Uploader.generatePresignedGetUrl(s.getVideoKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
         String thumbnailUrl = s3Uploader.generatePresignedGetUrl(s.getThumbnailKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
@@ -223,6 +232,7 @@ public class ShortformFeedService {
                 .stream().map(StockTagResponse::from).toList();
 
         AppUser uploader = uploaderMap.get(s.getUploaderId());
+        ShortformSttResult stt = sttMap.get(s.getId());
 
         return ShortformFeedItemResponse.builder()
                 .shortformId(s.getId())
@@ -230,6 +240,10 @@ public class ShortformFeedService {
                 .thumbnailUrl(thumbnailUrl)
                 .title(s.getTitle())
                 .aiSummary(s.getAiSummary())
+                .sttSummary1(stt != null ? stt.getSummary1() : null)
+                .sttSummary2(stt != null ? stt.getSummary2() : null)
+                .sttSummary3(stt != null ? stt.getSummary3() : null)
+                .sttStatus(stt != null ? stt.getStatus().name() : null)
                 .stockTags(tags)
                 .likeCount(s.getLikeCount())
                 .viewCount(s.getViewCount())

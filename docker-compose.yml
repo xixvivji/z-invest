@@ -47,6 +47,7 @@ x-backend-env: &backend-env
   STOCK_SCHEDULE_FUNDAMENTALS_CRON: ${STOCK_SCHEDULE_FUNDAMENTALS_CRON:-0 0 18 * * MON-FRI}
   STOCK_SCHEDULE_DAILY_COUNT: ${STOCK_SCHEDULE_DAILY_COUNT:-600}
   STOCK_SCHEDULE_MINUTE_COUNT: ${STOCK_SCHEDULE_MINUTE_COUNT:-390}
+  AI_REPORT_BASE_URL: http://ai:8000
 
 services:
   nginx-proxy:
@@ -112,7 +113,9 @@ services:
     image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-blue
     networks:
-      - z-invest-net
+      z-invest-net:
+        aliases:
+          - ai
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/metrics || exit 1"]
@@ -123,7 +126,9 @@ services:
     image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-green
     networks:
-      - z-invest-net
+      z-invest-net:
+        aliases:
+          - ai
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/metrics || exit 1"]

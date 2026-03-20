@@ -20,4 +20,15 @@ public class RestTemplateConfig {
                 .requestFactory(() -> requestFactory)
                 .build();
     }
+
+    @Bean("sttRestTemplate")
+    public RestTemplate sttRestTemplate(RestTemplateBuilder builder) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout((int) Duration.ofSeconds(5).toMillis());
+        requestFactory.setReadTimeout((int) Duration.ofMinutes(5).toMillis());
+
+        return builder
+                .requestFactory(() -> requestFactory)
+                .build();
+    }
 }
