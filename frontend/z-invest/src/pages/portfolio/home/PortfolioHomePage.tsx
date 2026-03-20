@@ -218,9 +218,55 @@ function FilterIcon() {
   );
 }
 
+// 슬라이드 효과 관련 상태
 const PortfolioHomePage = () => {
   const [selectedRange, setSelectedRange] = useState<ChartRange>("1일");
   const activeChartPath = chartPaths[selectedRange];
+  const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
+  const [groupTouchStartX, setGroupTouchStartX] = useState<number | null>(null);
+  const [isGroupTransitioning, setIsGroupTransitioning] = useState(false);
+
+  const handleGroupTouchStart = (e: React.TouchEvent) => {
+    setGroupTouchStartX(e.targetTouches[0].clientX);
+  };
+
+  const handleGroupTouchEnd = (e: React.TouchEvent) => {
+    handleGroupSwipe(e.changedTouches[0].clientX);
+  };
+
+  const handleGroupSwipe = (touchEnd: number | null) => {
+    if (groupTouchStartX === null || touchEnd === null) return;
+    const distance = groupTouchStartX - touchEnd;
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (
+      (isLeftSwipe && currentGroupIndex < groupCards.length - 1) ||
+      (isRightSwipe && currentGroupIndex > 0)
+    ) {
+      setIsGroupTransitioning(true);
+      setTimeout(() => {
+        if (isLeftSwipe && currentGroupIndex < groupCards.length - 1) {
+          setCurrentGroupIndex(currentGroupIndex + 1);
+        }
+        if (isRightSwipe && currentGroupIndex > 0) {
+          setCurrentGroupIndex(currentGroupIndex - 1);
+        }
+        setIsGroupTransitioning(false);
+      }, 150);
+    }
+    setGroupTouchStartX(null);
+  };
+
+  const handleGroupDotClick = (index: number) => {
+    if (index !== currentGroupIndex) {
+      setIsGroupTransitioning(true);
+      setTimeout(() => {
+        setCurrentGroupIndex(index);
+        setIsGroupTransitioning(false);
+      }, 150);
+    }
+  };
 
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
@@ -232,7 +278,9 @@ const PortfolioHomePage = () => {
             </div>
 
             <div>
-              <h1 className="text-[12px] font-normal text-slate-500">안녕하세요,</h1>
+              <h1 className="text-[12px] font-normal text-slate-500">
+                안녕하세요,
+              </h1>
               <p className="text-[16px] font-normal">지민님</p>
             </div>
           </div>
@@ -257,7 +305,9 @@ const PortfolioHomePage = () => {
           <div className="inline-flex items-center gap-1 rounded-full bg-secondary px-4 py-2 text-[13px] font-normal text-white">
             <TrendUpIcon />
             +₩145,000 (1.2%)
-            <span className="ml-1 text-[10px] font-normal text-white/80">오늘</span>
+            <span className="ml-1 text-[10px] font-normal text-white/80">
+              오늘
+            </span>
           </div>
         </section>
 
@@ -345,114 +395,136 @@ const PortfolioHomePage = () => {
             </button>
           </div>
 
-          <div className="no-scrollbar flex items-stretch gap-4 overflow-x-auto px-1 pb-1">
-            {groupCards.map((card) => {
-              const isFeatured = card.variant === "featured";
-
-              return (
-                <Link
-                  key={card.id}
-                  to="/portfolio/group"
-                  aria-label={`${card.title} 포트폴리오 상세 보기`}
-                  className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
-                >
-                  <article
-                    className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
-                      isFeatured
-                        ? "w-[200px] h-[160px] border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
-                        : "w-[200px] h-[160px] border-slate-100 bg-white px-5 py-5 text-slate-900"
-                    }`}
+          <div
+            className="relative h-[180px]"
+            style={{
+              overflow: "hidden",
+              touchAction: "pan-y",
+            }}
+            onTouchStart={handleGroupTouchStart}
+            onTouchEnd={handleGroupTouchEnd}
+          >
+            <div
+              className="flex transition-all duration-300"
+              style={{
+                transform: `translateX(-${currentGroupIndex * 220}px)`,
+                opacity: isGroupTransitioning ? 0.5 : 1,
+              }}
+            >
+              {groupCards.map((card) => {
+                const isFeatured = card.variant === "featured";
+                return (
+                  <Link
+                    key={card.id}
+                    to="/portfolio/group"
+                    aria-label={`${card.title} 포트폴리오 상세 보기`}
+                    className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
+                    style={{ width: 200, height: 160, marginRight: 16 }}
                   >
-                    {isFeatured ? (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
-                        />
-                      </>
-                    ) : null}
-
-                    <div className="relative flex items-start justify-between gap-3">
-                      <div className="flex items-center">
-                        {card.members.map((member, index) => (
+                    <article
+                      className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
+                        isFeatured
+                          ? "border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
+                          : "border-slate-100 bg-white px-5 py-5 text-slate-900"
+                      }`}
+                    >
+                      {isFeatured ? (
+                        <>
                           <div
-                            key={`${card.id}-${member}`}
-                            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
-                              index === 0 ? "" : "-ml-2"
-                            } ${
-                              isFeatured
-                                ? "border-white/40 bg-white/90 text-[#4B4F66]"
-                                : "border-slate-100 bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            {member}
-                          </div>
-                        ))}
-
-                        {card.extraMembers ? (
+                            aria-hidden="true"
+                            className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
+                          />
                           <div
-                            className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
-                              isFeatured
-                                ? "border-white/0 bg-white/18 text-white"
-                                : "border-slate-100 bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            {card.extraMembers}
-                          </div>
+                            aria-hidden="true"
+                            className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
+                          />
+                        </>
+                      ) : null}
+
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="flex items-center">
+                          {card.members.map((member, index) => (
+                            <div
+                              key={`${card.id}-${member}`}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
+                                index === 0 ? "" : "-ml-2"
+                              } ${
+                                isFeatured
+                                  ? "border-white/40 bg-white/90 text-[#4B4F66]"
+                                  : "border-slate-100 bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {member}
+                            </div>
+                          ))}
+
+                          {card.extraMembers ? (
+                            <div
+                              className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
+                                isFeatured
+                                  ? "border-white/0 bg-white/18 text-white"
+                                  : "border-slate-100 bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {card.extraMembers}
+                            </div>
+                          ) : null}
+                        </div>
+
+                        {!isFeatured && card.category ? (
+                          <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
+                            {card.category}
+                          </span>
                         ) : null}
                       </div>
 
-                      {!isFeatured && card.category ? (
-                        <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
-                          {card.category}
-                        </span>
-                      ) : null}
-                    </div>
+                      <div className="relative mt-6">
+                        <h4
+                          className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
+                            isFeatured ? "text-white" : "text-slate-900"
+                          }`}
+                        >
+                          {card.title}
+                        </h4>
 
-                    <div className="relative mt-6">
-                      <h4
-                        className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
-                          isFeatured ? "text-white" : "text-slate-900"
-                        }`}
-                      >
-                        {card.title}
-                      </h4>
-
-                      <div
-                        className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
-                          isFeatured
-                            ? "bg-[#9A95F3] text-white"
-                            : card.id === "monthly-dividend"
-                              ? "bg-secondary text-white"
-                              : "bg-[#EEF7E6] text-[#67B357]"
-                        }`}
-                      >
-                        {!isFeatured ? <TrendUpIcon className="h-3 w-3" /> : null}
-                        <span>{card.badge}</span>
+                        <div
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
+                            isFeatured
+                              ? "bg-[#9A95F3] text-white"
+                              : card.id === "monthly-dividend"
+                                ? "bg-secondary text-white"
+                                : "bg-[#EEF7E6] text-[#67B357]"
+                          }`}
+                        >
+                          {!isFeatured ? (
+                            <TrendUpIcon className="h-3 w-3" />
+                          ) : null}
+                          <span>{card.badge}</span>
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                </Link>
-              );
-            })}
+                    </article>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
           <div className="mt-4 flex items-center justify-center gap-2">
             {groupCards.map((card, index) => (
-              <span
+              <button
                 key={`${card.id}-indicator`}
-                className={`rounded-full transition-all duration-200 ${
-                  index === 0 ? "h-2 w-5 bg-[#7C78E8]" : "h-2 w-2 bg-[#D8D5F8]"
+                type="button"
+                onClick={() => handleGroupDotClick(index)}
+                className={`rounded-full transition-all duration-200 focus:outline-none ${
+                  index === currentGroupIndex
+                    ? "h-2 w-5 bg-primary"
+                    : "h-2 w-2 bg-[#D8D5F8]"
                 }`}
-                aria-hidden="true"
+                aria-label={`그룹 ${index + 1}로 이동`}
+                aria-pressed={index === currentGroupIndex}
               />
             ))}
           </div>
-
         </section>
 
         <section className="pb-6">
