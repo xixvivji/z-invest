@@ -83,7 +83,8 @@ const ProfileHomePage = () => {
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
   const followingCount = profile?.followingCountText ?? "-";
-  const activeShortforms = activeTab === "mine" ? myShortforms : likedShortforms;
+  const activeShortforms =
+    activeTab === "mine" ? myShortforms : likedShortforms;
   const activeShortformsLoading =
     activeTab === "mine" ? myShortformsLoading : likedShortformsLoading;
   const activeShortformsError =
@@ -91,9 +92,7 @@ const ProfileHomePage = () => {
   const activeShortformsHasMore =
     activeTab === "mine" ? myShortformsHasMore : likedShortformsHasMore;
   const activeShortformsInitialized =
-    activeTab === "mine"
-      ? myShortformsInitialized
-      : likedShortformsInitialized;
+    activeTab === "mine" ? myShortformsInitialized : likedShortformsInitialized;
   const shortformsErrorTitle =
     activeTab === "mine"
       ? "내 영상 목록을 불러오지 못했어요."
@@ -237,89 +236,96 @@ const ProfileHomePage = () => {
           currentAccountCard &&
           currentAccountTheme ? (
             <>
-              <section
-                className="rounded-[26px] transition-all duration-300"
-                style={{
-                  opacity: isAccountTransitioning ? 0.5 : 1,
-                  transform: isAccountTransitioning
-                    ? "translateX(8px)"
-                    : "translateX(0)",
-                }}
+              <Link
+                to={`/account/history/${currentAccountCard.id}`}
+                className="block"
+                style={{ textDecoration: "none" }}
                 onTouchStart={handleAccountTouchStart}
                 onTouchEnd={handleAccountTouchEnd}
+                aria-label="이 계좌의 이체내역 보기"
               >
-                <div
-                  className={`${currentAccountTheme.outerClass} p-[1px] shadow-[0_16px_30px_rgba(118,125,190,0.12)]`}
+                <section
+                  className="rounded-[26px] transition-all duration-300"
+                  style={{
+                    opacity: isAccountTransitioning ? 0.5 : 1,
+                    transform: isAccountTransitioning
+                      ? "translateX(8px)"
+                      : "translateX(0)",
+                  }}
                 >
                   <div
-                    className={`relative overflow-hidden ${currentAccountTheme.innerClass} px-5 py-5`}
+                    className={`${currentAccountTheme.outerClass} p-[1px] shadow-[0_16px_30px_rgba(118,125,190,0.12)]`}
                   >
-                    {currentAccountCard.kind === "investment" ? (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[-18px] top-[-10px] h-24 w-24 rotate-45 rounded-[28px] border border-white/10 bg-white/5"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[28px] top-[26px] h-14 w-14 rotate-45 rounded-[18px] border border-white/10 bg-white/5"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[-24px] top-[-26px] h-28 w-28 rounded-full bg-white/60 blur-2xl"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute bottom-[-24px] right-[26px] h-24 w-24 rounded-full bg-[#dce9cb]/60 blur-xl"
-                        />
-                      </>
-                    )}
+                    <div
+                      className={`relative overflow-hidden ${currentAccountTheme.innerClass} px-5 py-5`}
+                    >
+                      {currentAccountCard.kind === "investment" ? (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="absolute right-[-18px] top-[-10px] h-24 w-24 rotate-45 rounded-[28px] border border-white/10 bg-white/5"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute right-[28px] top-[26px] h-14 w-14 rotate-45 rounded-[18px] border border-white/10 bg-white/5"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="absolute right-[-24px] top-[-26px] h-28 w-28 rounded-full bg-white/60 blur-2xl"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute bottom-[-24px] right-[26px] h-24 w-24 rounded-full bg-[#dce9cb]/60 blur-xl"
+                          />
+                        </>
+                      )}
 
-                    <div className="relative flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className={currentAccountTheme.sectionClass}>
-                          {currentAccountCard.sectionLabel}
-                        </p>
-                        <h3
-                          className={`mt-2 truncate text-[18px] font-bold tracking-[-0.03em] ${currentAccountTheme.titleClass}`}
-                        >
-                          {currentAccountCard.accountName}
-                        </h3>
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className={currentAccountTheme.sectionClass}>
+                            {currentAccountCard.sectionLabel}
+                          </p>
+                          <h3
+                            className={`mt-2 truncate text-[18px] font-bold tracking-[-0.03em] ${currentAccountTheme.titleClass}`}
+                          >
+                            {currentAccountCard.accountName}
+                          </h3>
+                        </div>
+                        <span className={currentAccountTheme.badgeClass}>
+                          {currentAccountCard.badgeLabel}
+                        </span>
                       </div>
-                      <span className={currentAccountTheme.badgeClass}>
-                        {currentAccountCard.badgeLabel}
-                      </span>
-                    </div>
 
-                    <p
-                      className={`text-gray-400 relative mt-6 text-[13px] font-medium ${currentAccountTheme.numberClass}`}
-                    >
-                      {currentAccountCard.accountNumberText}
-                    </p>
-                    <p
-                      className={`relative mt-2 text-[12px] font-semibold ${currentAccountTheme.detailClass}`}
-                    >
-                      {currentAccountCard.detailText}
-                    </p>
-
-                    <div className="relative mt-5">
                       <p
-                        className={`text-[11px] font-bold tracking-[0.04em] ${currentAccountTheme.captionClass}`}
+                        className={`text-gray-400 relative mt-6 text-[13px] font-medium ${currentAccountTheme.numberClass}`}
                       >
-                        {currentAccountCard.valueCaption}
+                        {currentAccountCard.accountNumberText}
                       </p>
                       <p
-                        className={`mt-1 text-[20px] font-extrabold tracking-[-0.03em] ${currentAccountTheme.valueClass}`}
+                        className={`relative mt-2 text-[12px] font-semibold ${currentAccountTheme.detailClass}`}
                       >
-                        {currentAccountCard.valueText}
+                        {currentAccountCard.detailText}
                       </p>
+
+                      <div className="relative mt-5">
+                        <p
+                          className={`text-[11px] font-bold tracking-[0.04em] ${currentAccountTheme.captionClass}`}
+                        >
+                          {currentAccountCard.valueCaption}
+                        </p>
+                        <p
+                          className={`mt-1 text-[20px] font-extrabold tracking-[-0.03em] ${currentAccountTheme.valueClass}`}
+                        >
+                          {currentAccountCard.valueText}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              </Link>
 
               {accountCards.length > 1 ? (
                 <div className="mt-4 flex justify-center gap-2">
