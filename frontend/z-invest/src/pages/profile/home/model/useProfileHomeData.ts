@@ -88,26 +88,14 @@ const formatCount = (value: number) => profileNumberFormatter.format(value);
 const formatCurrency = (value: number) =>
   `₩${profileNumberFormatter.format(value)}`;
 
-const maskAccountNumber = (accountNo: string) => {
-  const parts = accountNo.split("-").filter(Boolean);
-
-  if (parts.length >= 3) {
-    return parts
-      .map((part, index) =>
-        index === parts.length - 2
-          ? "*".repeat(Math.min(part.length, 3))
-          : part,
-      )
-      .join("-");
-  }
-
+const formatAccountNumber = (accountNo: string) => {
   const digitsOnly = accountNo.replace(/\D/g, "");
 
-  if (digitsOnly.length < 7) {
+  if (digitsOnly.length !== 16) {
     return accountNo;
   }
 
-  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
+  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 13)}-${digitsOnly.slice(13, 16)}`;
 };
 
 const isFinanceLinked = (financeLinkStatus: string | null) =>
@@ -151,7 +139,7 @@ const buildPrimaryAccountCard = (
     sectionLabel: "대표 계좌",
     accountName: primaryAccount?.accountName || "-",
     badgeLabel: primaryAccount?.accountType || "-",
-    accountNumberText: maskAccountNumber(accountNo),
+    accountNumberText: formatAccountNumber(accountNo),
     detailText: financialLinkedLabel,
     valueCaption: "잔액",
     valueText: balanceText,
@@ -168,7 +156,7 @@ const buildInvestmentAccountCard = (
   }
 
   const linkedCashAccountText = investmentAccount?.linkedCashAccountNo
-    ? maskAccountNumber(investmentAccount.linkedCashAccountNo)
+    ? formatAccountNumber(investmentAccount.linkedCashAccountNo)
     : "-";
 
   return {
@@ -177,7 +165,7 @@ const buildInvestmentAccountCard = (
     sectionLabel: "투자 계좌",
     accountName: investmentAccount?.investmentAccountName || "투자 계좌",
     badgeLabel: formatInvestmentStatus(investmentAccount?.status),
-    accountNumberText: investmentAccountNo,
+    accountNumberText: formatAccountNumber(investmentAccountNo),
     detailText: "주식 투자 전용 계좌",
     valueCaption: "연결 계좌",
     valueText: linkedCashAccountText,
