@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHoldings } from "@/shared/api/holdings";
-import { getStockDetail } from "@/shared/api/stock";
+import { getStockDetail, type StockPrice } from "@/shared/api/stock";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
@@ -10,6 +10,7 @@ import {
   formatStockPriceLabel,
   getChangeRateTextClass,
 } from "@/pages/invest/shared/stockDisplay";
+import { useLiveStockPrices } from "@/pages/invest/shared/useLiveStockPrices";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 
 type StockRow = {
@@ -17,9 +18,9 @@ type StockRow = {
   symbol: string;
   sectorLabel: string;
   market: string;
-  priceLabel: string;
-  changeLabel: string;
-  changeTextClass: string;
+  currentPrice: number;
+  changeRate: number;
+  changeDirection: "UP" | "DOWN" | "EVEN";
 };
 
 type HoldingApiItem = {
@@ -52,7 +53,13 @@ function symbolToColor(symbol: string) {
   return "bg-yellow-100 text-yellow-700";
 }
 
-function StockRows({ rows }: { rows: StockRow[] }) {
+function StockRows({
+  rows,
+  livePrices,
+}: {
+  rows: StockRow[];
+  livePrices: Record<string, StockPrice>;
+}) {
   const navigate = useNavigate();
 
   if (rows.length === 0) {
@@ -72,6 +79,15 @@ function StockRows({ rows }: { rows: StockRow[] }) {
           onClick={() => navigate(`/stock/${item.symbol}`)}
           className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
         >
+          {(() => {
+            const livePrice = livePrices[item.symbol];
+            const currentPrice = livePrice?.currentPrice ?? item.currentPrice;
+            const changeRate = livePrice?.changeRate ?? item.changeRate;
+            const changeDirection =
+              livePrice?.changeDirection ?? item.changeDirection;
+
+            return (
+              <>
           <div
             className={cx(
               "flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold",
@@ -90,12 +106,20 @@ function StockRows({ rows }: { rows: StockRow[] }) {
           </div>
           <div className="text-right">
             <p className="text-base font-bold text-slate-900">
-              {item.priceLabel}
+              {formatStockPriceLabel(currentPrice)}
             </p>
-            <p className={cx("text-sm font-bold", item.changeTextClass)}>
-              {item.changeLabel}
+            <p
+              className={cx(
+                "text-sm font-bold",
+                getChangeRateTextClass(changeDirection),
+              )}
+            >
+              {formatChangeRateLabel(changeRate, changeDirection)}
             </p>
           </div>
+              </>
+            );
+          })()}
         </button>
       ))}
     </div>
@@ -108,6 +132,7 @@ const HoldingsPage = () => {
   const [rows, setRows] = useState<StockRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const livePrices = useLiveStockPrices(rows.map((row) => row.symbol));
 
   useEffect(() => {
     let isMounted = true;
@@ -134,12 +159,9 @@ const HoldingsPage = () => {
               symbol: item.stockCode,
               sectorLabel: sectorLabel || "-",
               market: item.market,
-              priceLabel: formatStockPriceLabel(item.currentPrice),
-              changeLabel: formatChangeRateLabel(
-                item.changeRate,
-                item.changeDirection,
-              ),
-              changeTextClass: getChangeRateTextClass(item.changeDirection),
+              currentPrice: item.currentPrice,
+              changeRate: item.changeRate,
+              changeDirection: item.changeDirection,
             };
           }),
         );
@@ -194,7 +216,7 @@ const HoldingsPage = () => {
         ) : error ? (
           <div className="py-16 text-center text-red-400">{error}</div>
         ) : (
-          <StockRows rows={rows} />
+          <StockRows rows={rows} livePrices={livePrices} />
         )}
       </main>
 

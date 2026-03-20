@@ -4,25 +4,35 @@ type InvestPageTab = "watchlist" | "holdings" | "recent" | "balance";
 
 type InvestTopTabsProps = {
   activeTab: InvestPageTab;
+  backgroundClassName?: string;
+  borderClassName?: string;
+  activeClassName?: string;
+  inactiveClassName?: string;
 };
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
+export default function InvestTopTabs({
+  activeTab,
+  backgroundClassName = "bg-white",
+  borderClassName = "border-slate-100",
+  activeClassName = "border-primary text-primary",
+  inactiveClassName = "border-transparent text-slate-400",
+}: InvestTopTabsProps) {
   const navigate = useNavigate();
 
   return (
-    <div className="flex w-full border-b border-slate-100 bg-white">
+    <div
+      className={cx("flex w-full border-b", borderClassName, backgroundClassName)}
+    >
       <button
         type="button"
         onClick={() => navigate("/invest/favorites")}
         className={cx(
-          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
-          activeTab === "watchlist"
-            ? "border-primary text-primary"
-            : "border-transparent text-slate-400",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
+          activeTab === "watchlist" ? activeClassName : inactiveClassName,
         )}
       >
         관심종목
@@ -32,10 +42,8 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
         type="button"
         onClick={() => navigate("/invest/holdings")}
         className={cx(
-          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
-          activeTab === "holdings"
-            ? "border-primary text-primary"
-            : "border-transparent text-slate-400",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
+          activeTab === "holdings" ? activeClassName : inactiveClassName,
         )}
       >
         보유종목
@@ -45,10 +53,8 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
         type="button"
         onClick={() => navigate("/invest/recent")}
         className={cx(
-          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
-          activeTab === "recent"
-            ? "border-primary text-primary"
-            : "border-transparent text-slate-400",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
+          activeTab === "recent" ? activeClassName : inactiveClassName,
         )}
       >
         최근조회
@@ -57,7 +63,10 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
       <button
         type="button"
         onClick={() => navigate("/invest/orders")}
-        className="flex-1 border-b-[3px] border-transparent pb-3 pt-4 text-xs font-bold text-center text-slate-400"
+        className={cx(
+          "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
+          inactiveClassName,
+        )}
       >
         주문내역
       </button>
@@ -66,10 +75,8 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
         type="button"
         onClick={() => navigate("/invest/balance")}
         className={cx(
-          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
-          activeTab === "balance"
-            ? "border-primary text-primary"
-            : "border-transparent text-slate-400",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
+          activeTab === "balance" ? activeClassName : inactiveClassName,
         )}
       >
         잔고/손익
