@@ -1,11 +1,40 @@
 import base from "./base";
 
+export type OrderSide = "BUY" | "SELL";
+export type OrderStatus =
+  | "PENDING"
+  | "SUBMITTED"
+  | "PARTIALLY_FILLED"
+  | "FILLED"
+  | "CANCELED"
+  | "REJECTED"
+  | string;
+
+export interface StockOrder {
+  orderId: number;
+  stockCode: string;
+  stockName: string;
+  side: OrderSide;
+  orderType: string;
+  status: OrderStatus;
+  source: string | null;
+  quantity: number;
+  requestedPrice: number | null;
+  amount: number;
+  executedQuantity: number;
+  executedPrice: number;
+  externalOrderId: string | null;
+  message: string | null;
+  orderedAt: string;
+  executedAt: string | null;
+}
+
 export interface OrderExecution {
   executionId: number;
   orderId: number;
   stockCode: string;
   stockName: string;
-  side: "BUY" | "SELL";
+  side: OrderSide;
   orderType: string;
   quantity: number;
   price: number;
@@ -13,6 +42,11 @@ export interface OrderExecution {
   externalExecutionId: string;
   message: string;
   executedAt: string;
+}
+
+export async function getOrders(): Promise<StockOrder[]> {
+  const res = await base.get("v1/invest/orders");
+  return res.data?.data ?? [];
 }
 
 export async function getOrderExecutions(): Promise<OrderExecution[]> {

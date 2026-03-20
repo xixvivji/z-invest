@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { StockSearchResult } from "@/shared/api/stock";
-import { getOrderExecutions, type OrderExecution } from "@/shared/api/orders";
+import {
+  getOrderExecutions,
+  getOrders,
+  type OrderExecution,
+  type OrderSide,
+  type OrderStatus,
+  type StockOrder,
+} from "@/shared/api/orders";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -9,22 +16,29 @@ import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 type OrderStatusTab = "pending" | "filled";
 type PeriodFilter = "all" | "today" | "yesterday";
 type SideFilter = "all" | "buy" | "sell";
+type RowSide = "buy" | "sell";
 
-type FilledOrder = {
+type SearchFilter = {
+  label: string;
+  code?: string;
+};
+
+type OrderRow = {
   id: string;
   stockCode: string;
   name: string;
-  side: "buy" | "sell";
+  side: RowSide;
   statusLabel: string;
   time: string;
   priceLabel: string;
   dateKey: string;
 };
 
-type SearchFilter = {
-  label: string;
-  code?: string;
-};
+const PENDING_ORDER_STATUSES = new Set<OrderStatus>([
+  "PENDING",
+  "SUBMITTED",
+  "PARTIALLY_FILLED",
+]);
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -39,56 +53,64 @@ const formatDateKey = (date: Date) => {
 
 const formatDateText = (dateKey: string) => dateKey.replaceAll("-", ".");
 
-const formatExecutionTime = (value: string) =>
+const parseDate = (value: string) => new Date(value);
+
+const formatOrderTime = (value: string) =>
   new Intl.DateTimeFormat("ko-KR", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  }).format(new Date(value));
+  }).format(parseDate(value));
 
-const formatExecutionPrice = (price: number) => `${price.toLocaleString()}원`;
+const formatPriceLabel = (price: number) => `${price.toLocaleString()}원`;
 
-const mapExecutionSide = (side: OrderExecution["side"]): "buy" | "sell" =>
-  side === "BUY" ? "buy" : "sell";
+const mapSide = (side: OrderSide): RowSide => (side === "BUY" ? "buy" : "sell");
 
-const toFilledOrder = (item: OrderExecution): FilledOrder => ({
+const mapPendingStatusLabel = (status: OrderStatus) => {
+  if (status === "PARTIALLY_FILLED") return "부분체결";
+  if (status === "SUBMITTED") return "주문접수";
+  return "미체결";
+};
+
+const toPendingOrder = (item: StockOrder): OrderRow => ({
+  id: String(item.orderId),
+  stockCode: item.stockCode,
+  name: item.stockName,
+  side: mapSide(item.side),
+  statusLabel: mapPendingStatusLabel(item.status),
+  time: formatOrderTime(item.orderedAt),
+  priceLabel:
+    item.requestedPrice != null
+      ? formatPriceLabel(item.requestedPrice)
+      : item.orderType === "MARKET"
+        ? "시장가"
+        : "-",
+  dateKey: formatDateKey(parseDate(item.orderedAt)),
+});
+
+const toFilledOrder = (item: OrderExecution): OrderRow => ({
   id: String(item.executionId),
   stockCode: item.stockCode,
   name: item.stockName,
-  side: mapExecutionSide(item.side),
+  side: mapSide(item.side),
   statusLabel: "체결완료",
-  time: formatExecutionTime(item.executedAt),
-  priceLabel: formatExecutionPrice(item.price),
-  dateKey: formatDateKey(new Date(item.executedAt)),
+  time: formatOrderTime(item.executedAt),
+  priceLabel: formatPriceLabel(item.price),
+  dateKey: formatDateKey(parseDate(item.executedAt)),
 });
 
-function FilledRows({
-  onOpenStockSearch,
-  searchFilter,
-  rows,
-  loading,
-  error,
-  periodFilter,
-  sideFilter,
-  onChangePeriodFilter,
-  onChangeSideFilter,
-}: {
-  onOpenStockSearch: () => void;
-  searchFilter: SearchFilter | null;
-  rows: FilledOrder[];
-  loading: boolean;
-  error: string | null;
-  periodFilter: PeriodFilter;
-  sideFilter: SideFilter;
-  onChangePeriodFilter: (value: PeriodFilter) => void;
-  onChangeSideFilter: (value: SideFilter) => void;
-}) {
+const filterRows = (
+  rows: OrderRow[],
+  searchFilter: SearchFilter | null,
+  periodFilter: PeriodFilter,
+  sideFilter: SideFilter,
+) => {
   const todayKey = formatDateKey(new Date());
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayKey = formatDateKey(yesterday);
 
-  const filteredRows = rows.filter((order) => {
+  return rows.filter((order) => {
     const stockMatched =
       !searchFilter ||
       order.name.includes(searchFilter.label) ||
@@ -101,21 +123,49 @@ function FilledRows({
 
     return stockMatched && sideMatched && periodMatched;
   });
+};
 
-  const groupedRows = filteredRows.reduce<Record<string, FilledOrder[]>>(
-    (acc, order) => {
-      if (!acc[order.dateKey]) {
-        acc[order.dateKey] = [];
-      }
+const groupRowsByDate = (rows: OrderRow[]) =>
+  rows.reduce<Record<string, OrderRow[]>>((acc, order) => {
+    if (!acc[order.dateKey]) {
+      acc[order.dateKey] = [];
+    }
 
-      acc[order.dateKey].push(order);
-      return acc;
-    },
-    {},
-  );
+    acc[order.dateKey].push(order);
+    return acc;
+  }, {});
 
+function OrderRows({
+  variant,
+  onOpenStockSearch,
+  searchFilter,
+  rows,
+  loading,
+  error,
+  periodFilter,
+  sideFilter,
+  onChangePeriodFilter,
+  onChangeSideFilter,
+}: {
+  variant: OrderStatusTab;
+  onOpenStockSearch: () => void;
+  searchFilter: SearchFilter | null;
+  rows: OrderRow[];
+  loading: boolean;
+  error: string | null;
+  periodFilter: PeriodFilter;
+  sideFilter: SideFilter;
+  onChangePeriodFilter: (value: PeriodFilter) => void;
+  onChangeSideFilter: (value: SideFilter) => void;
+}) {
+  const todayKey = formatDateKey(new Date());
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = formatDateKey(yesterday);
+
+  const groupedRows = groupRowsByDate(rows);
   const sectionKeys = Object.keys(groupedRows).sort((a, b) => b.localeCompare(a));
-  const hasResult = filteredRows.length > 0;
+  const hasResult = rows.length > 0;
   const periodLabel =
     periodFilter === "all"
       ? "전체"
@@ -124,6 +174,7 @@ function FilledRows({
         : "어제";
   const sideLabel =
     sideFilter === "all" ? "매수/매도" : sideFilter === "buy" ? "매수" : "매도";
+  const tabLabel = variant === "pending" ? "미체결" : "체결";
 
   const cyclePeriodFilter = () => {
     onChangePeriodFilter(
@@ -183,7 +234,7 @@ function FilledRows({
 
       {loading ? (
         <div className="mb-6 rounded-xl border border-[#E5E7EF] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#8E94A8]">
-          체결 주문을 불러오는 중입니다.
+          {tabLabel} 주문을 불러오는 중입니다.
         </div>
       ) : error ? (
         <div className="mb-6 rounded-xl border border-[#F2D8D7] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#D95F59]">
@@ -192,8 +243,8 @@ function FilledRows({
       ) : !hasResult ? (
         <div className="mb-6 rounded-xl border border-[#E5E7EF] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#8E94A8]">
           {searchFilter
-            ? `체결 주문 내에 ${searchFilter.label} 종목이 없습니다.`
-            : "조건에 맞는 체결 주문이 없습니다."}
+            ? `${tabLabel} 주문 내에 ${searchFilter.label} 종목이 없습니다.`
+            : `조건에 맞는 ${tabLabel} 주문이 없습니다.`}
         </div>
       ) : null}
 
@@ -242,28 +293,6 @@ function FilledRows({
   );
 }
 
-function PendingRows() {
-  return (
-    <div className="space-y-4 px-3 pb-24">
-      <div className="rounded-[18px] border border-[#E8E9F0] bg-white px-4 py-8 text-center text-[14px] font-semibold text-[#8E94A8] shadow-[0_4px_12px_rgba(33,37,52,0.04)]">
-        미체결 주문이 없습니다.
-      </div>
-
-      <div className="rounded-[16px] border border-[#DFE2F0] bg-[#F5F6FC] px-4 py-4">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#7C76E8] text-[12px] font-bold text-[#7C76E8]">
-            i
-          </div>
-          <p className="text-[12px] leading-6 text-[#656B7D]">
-            미체결 주문은 시장 상황에 따라 체결되지 않을 수 있습니다. 해외 주식
-            주문은 거래 시간에 따라 지연될 수 있습니다.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const OrdersPage = () => {
   const navigate = useNavigate();
   const [activeStatus, setActiveStatus] = useState<OrderStatusTab>("pending");
@@ -271,51 +300,68 @@ const OrdersPage = () => {
   const [searchFilter, setSearchFilter] = useState<SearchFilter | null>(null);
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("all");
   const [sideFilter, setSideFilter] = useState<SideFilter>("all");
-  const [filledOrders, setFilledOrders] = useState<FilledOrder[]>([]);
+  const [orders, setOrders] = useState<StockOrder[]>([]);
+  const [filledOrders, setFilledOrders] = useState<OrderExecution[]>([]);
+  const [pendingLoading, setPendingLoading] = useState(true);
   const [filledLoading, setFilledLoading] = useState(true);
+  const [pendingError, setPendingError] = useState<string | null>(null);
   const [filledError, setFilledError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
 
-    getOrderExecutions()
-      .then((data) => {
-        if (!isMounted) return;
-        setFilledOrders(data.map(toFilledOrder));
-      })
-      .catch(() => {
-        if (!isMounted) return;
+    const loadOrders = async () => {
+      const [ordersResult, executionsResult] = await Promise.allSettled([
+        getOrders(),
+        getOrderExecutions(),
+      ]);
+
+      if (!isMounted) return;
+
+      if (ordersResult.status === "fulfilled") {
+        setOrders(ordersResult.value);
+      } else {
+        setPendingError("미체결 주문을 불러오지 못했습니다.");
+      }
+      setPendingLoading(false);
+
+      if (executionsResult.status === "fulfilled") {
+        setFilledOrders(executionsResult.value);
+      } else {
         setFilledError("체결 주문을 불러오지 못했습니다.");
-      })
-      .finally(() => {
-        if (isMounted) {
-          setFilledLoading(false);
-        }
-      });
+      }
+      setFilledLoading(false);
+    };
+
+    void loadOrders();
 
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const todayKey = formatDateKey(new Date());
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = formatDateKey(yesterday);
+  const pendingRows = useMemo(
+    () =>
+      orders
+        .filter((item) => PENDING_ORDER_STATUSES.has(item.status))
+        .map(toPendingOrder),
+    [orders],
+  );
 
-  const filledCount = filledOrders.filter((order) => {
-    const stockMatched =
-      !searchFilter ||
-      order.name.includes(searchFilter.label) ||
-      order.stockCode.includes(searchFilter.code ?? searchFilter.label);
-    const sideMatched = sideFilter === "all" || order.side === sideFilter;
-    const periodMatched =
-      periodFilter === "all" ||
-      (periodFilter === "today" && order.dateKey === todayKey) ||
-      (periodFilter === "yesterday" && order.dateKey === yesterdayKey);
+  const filledRows = useMemo(
+    () => filledOrders.map(toFilledOrder),
+    [filledOrders],
+  );
 
-    return stockMatched && sideMatched && periodMatched;
-  }).length;
+  const filteredPendingRows = useMemo(
+    () => filterRows(pendingRows, searchFilter, periodFilter, sideFilter),
+    [pendingRows, searchFilter, periodFilter, sideFilter],
+  );
+
+  const filteredFilledRows = useMemo(
+    () => filterRows(filledRows, searchFilter, periodFilter, sideFilter),
+    [filledRows, searchFilter, periodFilter, sideFilter],
+  );
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
@@ -371,23 +417,35 @@ const OrdersPage = () => {
           <h2 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#232638]">
             {activeStatus === "pending" ? (
               <>
-                미체결 주문 <span className="text-primary">0</span>
+                미체결 주문 <span className="text-primary">{filteredPendingRows.length}</span>
               </>
             ) : (
               <>
-                체결 주문 <span className="text-primary">{filledCount}</span>
+                체결 주문 <span className="text-primary">{filteredFilledRows.length}</span>
               </>
             )}
           </h2>
         </div>
 
         {activeStatus === "pending" ? (
-          <PendingRows />
-        ) : (
-          <FilledRows
+          <OrderRows
+            variant="pending"
             onOpenStockSearch={() => setIsSearchModalOpen(true)}
             searchFilter={searchFilter}
-            rows={filledOrders}
+            rows={filteredPendingRows}
+            loading={pendingLoading}
+            error={pendingError}
+            periodFilter={periodFilter}
+            sideFilter={sideFilter}
+            onChangePeriodFilter={setPeriodFilter}
+            onChangeSideFilter={setSideFilter}
+          />
+        ) : (
+          <OrderRows
+            variant="filled"
+            onOpenStockSearch={() => setIsSearchModalOpen(true)}
+            searchFilter={searchFilter}
+            rows={filteredFilledRows}
             loading={filledLoading}
             error={filledError}
             periodFilter={periodFilter}

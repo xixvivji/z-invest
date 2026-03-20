@@ -8,6 +8,7 @@ import {
   formatStockPriceLabel,
   getChangeRateTextClass,
 } from "@/pages/invest/shared/stockDisplay";
+import { useLiveStockPrices } from "@/pages/invest/shared/useLiveStockPrices";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 import {
   getRecentViewedStocks,
@@ -20,6 +21,9 @@ const RecentViewedPage = () => {
   const [recentStocks, setRecentStocks] = useState<RecentViewedStock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const livePrices = useLiveStockPrices(
+    recentStocks.map((stock) => stock.stockCode),
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -105,16 +109,20 @@ const RecentViewedPage = () => {
                 </div>
                 <div className="text-right">
                   <p className="text-base font-bold text-slate-900">
-                    {formatStockPriceLabel(item.currentPrice)}
+                    {formatStockPriceLabel(
+                      livePrices[item.stockCode]?.currentPrice ?? item.currentPrice,
+                    )}
                   </p>
                   <p
                     className={`text-sm font-bold ${getChangeRateTextClass(
-                      item.changeDirection,
+                      livePrices[item.stockCode]?.changeDirection ??
+                        item.changeDirection,
                     )}`}
                   >
                     {formatChangeRateLabel(
-                      item.changeRate,
-                      item.changeDirection,
+                      livePrices[item.stockCode]?.changeRate ?? item.changeRate,
+                      livePrices[item.stockCode]?.changeDirection ??
+                        item.changeDirection,
                     )}
                   </p>
                 </div>

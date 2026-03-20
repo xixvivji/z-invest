@@ -9,6 +9,7 @@ import {
   formatStockPriceLabel,
   getChangeRateTextClass,
 } from "@/pages/invest/shared/stockDisplay";
+import { useLiveStockPrices } from "@/pages/invest/shared/useLiveStockPrices";
 import {
   addFavorite,
   getFavorites,
@@ -20,6 +21,9 @@ const FavoritesPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [favorites, setFavorites] = useState<StockFavorite[]>([]);
+  const livePrices = useLiveStockPrices(
+    favorites.map((favorite) => favorite.stockCode),
+  );
 
   const fetchFavorites = async () => {
     try {
@@ -115,13 +119,21 @@ const FavoritesPage = () => {
                 </div>
 
                 <div className="text-right">
-                  <p>{formatStockPriceLabel(item.currentPrice)}</p>
+                  <p>
+                    {formatStockPriceLabel(
+                      livePrices[item.stockCode]?.currentPrice ?? item.currentPrice,
+                    )}
+                  </p>
                   <p
-                    className={getChangeRateTextClass(item.changeDirection)}
+                    className={getChangeRateTextClass(
+                      livePrices[item.stockCode]?.changeDirection ??
+                        item.changeDirection,
+                    )}
                   >
                     {formatChangeRateLabel(
-                      item.changeRate,
-                      item.changeDirection,
+                      livePrices[item.stockCode]?.changeRate ?? item.changeRate,
+                      livePrices[item.stockCode]?.changeDirection ??
+                        item.changeDirection,
                     )}
                   </p>
                 </div>

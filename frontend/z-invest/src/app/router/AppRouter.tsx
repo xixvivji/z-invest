@@ -46,6 +46,7 @@ import HoldingsPage from "@/pages/invest/holdings/HoldingsPage";
 import FavoritesPage from "@/pages/invest/favorites/FavoritesPage";
 import RecentViewedPage from "@/pages/invest/recent/RecentViewedPage";
 import OrdersPage from "@/pages/invest/orders/OrdersPage";
+import BalancePage from "@/pages/invest/balance/BalancePage";
 
 // profile
 import ProfileHomePage from "@/pages/profile/home/ProfileHomePage";
@@ -203,6 +204,7 @@ export function AppRouter() {
           <Route path="/invest/favorites" element={<FavoritesPage />} />
           <Route path="/invest/recent" element={<RecentViewedPage />} />
           <Route path="/invest/orders" element={<OrdersPage />} />
+          <Route path="/invest/balance" element={<BalancePage />} />
 
           <Route path="/profile" element={<ProfileHomePage />} />
         </Route>
