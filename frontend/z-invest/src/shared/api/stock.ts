@@ -4,6 +4,9 @@ import base from "./base";
 export interface StockSearchResult {
   code: string;
   name: string;
+  market: string;
+  sector: string;
+  active: boolean;
 }
 export async function searchStocks(
   query: string,

@@ -1,6 +1,6 @@
 // src/features/feed/ui/FeedItem.tsx
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
@@ -21,6 +21,10 @@ interface FeedItemProps {
   isLiked?: boolean;
   likeCount?: number;
   viewCount?: number;
+  sttSummary1?: string;
+  sttSummary2?: string;
+  sttSummary3?: string;
+  sttStatus?: string;
 }
 
 const FeedItem = ({
@@ -33,14 +37,35 @@ const FeedItem = ({
   isInitiallyFollowed = false,
   isLiked: isLikedProp = false,
   likeCount: likeCountProp = 0,
-  // viewCount: viewCountProp = 0, // 미사용 변수 완전 제거
+  sttSummary1,
+  sttSummary2,
+  sttSummary3,
+  sttStatus,
 }: FeedItemProps) => {
+  const sttCompleted = sttStatus === "COMPLETED";
+  const sttSummaries = [sttSummary1, sttSummary2, sttSummary3].filter(
+    (s): s is string => !!s,
+  );
   const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
   const [isLiked, setIsLiked] = useState(isLikedProp);
   const [likeCount, setLikeCount] = useState(likeCountProp);
+  const [isMuted, setIsMuted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.muted = false;
+    video.play().catch(() => {
+      video.muted = true;
+      setIsMuted(true);
+      video.play().catch(() => {});
+    });
+  }, []);
   // 조회수 state 및 setter 완전 제거
   // 숏폼 재생 시 조회수 증가
   // useEffect(() => {
@@ -67,10 +92,10 @@ const FeedItem = ({
       {/* Layer 1: 배경 */}
       {videoUrl ? (
         <video
+          ref={videoRef}
           className="absolute inset-0 w-full h-full object-cover"
           src={videoUrl}
           poster={thumbnailUrl}
-          autoPlay
           muted
           loop
           playsInline
@@ -106,16 +131,27 @@ const FeedItem = ({
         {isDetailOpen && (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-3 pointer-events-auto">
             <div className="bg-black/60 backdrop-blur-xl rounded-2xl p-4 border border-white/10 shadow-2xl">
-              <div className="flex items-center gap-1.5 mb-2">
-                {renderIcon(icons.star, "text-primary-3", "w-3 h-3")}
-                <span className="text-primary-3 text-[11px] font-bold tracking-tight uppercase">
-                  AI Insight
-                </span>
-              </div>
-              <p className="text-white/90 text-[13px] leading-relaxed mb-4">
-                반도체 수익성 개선 기대감이 높으며, 갤럭시 S24 시리즈의 성공적인
-                출시가 주가에 긍정적인 영향을 미칠 것으로 예상됩니다.
-              </p>
+              {sttCompleted && sttSummaries.length > 0 && (
+                <>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    {renderIcon(icons.star, "text-primary-3", "w-3 h-3")}
+                    <span className="text-primary-3 text-[11px] font-bold tracking-tight uppercase">
+                      AI Insight
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5 mb-4">
+                    {sttSummaries.map((summary, i) => (
+                      <li
+                        key={i}
+                        className="text-white/90 text-[13px] leading-relaxed flex gap-2"
+                      >
+                        <span className="text-primary-3 mt-0.5">•</span>
+                        <span>{summary}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setIsAiReportOpen(true)}
@@ -211,6 +247,20 @@ const FeedItem = ({
           <span className="text-white text-[12px] font-bold tracking-tight drop-shadow-md">
             공유하기
           </span>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <button
+            className="w-12 h-12 flex items-center justify-center active:scale-90 transition-transform text-white text-2xl"
+            onClick={() => {
+              const video = videoRef.current;
+              if (!video) return;
+              video.muted = !video.muted;
+              setIsMuted(video.muted);
+            }}
+          >
+            {isMuted ? "🔇" : "🔊"}
+          </button>
         </div>
       </div>
 
