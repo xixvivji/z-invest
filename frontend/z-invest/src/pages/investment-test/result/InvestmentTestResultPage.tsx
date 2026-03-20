@@ -93,7 +93,12 @@ const bottomNavItems: BottomNavItem[] = [
   { id: "home", label: "홈", icon: "home", to: "/feed" },
   { id: "invest", label: "투자", icon: "invest", to: "/invest/holdings" },
   { id: "analysis", label: "분석", icon: "analysis", active: true },
-  { id: "community", label: "커뮤니티", icon: "community", to: "/group-account" },
+  {
+    id: "community",
+    label: "커뮤니티",
+    icon: "community",
+    to: "/group-account",
+  },
   { id: "profile", label: "프로필", icon: "profile", to: "/profile" },
 ];
 
@@ -242,7 +247,12 @@ function ChevronRightIcon() {
 
 function HomeIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
       <path d="M12 3 3 10.2V21h6.3v-5.4h5.4V21H21V10.2L12 3Z" />
     </svg>
   );
@@ -268,7 +278,12 @@ function InvestIcon() {
 
 function AnalysisIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
       <path d="M5 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14V4H5Zm4 13H7V9h2v8Zm4 0h-2V6h2v11Zm4 0h-2v-5h2v5Z" />
     </svg>
   );
@@ -276,7 +291,12 @@ function AnalysisIcon() {
 
 function CommunityIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
       <path d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3ZM8 11c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3Zm0 2c-2.7 0-8 1.4-8 4v2h16v-2c0-2.6-5.3-4-8-4Zm8 0c-.3 0-.7 0-1 .1 1.2.8 2 2 2 3.4V19h7v-2c0-2.6-5.3-4-8-4Z" />
     </svg>
   );
@@ -284,7 +304,12 @@ function CommunityIcon() {
 
 function ProfileIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
       <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4Z" />
     </svg>
   );
@@ -332,8 +357,7 @@ const InvestmentTestResultPage = () => {
           <main className="flex-1 overflow-y-auto px-6 pb-10 pt-[72px]">
             <section className="flex flex-col items-center px-2 py-8 text-center">
               <div className="relative mb-6">
-                <div className="h-32 w-32 rounded-full bg-gradient-to-tr from-[#7D7BEF] to-[#8D92FF] p-1 shadow-[0_12px_32px_rgba(125,123,239,0.22)]">
-                </div>
+                <div className="h-32 w-32 rounded-full bg-gradient-to-tr from-[#7D7BEF] to-[#8D92FF] p-1 shadow-[0_12px_32px_rgba(125,123,239,0.22)]"></div>
 
                 <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#7D7BEF] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
                   AI 분석 결과
@@ -473,30 +497,30 @@ const InvestmentTestResultPage = () => {
                     </div>
                   </div>
 
-                <div className="min-w-0 flex-1 space-y-4">
-                  {portfolioWeights.map((weight) => (
-                    <div
-                      key={weight.id}
-                      className="flex items-center justify-between gap-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className="h-3.5 w-3.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: weight.color }}
-                          aria-hidden="true"
-                        />
-                        <p className="truncate text-[12px] font-semibold text-slate-800">
-                          {weight.label}
-                        </p>
-                      </div>
+                  <div className="min-w-0 flex-1 space-y-4">
+                    {portfolioWeights.map((weight) => (
+                      <div
+                        key={weight.id}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className="h-3.5 w-3.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: weight.color }}
+                            aria-hidden="true"
+                          />
+                          <p className="truncate text-[12px] font-semibold text-slate-800">
+                            {weight.label}
+                          </p>
+                        </div>
 
-                      <span className="shrink-0 text-[12px] font-extrabold text-slate-900">
-                        {weight.percent}%
-                      </span>
-                    </div>
-                  ))}
+                        <span className="shrink-0 text-[12px] font-extrabold text-slate-900">
+                          {weight.percent}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
               </div>
             </section>
 
@@ -522,7 +546,9 @@ const InvestmentTestResultPage = () => {
 
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900">{stock.name}</span>
+                        <span className="font-bold text-slate-900">
+                          {stock.name}
+                        </span>
                         <span className="text-[12px] text-slate-400">
                           {stock.ticker}
                         </span>
@@ -546,17 +572,14 @@ const InvestmentTestResultPage = () => {
                 variant="ghost"
                 onClick={() => navigate("/profile")}
                 className="rounded-[20px] text-[18px] font-bold shadow-[0_14px_28px_rgba(191,170,255,0.3)]"
-                style={{ backgroundColor: "#AFE283", color: "#FFFFFF" }}
+                style={{ backgroundColor: "#2DC98E", color: "#FFFFFF" }}
               >
                 확인
               </Button>
             </section>
           </main>
 
-          <nav
-            aria-label="분석 하단 네비게이션"
-            className="hidden"
-          >
+          <nav aria-label="분석 하단 네비게이션" className="hidden">
             {bottomNavItems.map((item) => {
               const isActive = item.active === true;
 
@@ -570,7 +593,7 @@ const InvestmentTestResultPage = () => {
                     }
                   }}
                   className={`flex flex-1 flex-col items-center gap-1 ${
-                    isActive ? "text-[#7D7BEF]" : "text-slate-400"
+                    isActive ? "text-primary" : "text-slate-400"
                   }`}
                   aria-label={item.label}
                 >
