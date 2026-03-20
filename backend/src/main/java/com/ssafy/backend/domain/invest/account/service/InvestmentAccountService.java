@@ -7,6 +7,7 @@ import com.ssafy.backend.domain.invest.account.entity.InvestmentAccountStatus;
 import com.ssafy.backend.domain.invest.account.repository.InvestmentAccountRepository;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,11 @@ public class InvestmentAccountService {
                         ErrorCode.UNPROCESSABLE_ENTITY,
                         "Create a PERSONAL cash account first."
                 ));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<InvestmentAccount> findDefaultInvestmentAccount(AppUser appUser) {
+        return investmentAccountRepository.findByAppUser(appUser);
     }
 
     @Transactional
