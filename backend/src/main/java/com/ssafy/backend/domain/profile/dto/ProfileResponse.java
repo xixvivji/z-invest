@@ -18,6 +18,7 @@ public record ProfileResponse(
         int followerCount,
         int followingCount,
         boolean followedByMe,
-        ProfileAccountSummaryResponse primaryAccount
+        ProfileAccountSummaryResponse primaryAccount,
+        ProfileInvestmentAccountSummaryResponse investmentAccount
 ) {
 }
