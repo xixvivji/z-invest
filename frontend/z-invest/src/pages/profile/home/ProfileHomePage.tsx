@@ -61,6 +61,11 @@ const ProfileHomePage = () => {
     myShortformsError,
     myShortformsHasMore,
     myShortformsInitialized,
+    likedShortforms,
+    likedShortformsLoading,
+    likedShortformsError,
+    likedShortformsHasMore,
+    likedShortformsInitialized,
   } = useProfileHomeData(activeTab);
 
   const accountCards = profile?.accountCards ?? [];
@@ -78,6 +83,29 @@ const ProfileHomePage = () => {
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
   const followingCount = profile?.followingCountText ?? "-";
+  const activeShortforms = activeTab === "mine" ? myShortforms : likedShortforms;
+  const activeShortformsLoading =
+    activeTab === "mine" ? myShortformsLoading : likedShortformsLoading;
+  const activeShortformsError =
+    activeTab === "mine" ? myShortformsError : likedShortformsError;
+  const activeShortformsHasMore =
+    activeTab === "mine" ? myShortformsHasMore : likedShortformsHasMore;
+  const activeShortformsInitialized =
+    activeTab === "mine"
+      ? myShortformsInitialized
+      : likedShortformsInitialized;
+  const shortformsErrorTitle =
+    activeTab === "mine"
+      ? "내 영상 목록을 불러오지 못했어요."
+      : "좋아요한 영상을 불러오지 못했어요.";
+  const emptyShortformsMessage =
+    activeTab === "mine"
+      ? "아직 등록한 영상이 없어요."
+      : "좋아요한 영상이 없어요.";
+  const hasMoreShortformsMessage =
+    activeTab === "mine"
+      ? "더 많은 영상이 다음 페이지에 남아 있어요."
+      : "좋아요한 영상이 더 있어 다음 페이지에도 결과가 남아 있어요.";
 
   useEffect(() => {
     if (accountCards.length === 0) return;
@@ -410,9 +438,8 @@ const ProfileHomePage = () => {
             </div>
           </div>
 
-          {activeTab === "mine" ? (
-            <>
-              {myShortformsLoading ? (
+          <>
+              {activeShortformsLoading ? (
                 <div className="grid grid-cols-2 gap-4">
                   {Array.from({ length: 4 }).map((_, index) => (
                     <div
@@ -423,13 +450,13 @@ const ProfileHomePage = () => {
                 </div>
               ) : null}
 
-              {!myShortformsLoading && myShortformsError ? (
+              {!activeShortformsLoading && activeShortformsError ? (
                 <article className="rounded-[22px] border border-[#f1d4d4] bg-[#fff7f7] px-5 py-4 text-center">
                   <p className="text-[14px] font-semibold text-[#bf4d4d]">
-                    숏폼 목록을 불러오지 못했어요.
+                    {shortformsErrorTitle}
                   </p>
                   <p className="mt-2 text-[12px] leading-5 text-[#8f6161]">
-                    {myShortformsError}
+                    {activeShortformsError}
                   </p>
                   <button
                     type="button"
@@ -442,52 +469,39 @@ const ProfileHomePage = () => {
                 </article>
               ) : null}
 
-              {!myShortformsLoading &&
-              !myShortformsError &&
-              myShortformsInitialized &&
-              myShortforms.length === 0 ? (
+              {!activeShortformsLoading &&
+              !activeShortformsError &&
+              activeShortformsInitialized &&
+              activeShortforms.length === 0 ? (
                 <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-6 text-center">
                   <p className="text-[14px] font-semibold text-[#4a4f63]">
-                    아직 등록한 숏폼이 없습니다.
+                    {emptyShortformsMessage}
                   </p>
                 </article>
               ) : null}
 
-              {!myShortformsLoading &&
-              !myShortformsError &&
-              myShortforms.length > 0 ? (
+              {!activeShortformsLoading &&
+              !activeShortformsError &&
+              activeShortforms.length > 0 ? (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    {myShortforms.map((card) => (
+                    {activeShortforms.map((card) => (
                       <FeedCard
                         key={card.id}
                         thumbnail={card.thumbnail}
+                        title={card.title}
                         views={card.viewsText}
                       />
                     ))}
                   </div>
-                  {myShortformsHasMore ? (
+                  {activeShortformsHasMore ? (
                     <p className="text-center text-[12px] font-medium text-[#8e92a1]">
-                      더 많은 숏폼은 다음 커서 페이지에서 이어서 조회할 수
-                      있습니다.
+                      {hasMoreShortformsMessage}
                     </p>
                   ) : null}
                 </>
               ) : null}
-            </>
-          ) : (
-            <>
-              {/* TODO: 좋아요한 숏폼 조회 API 연결 필요 */}
-              <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-6 text-center">
-                <p className="text-[14px] font-semibold text-[#4a4f63]">
-                  좋아요한 영상 탭은 준비 중입니다.
-                </p>
-                <p className="mt-2 text-[12px] leading-5 text-[#8e92a1]">
-                  좋아요한 숏폼 조회 API가 확인되면 이 탭과 연결합니다.
-                </p>
-              </article>
-            </>
-          )}
+          </>
         </section>
       </div>
     </section>

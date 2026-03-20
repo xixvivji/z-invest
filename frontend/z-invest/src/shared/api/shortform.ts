@@ -1,5 +1,8 @@
 import axios from "@/shared/api/base";
-import type { ShortformProfileCursorResponse } from "@/entities/shortform/model/shortform";
+import type {
+  ShortformFeedCursorResponse,
+  ShortformProfileCursorResponse,
+} from "@/entities/shortform/model/shortform";
 import type { ApiResponse } from "@/shared/type/api";
 
 // 1. 조회수 증가
@@ -34,8 +37,13 @@ export interface ShortformFeedParams {
   size?: number;
 }
 
-export const fetchShortformFeed = async (params: ShortformFeedParams) => {
-  const { data } = await axios.get("/v1/shortforms/feed", { params });
+export const fetchShortformFeed = async (
+  params: ShortformFeedParams,
+): Promise<ApiResponse<ShortformFeedCursorResponse>> => {
+  const { data } = await axios.get<ApiResponse<ShortformFeedCursorResponse>>(
+    "/v1/shortforms/feed",
+    { params },
+  );
   return data;
 };
 

@@ -1,8 +1,14 @@
 import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { ShortformProfileItemResponse } from "@/entities/shortform/model/shortform";
+import type {
+  ShortformFeedItemResponse,
+  ShortformProfileItemResponse,
+} from "@/entities/shortform/model/shortform";
 import { getMyProfile, type ProfileResponse } from "@/shared/api/profile";
-import { fetchMyProfileShortforms } from "@/shared/api/shortform";
+import {
+  fetchMyProfileShortforms,
+  fetchShortformFeed,
+} from "@/shared/api/shortform";
 import type { ApiResponse } from "@/shared/type/api";
 
 type TabId = "mine" | "liked";
@@ -44,6 +50,7 @@ export interface ProfileHomeProfileViewModel {
 export interface ProfileHomeShortformCardViewModel {
   id: string;
   thumbnail: string | null;
+  title: string | null;
   viewsText: string;
 }
 
@@ -55,6 +62,12 @@ interface ProfileHomeShortformsViewModel {
 
 const profileNumberFormatter = new Intl.NumberFormat("ko-KR");
 const PROFILE_SHORTFORMS_PAGE_SIZE = 12;
+const LIKED_SHORTFORMS_PAGE_SIZE = 99;
+const LIKED_SHORTFORM_FEED_TYPES = [
+  "RECOMMEND",
+  "FOLLOWING",
+  "OFFICIAL",
+] as const;
 
 const initialProfileState: LoadableState<ProfileHomeProfileViewModel> = {
   data: null,
@@ -196,11 +209,21 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
   };
 };
 
-const mapShortformItem = (
+const mapProfileShortformItem = (
   item: ShortformProfileItemResponse,
 ): ProfileHomeShortformCardViewModel => ({
   id: item.shortformId,
   thumbnail: item.thumbnailUrl || null,
+  title: null,
+  viewsText: formatCount(item.viewCount),
+});
+
+const mapFeedShortformItem = (
+  item: ShortformFeedItemResponse,
+): ProfileHomeShortformCardViewModel => ({
+  id: item.shortformId,
+  thumbnail: item.thumbnailUrl || null,
+  title: item.title || null,
   viewsText: formatCount(item.viewCount),
 });
 
@@ -219,12 +242,16 @@ const getErrorMessage = (error: unknown) => {
 export const useProfileHomeData = (activeTab: TabId) => {
   const [profileState, setProfileState] =
     useState<LoadableState<ProfileHomeProfileViewModel>>(initialProfileState);
-  const [shortformsState, setShortformsState] = useState<
+  const [myShortformsState, setMyShortformsState] = useState<
+    LoadableState<ProfileHomeShortformsViewModel>
+  >(initialShortformsState);
+  const [likedShortformsState, setLikedShortformsState] = useState<
     LoadableState<ProfileHomeShortformsViewModel>
   >(initialShortformsState);
 
   const profileRequestedRef = useRef(false);
-  const shortformsRequestedRef = useRef(false);
+  const myShortformsRequestedRef = useRef(false);
+  const likedShortformsRequestedRef = useRef(false);
 
   const loadProfile = useEffectEvent(async () => {
     setProfileState((current) => ({
@@ -254,7 +281,7 @@ export const useProfileHomeData = (activeTab: TabId) => {
   });
 
   const loadMyShortforms = useEffectEvent(async () => {
-    setShortformsState((current) => ({
+    setMyShortformsState((current) => ({
       ...current,
       loading: true,
       error: null,
@@ -271,9 +298,9 @@ export const useProfileHomeData = (activeTab: TabId) => {
         size: PROFILE_SHORTFORMS_PAGE_SIZE,
       });
 
-      setShortformsState({
+      setMyShortformsState({
         data: {
-          items: response.data.items.map(mapShortformItem),
+          items: response.data.items.map(mapProfileShortformItem),
           nextCursor: response.data.nextCursor,
           hasMore: response.data.hasMore,
         },
@@ -282,7 +309,64 @@ export const useProfileHomeData = (activeTab: TabId) => {
         initialized: true,
       });
     } catch (error) {
-      setShortformsState((current) => ({
+      setMyShortformsState((current) => ({
+        ...current,
+        loading: false,
+        error: getErrorMessage(error),
+        initialized: true,
+      }));
+    }
+  });
+
+  const loadLikedShortforms = useEffectEvent(async () => {
+    setLikedShortformsState((current) => ({
+      ...current,
+      loading: true,
+      error: null,
+    }));
+
+    try {
+      const responses = await Promise.all(
+        LIKED_SHORTFORM_FEED_TYPES.map((type) =>
+          fetchShortformFeed({
+            type,
+            size: LIKED_SHORTFORMS_PAGE_SIZE,
+          }),
+        ),
+      );
+
+      const likedShortformsMap = new Map<
+        string,
+        ProfileHomeShortformCardViewModel
+      >();
+
+      responses.forEach((response) => {
+        response.data.items
+          .filter((item) => item.liked)
+          .forEach((item) => {
+            if (!likedShortformsMap.has(item.shortformId)) {
+              likedShortformsMap.set(
+                item.shortformId,
+                mapFeedShortformItem(item),
+              );
+            }
+          });
+      });
+
+      const hasMore = responses.some((response) => response.data.hasMore);
+
+      setLikedShortformsState({
+        data: {
+          items: Array.from(likedShortformsMap.values()),
+          nextCursor: null,
+          hasMore,
+        },
+        loading: false,
+        error: null,
+        initialized: true,
+      });
+    } catch (error) {
+      setLikedShortformsState((current) => ({
         ...current,
         loading: false,
         error: getErrorMessage(error),
@@ -305,22 +389,40 @@ export const useProfileHomeData = (activeTab: TabId) => {
       return;
     }
 
-    if (shortformsRequestedRef.current) {
+    if (myShortformsRequestedRef.current) {
       return;
     }
 
-    shortformsRequestedRef.current = true;
+    myShortformsRequestedRef.current = true;
     void loadMyShortforms();
   }, [activeTab, profileState.data, profileState.initialized]);
+
+  useEffect(() => {
+    if (activeTab !== "liked") {
+      return;
+    }
+
+    if (likedShortformsRequestedRef.current) {
+      return;
+    }
+
+    likedShortformsRequestedRef.current = true;
+    void loadLikedShortforms();
+  }, [activeTab]);
 
   return {
     profile: profileState.data,
     profileLoading: profileState.loading,
     profileError: profileState.error,
-    myShortforms: shortformsState.data?.items ?? [],
-    myShortformsHasMore: shortformsState.data?.hasMore ?? false,
-    myShortformsLoading: shortformsState.loading,
-    myShortformsError: shortformsState.error,
-    myShortformsInitialized: shortformsState.initialized,
+    myShortforms: myShortformsState.data?.items ?? [],
+    myShortformsHasMore: myShortformsState.data?.hasMore ?? false,
+    myShortformsLoading: myShortformsState.loading,
+    myShortformsError: myShortformsState.error,
+    myShortformsInitialized: myShortformsState.initialized,
+    likedShortforms: likedShortformsState.data?.items ?? [],
+    likedShortformsHasMore: likedShortformsState.data?.hasMore ?? false,
+    likedShortformsLoading: likedShortformsState.loading,
+    likedShortformsError: likedShortformsState.error,
+    likedShortformsInitialized: likedShortformsState.initialized,
   };
 };
