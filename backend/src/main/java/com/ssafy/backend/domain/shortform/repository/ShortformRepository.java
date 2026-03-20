@@ -42,19 +42,19 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
 
     // ── RECOMMEND 콜드스타트 (exclusion 없음) ─────────────────────────────
 
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.uploaderId != :userId ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedFirst(@Param("status") ShortformStatus status, @Param("userId") Long userId, Pageable pageable);
+    @Query("SELECT s FROM Shortform s WHERE s.status = :status ORDER BY s.likeCount DESC, s.createdAt DESC")
+    List<Shortform> findColdStartFeedFirst(@Param("status") ShortformStatus status, Pageable pageable);
 
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.uploaderId != :userId AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedFirstNext(@Param("status") ShortformStatus status, @Param("userId") Long userId, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
+    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
+    List<Shortform> findColdStartFeedFirstNext(@Param("status") ShortformStatus status, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
 
     // ── RECOMMEND 콜드스타트 (좋아요한 항목 제외) ─────────────────────────
 
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.uploaderId != :userId AND s.id NOT IN :excludedIds ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedWithExcludeFirst(@Param("status") ShortformStatus status, @Param("userId") Long userId, @Param("excludedIds") List<String> excludedIds, Pageable pageable);
+    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.id NOT IN :excludedIds ORDER BY s.likeCount DESC, s.createdAt DESC")
+    List<Shortform> findColdStartFeedWithExcludeFirst(@Param("status") ShortformStatus status, @Param("excludedIds") List<String> excludedIds, Pageable pageable);
 
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.uploaderId != :userId AND s.id NOT IN :excludedIds AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedWithExcludeNext(@Param("status") ShortformStatus status, @Param("userId") Long userId, @Param("excludedIds") List<String> excludedIds, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
+    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.id NOT IN :excludedIds AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
+    List<Shortform> findColdStartFeedWithExcludeNext(@Param("status") ShortformStatus status, @Param("excludedIds") List<String> excludedIds, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
 
     // ── RECOMMEND 개인화 추천 (UserTagWeight 기반, 좋아요 제외 없음) ────────
 
@@ -63,7 +63,7 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
             "FROM shortform s " +
             "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
             "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.uploader_id != :userId " +
+            "WHERE s.status = 'ACTIVE' " +
             "GROUP BY s.id " +
             "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
             "LIMIT :lim")
@@ -76,7 +76,7 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
             "FROM shortform s " +
             "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
             "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.uploader_id != :userId " +
+            "WHERE s.status = 'ACTIVE' " +
             "GROUP BY s.id " +
             "HAVING (SUM(utw.weight) < :cursorScore " +
             "   OR (SUM(utw.weight) = :cursorScore AND s.like_count < :cursorLikeCount) " +
@@ -97,7 +97,7 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
             "FROM shortform s " +
             "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
             "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.uploader_id != :userId AND s.id NOT IN (:excludedIds) " +
+            "WHERE s.status = 'ACTIVE' AND s.id NOT IN (:excludedIds) " +
             "GROUP BY s.id " +
             "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
             "LIMIT :lim")
@@ -111,7 +111,7 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
             "FROM shortform s " +
             "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
             "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.uploader_id != :userId AND s.id NOT IN (:excludedIds) " +
+            "WHERE s.status = 'ACTIVE' AND s.id NOT IN (:excludedIds) " +
             "GROUP BY s.id " +
             "HAVING (SUM(utw.weight) < :cursorScore " +
             "   OR (SUM(utw.weight) = :cursorScore AND s.like_count < :cursorLikeCount) " +

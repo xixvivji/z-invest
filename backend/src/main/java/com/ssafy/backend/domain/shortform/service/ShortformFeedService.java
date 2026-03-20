@@ -97,10 +97,10 @@ public class ShortformFeedService {
         List<Shortform> results;
 
         if (cursor == null) {
-            results = shortformRepository.findColdStartFeedFirst(ShortformStatus.ACTIVE, userId, pageable);
+            results = shortformRepository.findColdStartFeedFirst(ShortformStatus.ACTIVE, pageable);
         } else {
             long[] parts = parseRecommendCursor(cursor);
-            results = shortformRepository.findColdStartFeedFirstNext(ShortformStatus.ACTIVE, userId, parts[0], epochToLocalDateTime(parts[1]), pageable);
+            results = shortformRepository.findColdStartFeedFirstNext(ShortformStatus.ACTIVE, parts[0], epochToLocalDateTime(parts[1]), pageable);
         }
 
         return buildPage(userId, results, size, this::recommendCursor);
@@ -111,10 +111,10 @@ public class ShortformFeedService {
         List<Shortform> results;
 
         if (cursor == null) {
-            results = shortformRepository.findColdStartFeedWithExcludeFirst(ShortformStatus.ACTIVE, userId, likedIds, pageable);
+            results = shortformRepository.findColdStartFeedWithExcludeFirst(ShortformStatus.ACTIVE, likedIds, pageable);
         } else {
             long[] parts = parseRecommendCursor(cursor);
-            results = shortformRepository.findColdStartFeedWithExcludeNext(ShortformStatus.ACTIVE, userId, likedIds, parts[0], epochToLocalDateTime(parts[1]), pageable);
+            results = shortformRepository.findColdStartFeedWithExcludeNext(ShortformStatus.ACTIVE, likedIds, parts[0], epochToLocalDateTime(parts[1]), pageable);
         }
 
         return buildPage(userId, results, size, this::recommendCursor);
