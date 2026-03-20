@@ -74,7 +74,10 @@ const FavoritesPage = () => {
 
         <div className="sticky top-[106px] flex justify-between px-4 py-4 border-b">
           <p>총 {favorites.length}개 종목</p>
-          <button onClick={() => setIsSearchModalOpen(true)}>
+          <button
+            className="text-primary font-bold"
+            onClick={() => setIsSearchModalOpen(true)}
+          >
             + 종목 추가
           </button>
         </div>

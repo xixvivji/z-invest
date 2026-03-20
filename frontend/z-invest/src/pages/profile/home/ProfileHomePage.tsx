@@ -16,7 +16,8 @@ const ACCOUNT_CARD_SWIPE_THRESHOLD = 50;
 
 const ACCOUNT_CARD_THEMES = {
   primary: {
-    outerClass: "rounded-[22px] bg-[linear-gradient(135deg,#A9DE71_0%,#8F9CF7_100%)]",
+    outerClass:
+      "rounded-[22px] bg-[linear-gradient(135deg,#A9DE71_0%,#8F9CF7_100%)]",
     innerClass:
       "rounded-[21px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)]",
     sectionClass: "text-[12px] font-semibold text-[#798090]",
@@ -29,7 +30,8 @@ const ACCOUNT_CARD_THEMES = {
     valueClass: "text-[#1d2033]",
   },
   investment: {
-    outerClass: "rounded-[22px] bg-[linear-gradient(135deg,#202D55_0%,#5064F8_100%)]",
+    outerClass:
+      "rounded-[22px] bg-[linear-gradient(135deg,#202D55_0%,#5064F8_100%)]",
     innerClass:
       "rounded-[21px] bg-[linear-gradient(145deg,#1d2440_0%,#29365e_55%,#4256de_100%)]",
     sectionClass: "text-[12px] font-semibold text-white/65",
@@ -73,17 +75,20 @@ const ProfileHomePage = () => {
   const accountManagementPath = currentAccountCard
     ? `/account/manage/${currentAccountCard.id}`
     : "/account/manage";
-  const profileName = profile?.name ?? (profileLoading ? "프로필 불러오는 중" : "프로필");
+  const profileName =
+    profile?.name ?? (profileLoading ? "프로필 불러오는 중" : "프로필");
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
   const followingCount = profile?.followingCountText ?? "-";
 
   useEffect(() => {
-    if (currentAccountIndex < accountCards.length) {
-      return;
+    if (accountCards.length === 0) return;
+    if (
+      currentAccountIndex >= accountCards.length &&
+      currentAccountIndex !== 0
+    ) {
+      setTimeout(() => setCurrentAccountIndex(0), 0);
     }
-
-    setCurrentAccountIndex(0);
   }, [accountCards.length, currentAccountIndex]);
 
   const moveToAccountCard = (nextIndex: number) => {
@@ -201,10 +206,12 @@ const ProfileHomePage = () => {
         </section>
 
         <section>
-          {showLinkedAccountCard && currentAccountCard && currentAccountTheme ? (
+          {showLinkedAccountCard &&
+          currentAccountCard &&
+          currentAccountTheme ? (
             <>
               <section
-                className="overflow-hidden rounded-[26px] transition-all duration-300"
+                className="rounded-[26px] transition-all duration-300"
                 style={{
                   opacity: isAccountTransitioning ? 0.5 : 1,
                   transform: isAccountTransitioning
@@ -372,7 +379,8 @@ const ProfileHomePage = () => {
                 </div>
                 <p className="mt-3 text-[13px] leading-6 text-[#585d6d]">
                   현재 프로필 응답에는 투자 성향 카드에 직접 매핑할 수 있는
-                  필드가 없습니다. 전용 API 확인 전까지는 안내 문구만 표시합니다.
+                  필드가 없습니다. 전용 API 확인 전까지는 안내 문구만
+                  표시합니다.
                 </p>
               </div>
             </div>
@@ -460,7 +468,8 @@ const ProfileHomePage = () => {
                   </div>
                   {myShortformsHasMore ? (
                     <p className="text-center text-[12px] font-medium text-[#8e92a1]">
-                      더 많은 숏폼은 다음 커서 페이지에서 이어서 조회할 수 있습니다.
+                      더 많은 숏폼은 다음 커서 페이지에서 이어서 조회할 수
+                      있습니다.
                     </p>
                   ) : null}
                 </>

@@ -1,4 +1,4 @@
-import axios from "axios";
+import base from "./base";
 
 // 1. 종목 검색
 export interface StockSearchResult {
@@ -8,8 +8,8 @@ export interface StockSearchResult {
 export async function searchStocks(
   query: string,
 ): Promise<StockSearchResult[]> {
-  const res = await axios.get("/api/v1/stocks", { params: { query } });
-  return res.data.items || [];
+  const res = await base.get("v1/stocks", { params: { keyword: query } });
+  return res.data?.data || [];
 }
 
 // 2. 종목 상세 조회
@@ -39,7 +39,7 @@ export interface StockDetail {
   institutionNetBuyQuantity: number;
 }
 export async function getStockDetail(stockCode: string): Promise<StockDetail> {
-  const res = await axios.get(`/api/v1/stocks/${stockCode}`);
+  const res = await base.get(`v1/stocks/${stockCode}`);
   return res.data.data;
 }
 
@@ -70,7 +70,7 @@ export interface StockPrice {
   asOf: string;
 }
 export async function getStockPrice(stockCode: string): Promise<StockPrice> {
-  const res = await axios.get(`/api/v1/stocks/${stockCode}/price`);
+  const res = await base.get(`v1/stocks/${stockCode}/price`);
   return res.data.data;
 }
 
@@ -100,7 +100,7 @@ export async function getStockCandles(
   interval: "DAILY" | "MINUTE" = "DAILY",
   count: number = 30,
 ): Promise<StockCandlesResponse> {
-  const res = await axios.get(`/api/v1/stocks/${stockCode}/candles`, {
+  const res = await base.get(`v1/stocks/${stockCode}/candles`, {
     params: { interval, count },
   });
   return res.data.data;
