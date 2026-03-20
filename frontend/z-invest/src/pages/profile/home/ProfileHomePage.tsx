@@ -439,68 +439,68 @@ const ProfileHomePage = () => {
           </div>
 
           <>
-              {activeShortformsLoading ? (
+            {activeShortformsLoading ? (
+              <div className="grid grid-cols-2 gap-4">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="aspect-[9/16] animate-pulse rounded-2xl bg-[#edf0f6]"
+                  />
+                ))}
+              </div>
+            ) : null}
+
+            {!activeShortformsLoading && activeShortformsError ? (
+              <article className="rounded-[22px] border border-[#f1d4d4] bg-[#fff7f7] px-5 py-4 text-center">
+                <p className="text-[14px] font-semibold text-[#bf4d4d]">
+                  {shortformsErrorTitle}
+                </p>
+                <p className="mt-2 text-[12px] leading-5 text-[#8f6161]">
+                  {activeShortformsError}
+                </p>
+                <button
+                  type="button"
+                  className="mt-4 rounded-full bg-white px-4 py-2 text-[12px] font-bold text-[#bf4d4d] opacity-50 cursor-not-allowed"
+                  disabled
+                  aria-disabled="true"
+                >
+                  다시 시도 (일시적으로 비활성화)
+                </button>
+              </article>
+            ) : null}
+
+            {!activeShortformsLoading &&
+            !activeShortformsError &&
+            activeShortformsInitialized &&
+            activeShortforms.length === 0 ? (
+              <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-6 text-center">
+                <p className="text-[14px] font-semibold text-[#4a4f63]">
+                  {emptyShortformsMessage}
+                </p>
+              </article>
+            ) : null}
+
+            {!activeShortformsLoading &&
+            !activeShortformsError &&
+            activeShortforms.length > 0 ? (
+              <>
                 <div className="grid grid-cols-2 gap-4">
-                  {Array.from({ length: 4 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="aspect-[9/16] animate-pulse rounded-2xl bg-[#edf0f6]"
+                  {activeShortforms.map((card) => (
+                    <FeedCard
+                      key={card.id}
+                      thumbnail={card.thumbnail}
+                      title={card.title}
+                      views={card.viewsText}
                     />
                   ))}
                 </div>
-              ) : null}
-
-              {!activeShortformsLoading && activeShortformsError ? (
-                <article className="rounded-[22px] border border-[#f1d4d4] bg-[#fff7f7] px-5 py-4 text-center">
-                  <p className="text-[14px] font-semibold text-[#bf4d4d]">
-                    {shortformsErrorTitle}
+                {activeShortformsHasMore ? (
+                  <p className="text-center text-[12px] font-medium text-[#8e92a1]">
+                    {hasMoreShortformsMessage}
                   </p>
-                  <p className="mt-2 text-[12px] leading-5 text-[#8f6161]">
-                    {activeShortformsError}
-                  </p>
-                  <button
-                    type="button"
-                    className="mt-4 rounded-full bg-white px-4 py-2 text-[12px] font-bold text-[#bf4d4d] opacity-50 cursor-not-allowed"
-                    disabled
-                    aria-disabled="true"
-                  >
-                    다시 시도 (일시적으로 비활성화)
-                  </button>
-                </article>
-              ) : null}
-
-              {!activeShortformsLoading &&
-              !activeShortformsError &&
-              activeShortformsInitialized &&
-              activeShortforms.length === 0 ? (
-                <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-6 text-center">
-                  <p className="text-[14px] font-semibold text-[#4a4f63]">
-                    {emptyShortformsMessage}
-                  </p>
-                </article>
-              ) : null}
-
-              {!activeShortformsLoading &&
-              !activeShortformsError &&
-              activeShortforms.length > 0 ? (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    {activeShortforms.map((card) => (
-                      <FeedCard
-                        key={card.id}
-                        thumbnail={card.thumbnail}
-                        title={card.title}
-                        views={card.viewsText}
-                      />
-                    ))}
-                  </div>
-                  {activeShortformsHasMore ? (
-                    <p className="text-center text-[12px] font-medium text-[#8e92a1]">
-                      {hasMoreShortformsMessage}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
+                ) : null}
+              </>
+            ) : null}
           </>
         </section>
       </div>

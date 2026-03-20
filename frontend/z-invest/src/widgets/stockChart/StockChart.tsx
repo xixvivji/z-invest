@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { createChart, AreaSeries } from "lightweight-charts";
+import { createChart, AreaSeries, type UTCTimestamp } from "lightweight-charts";
 
 import type { ChartType } from "./ChartTabs";
 import type { StockCandle } from "@/shared/api/stock";
@@ -11,6 +11,7 @@ interface StockChartProps {
 
 export default function StockChart({ type, candles }: StockChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
+  const isIntradayType = ["1min", "5min", "15min"].includes(type);
 
   useEffect(() => {
     if (!chartRef.current) return;
@@ -38,7 +39,9 @@ export default function StockChart({ type, candles }: StockChartProps) {
     if (candles && candles.length > 0) {
       series.setData(
         candles.map((c) => ({
-          time: c.timestamp.split("T")[0],
+          time: isIntradayType
+            ? (Math.floor(new Date(c.timestamp).getTime() / 1000) as UTCTimestamp)
+            : c.timestamp.split("T")[0],
           value: c.closePrice,
         })),
       );
@@ -47,7 +50,7 @@ export default function StockChart({ type, candles }: StockChartProps) {
     return () => {
       chart.remove();
     };
-  }, [type, candles]);
+  }, [candles, isIntradayType]);
 
   return (
     <div className="px-4">

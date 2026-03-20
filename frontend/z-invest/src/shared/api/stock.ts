@@ -1,5 +1,13 @@
 import base from "./base";
 
+export type StockCandleInterval =
+  | "ONE_MINUTE"
+  | "FIVE_MINUTE"
+  | "FIFTEEN_MINUTE"
+  | "DAILY"
+  | "WEEKLY"
+  | "MONTHLY";
+
 // 1. 종목 검색
 export interface StockSearchResult {
   code: string;
@@ -90,7 +98,7 @@ export interface StockCandlesResponse {
   code: string;
   name: string;
   market: string;
-  interval: string;
+  interval: StockCandleInterval;
   requestedCount: number;
   candleCount: number;
   source: string;
@@ -100,7 +108,7 @@ export interface StockCandlesResponse {
 }
 export async function getStockCandles(
   stockCode: string,
-  interval: "DAILY" | "MINUTE" = "DAILY",
+  interval: StockCandleInterval = "DAILY",
   count: number = 30,
 ): Promise<StockCandlesResponse> {
   const res = await base.get(`v1/stocks/${stockCode}/candles`, {

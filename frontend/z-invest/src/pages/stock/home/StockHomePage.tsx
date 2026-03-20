@@ -6,6 +6,7 @@ import {
   getStockCandles,
   getStockDetail,
   getStockPrice,
+  type StockCandleInterval,
   type StockCandlesResponse,
   type StockDetail,
   type StockPrice,
@@ -26,8 +27,23 @@ import AiReportSummary from "@/widgets/aiReport/AiReportSummary";
 import AiReportModal from "@/widgets/aiReport/AiReportModal";
 import TradeButtons from "@/features/tradeStock/TradeButtons";
 
-const chartTypeToInterval = (type: ChartType): "DAILY" | "MINUTE" =>
-  type === "day" ? "DAILY" : "MINUTE";
+const chartTypeToInterval = (type: ChartType): StockCandleInterval => {
+  switch (type) {
+    case "1min":
+      return "ONE_MINUTE";
+    case "5min":
+      return "FIVE_MINUTE";
+    case "15min":
+      return "FIFTEEN_MINUTE";
+    case "week":
+      return "WEEKLY";
+    case "month":
+      return "MONTHLY";
+    case "day":
+    default:
+      return "DAILY";
+  }
+};
 
 const minuteChartTypes: ChartType[] = ["1min", "5min", "15min"];
 
@@ -133,7 +149,11 @@ const StockHomePage = () => {
 
     try {
       await backfillStockMinute(stockCode);
-      const candlesData = await getStockCandles(stockCode, "MINUTE", 30);
+      const candlesData = await getStockCandles(
+        stockCode,
+        chartTypeToInterval(chartType),
+        30,
+      );
       setCandles(candlesData);
       alert("분봉 데이터가 갱신되었습니다.");
     } catch {
