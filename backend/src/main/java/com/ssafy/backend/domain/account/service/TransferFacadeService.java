@@ -4,9 +4,11 @@ import com.ssafy.backend.domain.account.dto.TransferExecuteRequest;
 import com.ssafy.backend.domain.account.dto.TransferExecutionResponse;
 import com.ssafy.backend.domain.account.dto.TransferRecipientVerificationResponse;
 import com.ssafy.backend.domain.account.dto.TransferSetupResponse;
+import com.ssafy.backend.domain.account.repository.AccountRepository;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.auth.service.FinanceLinkService;
+import com.ssafy.backend.domain.member.repository.MemberRepository;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import java.util.Map;
@@ -24,6 +26,8 @@ public class TransferFacadeService {
     private final FinanceLinkService financeLinkService;
     private final DemandDepositService demandDepositService;
     private final RecentTransferRecipientService recentTransferRecipientService;
+    private final AccountRepository accountRepository;
+    private final MemberRepository memberRepository;
 
     @Transactional(readOnly = true)
     public TransferSetupResponse getTransferSetup(String userId) {
@@ -73,6 +77,9 @@ public class TransferFacadeService {
                     "name",
                     "accountName"
             );
+        }
+        if (holderName == null || holderName.isBlank()) {
+            holderName = lookupLocalRecipientName(accountNo);
         }
 
         return TransferRecipientVerificationResponse.builder()
@@ -182,6 +189,10 @@ public class TransferFacadeService {
         if (verifiedName != null && !verifiedName.isBlank()) {
             return verifiedName;
         }
+        String localName = lookupLocalRecipientName(accountNo);
+        if (localName != null && !localName.isBlank()) {
+            return localName;
+        }
         if (completionRecipientName != null && !completionRecipientName.isBlank()) {
             return completionRecipientName;
         }
@@ -212,6 +223,21 @@ public class TransferFacadeService {
                 "name",
                 "accountName"
         );
+    }
+
+    private String lookupLocalRecipientName(String accountNo) {
+        return accountRepository.findByAccountNo(accountNo)
+                .map(account -> memberRepository.findByUserKey(account.getUserKey())
+                        .map(member -> {
+                            if (member.getAppUser() != null
+                                    && member.getAppUser().getName() != null
+                                    && !member.getAppUser().getName().isBlank()) {
+                                return member.getAppUser().getName();
+                            }
+                            return member.getUserName();
+                        })
+                        .orElse(null))
+                .orElse(null);
     }
 
     private String stringValue(Object value) {
