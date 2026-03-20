@@ -426,31 +426,74 @@ public class DemandDepositService {
         String endDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String startDate = LocalDateTime.now().minusDays(30).format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         Map<String, Object> response = getTransactionHistory(userKey, accountNo, startDate, endDate, "M", "DESC");
-        Object rec = client.getRec(response);
-        if (!(rec instanceof List<?> recList)) {
+        List<Map<String, Object>> rows = extractTransactionRows(client.getRec(response));
+        if (rows.isEmpty()) {
             return List.of();
         }
 
         List<TransferRecentTransactionResponse> results = new ArrayList<>();
-        for (Object item : recList) {
-            if (!(item instanceof Map<?, ?> rawMap)) {
-                continue;
-            }
-            Map<String, Object> row = (Map<String, Object>) rawMap;
+        for (Map<String, Object> row : rows) {
             results.add(
                     TransferRecentTransactionResponse.builder()
                             .transactionUniqueNo(firstString(row, "transactionUniqueNo", "tranNo", "transactionNumber"))
-                            .accountNo(firstString(row, "transactionAccountNo", "accountNo", "opponentAccountNo"))
+                            .accountNo(firstString(
+                                    row,
+                                    "opponentAccountNo",
+                                    "depositAccountNo",
+                                    "transactionAccountNo",
+                                    "accountNo"
+                            ))
                             .transactionDate(firstString(row, "transactionDate", "tranDate"))
                             .transactionTime(firstString(row, "transactionTime", "tranTime", "transactionTimeStamp"))
                             .transactionType(firstString(row, "transactionType", "transactionTypeName", "transactionClassification"))
                             .amount(firstLong(row, "transactionBalance", "transactionAmount", "tranAmt"))
-                            .summary(firstString(row, "transactionSummary", "summary", "content"))
-                            .counterpartyName(firstString(row, "transactionMemo", "counterpartyName", "opponentName", "accountHolderName"))
+                            .summary(firstString(row, "transactionSummary", "summary", "content", "transactionMemo"))
+                            .counterpartyName(firstString(
+                                    row,
+                                    "counterpartyName",
+                                    "opponentName",
+                                    "accountHolderName",
+                                    "transactionMemo",
+                                    "transactionSummary"
+                            ))
                             .build()
             );
         }
         return results;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> extractTransactionRows(Object rec) {
+        if (rec instanceof List<?> recList) {
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (Object item : recList) {
+                if (item instanceof Map<?, ?> rawMap) {
+                    rows.add((Map<String, Object>) rawMap);
+                }
+            }
+            return rows;
+        }
+
+        if (rec instanceof Map<?, ?> recMap) {
+            for (String key : List.of(
+                    "list",
+                    "transactionList",
+                    "transactionHistoryList",
+                    "transactions",
+                    "historyList",
+                    "items"
+            )) {
+                Object nested = recMap.get(key);
+                List<Map<String, Object>> nestedRows = extractTransactionRows(nested);
+                if (!nestedRows.isEmpty()) {
+                    return nestedRows;
+                }
+            }
+
+            return List.of((Map<String, Object>) recMap);
+        }
+
+        return List.of();
     }
 
     private String firstString(Map<String, Object> row, String... keys) {
