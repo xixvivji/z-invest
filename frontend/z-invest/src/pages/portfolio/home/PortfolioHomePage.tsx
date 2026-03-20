@@ -1,33 +1,14 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { getPortfolioDashboard, type PortfolioDashboardResponse } from "@/shared/api/portfolio";
+import { getMyProfile } from "@/shared/api/profile";
 
 type ChartRange = "1일" | "1주" | "1달";
-
-type GroupCard = {
-  id: string;
-  variant: "featured" | "compact";
-  title: string;
-  badge: string;
-  members: string[];
-  extraMembers?: string;
-  category?: string;
-};
 
 type AllocationItem = {
   label: string;
   percent: number;
   color: string;
-};
-
-type HoldingItem = {
-  id: string;
-  name: string;
-  holdingInfo: string;
-  amount: number;
-  change: string;
-  changeTone: "positive" | "negative";
-  iconLabel: string;
-  iconClassName: string;
 };
 
 type DonutSegment = AllocationItem & {
@@ -41,85 +22,54 @@ const currencyFormatter = new Intl.NumberFormat("ko-KR", {
   maximumFractionDigits: 0,
 });
 
-const chartRanges: ChartRange[] = ["1일", "1주", "1달"];
-
-const chartPaths: Record<ChartRange, string> = {
-  "1일": "M0,35 Q10,32 20,38 T40,25 T60,20 T80,10 T100,5",
-  "1주": "M0,34 Q12,28 20,30 T40,22 T60,18 T80,12 T100,9",
-  "1달": "M0,36 Q12,34 20,30 T40,24 T60,16 T80,12 T100,7",
-};
-
-const groupCards: GroupCard[] = [
-  {
-    id: "jeju-trip",
-    variant: "featured",
-    title: "제주도 푸른밤 여행 🍊",
-    badge: "+15.4% 수익중",
-    members: ["민", "수"],
-    extraMembers: "+5",
-  },
-  {
-    id: "monthly-dividend",
-    variant: "compact",
-    title: "월 10만원 배당받기",
-    badge: "+4.2%",
-    members: ["배"],
-    extraMembers: "+12",
-    category: "배당주",
-  },
-];
-
-const allocationItems: AllocationItem[] = [
-  { label: "주식", percent: 60, color: "#4137E5" },
-  { label: "현금", percent: 30, color: "#6285FF" },
-  { label: "ETF", percent: 10, color: "#D9A64B" },
-];
-
-const holdings: HoldingItem[] = [
-  {
-    id: "samsung",
-    name: "삼성전자",
-    holdingInfo: "12.5주 보유",
-    amount: 2845000,
-    change: "+2.4%",
-    changeTone: "positive",
-    iconLabel: "◉",
-    iconClassName: "bg-slate-100 text-slate-500",
-  },
-  {
-    id: "tesla",
-    name: "테슬라 (TSLA)",
-    holdingInfo: "8.2주 보유",
-    amount: 1920000,
-    change: "-1.2%",
-    changeTone: "negative",
-    iconLabel: "T",
-    iconClassName: "bg-indigo-50 text-indigo-500",
-  },
-  {
-    id: "bitcoin",
-    name: "비트코인 (BTC)",
-    holdingInfo: "0.052 BTC",
-    amount: 3150000,
-    change: "+5.8%",
-    changeTone: "positive",
-    iconLabel: "₿",
-    iconClassName: "bg-orange-50 text-orange-500",
-  },
-  {
-    id: "spy",
-    name: "S&P 500ETF",
-    holdingInfo: "20주 보유",
-    amount: 4535000,
-    change: "+0.4%",
-    changeTone: "positive",
-    iconLabel: "▣",
-    iconClassName: "bg-indigo-50 text-indigo-500",
-  },
+const chartRanges: Array<{ label: ChartRange; apiLabel: "1D" | "1W" | "1M" }> = [
+  { label: "1일", apiLabel: "1D" },
+  { label: "1주", apiLabel: "1W" },
+  { label: "1달", apiLabel: "1M" },
 ];
 
 const DONUT_RADIUS = 42;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+
+function formatCurrency(value: number) {
+  return currencyFormatter.format(value);
+}
+
+function formatSignedAmount(value: number) {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value).toLocaleString()}`;
+}
+
+function formatSignedRate(value: number) {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value).toFixed(2)}%`;
+}
+
+function formatCompactCurrency(value: number) {
+  if (Math.abs(value) >= 100_000_000) {
+    return `${(value / 100_000_000).toFixed(1)}억`;
+  }
+
+  if (Math.abs(value) >= 10_000) {
+    return `${Math.round(value / 10_000).toLocaleString()}만`;
+  }
+
+  return value.toLocaleString();
+}
+
+function getAllocationLabel(label: string) {
+  if (label === "STOCK") return "주식";
+  if (label === "CASH") return "예수금";
+  if (label === "ETF") return "ETF";
+  return label;
+}
+
+function getAllocationColor(label: string) {
+  if (label === "STOCK") return "#4137E5";
+  if (label === "CASH") return "#6285FF";
+  if (label === "ETF") return "#D9A64B";
+  return "#94A3B8";
+}
 
 function buildDonutSegments(items: AllocationItem[]): DonutSegment[] {
   let accumulatedPercent = 0;
@@ -134,15 +84,64 @@ function buildDonutSegments(items: AllocationItem[]): DonutSegment[] {
     };
 
     accumulatedPercent += item.percent;
-
     return segment;
   });
 }
 
-const allocationSegments = buildDonutSegments(allocationItems);
+function normalizePercent(value: number) {
+  return Math.max(0, Math.min(100, value));
+}
 
-function formatCurrency(value: number) {
-  return currencyFormatter.format(value);
+function getAvatarLabel(value: string) {
+  return value.trim().charAt(0) || "?";
+}
+
+function getAvatarTone(seed: string) {
+  const hash = seed
+    .split("")
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+
+  switch (hash % 5) {
+    case 0:
+      return "bg-slate-100 text-slate-500";
+    case 1:
+      return "bg-indigo-50 text-indigo-500";
+    case 2:
+      return "bg-orange-50 text-orange-500";
+    case 3:
+      return "bg-violet-50 text-violet-500";
+    default:
+      return "bg-emerald-50 text-emerald-500";
+  }
+}
+
+function getGroupStatusLabel(status: string) {
+  if (status === "ACTIVE") return "운영중";
+  if (status === "DISSOLVED") return "해산";
+  return status;
+}
+
+function buildChartPath(values: number[]) {
+  if (values.length === 0) {
+    return "M0,22 L100,22";
+  }
+
+  if (values.length === 1) {
+    return "M0,22 L100,22";
+  }
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+
+  const points = values.map((value, index) => {
+    const x = values.length === 1 ? 50 : (index / (values.length - 1)) * 100;
+    const normalized = (value - min) / range;
+    const y = 32 - normalized * 20;
+    return `${x},${y}`;
+  });
+
+  return `M${points.join(" L")}`;
 }
 
 function BellIcon() {
@@ -218,54 +217,153 @@ function FilterIcon() {
   );
 }
 
-// 슬라이드 효과 관련 상태
 const PortfolioHomePage = () => {
   const [selectedRange, setSelectedRange] = useState<ChartRange>("1일");
-  const activeChartPath = chartPaths[selectedRange];
   const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
   const [groupTouchStartX, setGroupTouchStartX] = useState<number | null>(null);
   const [isGroupTransitioning, setIsGroupTransitioning] = useState(false);
+  const [dashboard, setDashboard] = useState<PortfolioDashboardResponse | null>(
+    null,
+  );
+  const [userName, setUserName] = useState("회원님");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const load = async () => {
+      const [dashboardResult, profileResult] = await Promise.allSettled([
+        getPortfolioDashboard(),
+        getMyProfile(),
+      ]);
+
+      if (!isMounted) return;
+
+      if (dashboardResult.status === "fulfilled") {
+        setDashboard(dashboardResult.value);
+      } else {
+        setError("포트폴리오 정보를 불러오지 못했습니다.");
+      }
+
+      if (profileResult.status === "fulfilled") {
+        setUserName(profileResult.value.data.name || "회원님");
+      }
+
+      setLoading(false);
+    };
+
+    void load();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const summary = dashboard?.summary ?? null;
+  const allocationItems = useMemo(
+    () =>
+      (dashboard?.allocations ?? []).map((item) => ({
+        label: getAllocationLabel(item.label),
+        percent: normalizePercent(item.percent),
+        color: getAllocationColor(item.label),
+      })),
+    [dashboard?.allocations],
+  );
+  const allocationSegments = useMemo(
+    () => buildDonutSegments(allocationItems.filter((item) => item.percent > 0)),
+    [allocationItems],
+  );
+
+  const groupCards = dashboard?.groupPortfolios ?? [];
+  const topHoldings = dashboard?.topHoldings ?? [];
+  const safeGroupIndex =
+    groupCards.length === 0 ? 0 : Math.min(currentGroupIndex, groupCards.length - 1);
+
+  const activeRangeMeta = chartRanges.find((range) => range.label === selectedRange);
+  const activeRangeApiLabel = activeRangeMeta?.apiLabel ?? "1D";
+
+  const activeChartPoints = useMemo(() => {
+    const chartPoints = dashboard?.chartPoints ?? [];
+    const pointMap = new Map(
+      chartPoints.map((point) => [point.label.toUpperCase(), point]),
+    );
+    const currentAssetAmount = summary?.totalAssetAmount ?? 0;
+
+    if (activeRangeApiLabel === "1D") {
+      const dayPoint = pointMap.get("1D");
+      return [
+        {
+          label: dayPoint?.label ?? "1D",
+          assetAmount: dayPoint?.assetAmount ?? currentAssetAmount,
+        },
+        { label: "NOW", assetAmount: currentAssetAmount },
+      ];
+    }
+
+    if (activeRangeApiLabel === "1W") {
+      return ["1D", "1W"].map((label) => ({
+        label,
+        assetAmount: pointMap.get(label)?.assetAmount ?? currentAssetAmount,
+      }));
+    }
+
+      return ["1D", "1W", "1M"].map((label) => ({
+      label,
+      assetAmount: pointMap.get(label)?.assetAmount ?? currentAssetAmount,
+    }));
+  }, [activeRangeApiLabel, dashboard?.chartPoints, summary?.totalAssetAmount]);
+
+  const activeChartPath = useMemo(
+    () => buildChartPath(activeChartPoints.map((point) => point.assetAmount)),
+    [activeChartPoints],
+  );
+
+  const totalProfitLoss = summary?.totalProfitLoss ?? 0;
+  const totalProfitRate = summary?.totalProfitRate ?? 0;
+  const isPositiveProfit = totalProfitLoss >= 0;
+  const totalProfitBadgeClass = isPositiveProfit ? "bg-secondary" : "bg-[#6A6FD9]";
 
   const handleGroupTouchStart = (e: React.TouchEvent) => {
     setGroupTouchStartX(e.targetTouches[0].clientX);
   };
 
   const handleGroupTouchEnd = (e: React.TouchEvent) => {
-    handleGroupSwipe(e.changedTouches[0].clientX);
-  };
+    if (groupCards.length <= 1) {
+      setGroupTouchStartX(null);
+      return;
+    }
 
-  const handleGroupSwipe = (touchEnd: number | null) => {
-    if (groupTouchStartX === null || touchEnd === null) return;
+    const touchEnd = e.changedTouches[0].clientX;
+
+    if (groupTouchStartX === null) return;
+
     const distance = groupTouchStartX - touchEnd;
     const isLeftSwipe = distance > 50;
     const isRightSwipe = distance < -50;
 
     if (
-      (isLeftSwipe && currentGroupIndex < groupCards.length - 1) ||
-      (isRightSwipe && currentGroupIndex > 0)
+      (isLeftSwipe && safeGroupIndex < groupCards.length - 1) ||
+      (isRightSwipe && safeGroupIndex > 0)
     ) {
       setIsGroupTransitioning(true);
-      setTimeout(() => {
-        if (isLeftSwipe && currentGroupIndex < groupCards.length - 1) {
-          setCurrentGroupIndex(currentGroupIndex + 1);
-        }
-        if (isRightSwipe && currentGroupIndex > 0) {
-          setCurrentGroupIndex(currentGroupIndex - 1);
-        }
-        setIsGroupTransitioning(false);
-      }, 150);
-    }
-    setGroupTouchStartX(null);
-  };
+      window.setTimeout(() => {
+        setCurrentGroupIndex((current) => {
+          if (isLeftSwipe) {
+            return Math.min(current + 1, groupCards.length - 1);
+          }
 
-  const handleGroupDotClick = (index: number) => {
-    if (index !== currentGroupIndex) {
-      setIsGroupTransitioning(true);
-      setTimeout(() => {
-        setCurrentGroupIndex(index);
+          if (isRightSwipe) {
+            return Math.max(current - 1, 0);
+          }
+
+          return current;
+        });
         setIsGroupTransitioning(false);
       }, 150);
     }
+
+    setGroupTouchStartX(null);
   };
 
   return (
@@ -274,14 +372,14 @@ const PortfolioHomePage = () => {
         <header className="flex items-center justify-between pb-4 pt-2">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#7d7bef]/10 bg-[#7d7bef]/15 text-[14px] font-normal text-[#7d7bef]">
-              지
+              {getAvatarLabel(userName)}
             </div>
 
             <div>
               <h1 className="text-[12px] font-normal text-slate-500">
-                안녕하세요,
+                안녕하세요
               </h1>
-              <p className="text-[16px] font-normal">지민님</p>
+              <p className="text-[16px] font-normal">{userName}</p>
             </div>
           </div>
 
@@ -299,14 +397,20 @@ const PortfolioHomePage = () => {
         <section className="px-0 py-6 text-center">
           <p className="mb-2 text-[13px] font-normal text-slate-400">총 자산</p>
           <h2 className="mb-3 text-[38px] font-bold tracking-tight text-[#7C78E8]">
-            {formatCurrency(12450000)}
+            {loading ? "-" : formatCurrency(summary?.totalEvaluationAmount ?? 0)}
           </h2>
 
-          <div className="inline-flex items-center gap-1 rounded-full bg-secondary px-4 py-2 text-[13px] font-normal text-white">
-            <TrendUpIcon />
-            +₩145,000 (1.2%)
+          <div
+            className={`inline-flex items-center gap-1 rounded-full px-4 py-2 text-[13px] font-normal text-white ${totalProfitBadgeClass}`}
+          >
+            <TrendUpIcon className={isPositiveProfit ? "h-3.5 w-3.5" : "h-3.5 w-3.5 rotate-180"} />
+            {loading
+              ? "-"
+              : `${formatSignedAmount(totalProfitLoss)} (${formatSignedRate(
+                  totalProfitRate,
+                )})`}
             <span className="ml-1 text-[10px] font-normal text-white/80">
-              오늘
+              평가금
             </span>
           </div>
         </section>
@@ -317,67 +421,75 @@ const PortfolioHomePage = () => {
               <h3 className="text-[18px] font-normal">수익률 분석</h3>
               <div className="flex rounded-full bg-slate-200 p-1 text-[13px]">
                 {chartRanges.map((range) => {
-                  const isActive = range === selectedRange;
+                  const isActive = range.label === selectedRange;
 
                   return (
                     <button
-                      key={range}
+                      key={range.label}
                       type="button"
-                      onClick={() => setSelectedRange(range)}
+                      onClick={() => setSelectedRange(range.label)}
                       className={`rounded-full px-3 py-1 font-normal transition-colors ${
                         isActive
                           ? "bg-white font-normal text-slate-900 shadow-sm"
                           : "text-slate-500"
                       }`}
-                      aria-label={`${range} 수익률 보기`}
+                      aria-label={`${range.label} 수익률 보기`}
                       aria-pressed={isActive}
                     >
-                      {range}
+                      {range.label}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="relative mb-4 h-22 w-full">
-              <svg
-                className="h-full w-full"
-                preserveAspectRatio="none"
-                viewBox="0 0 100 40"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient
-                    id="portfolio-chart-gradient"
-                    x1="0"
-                    x2="0"
-                    y1="0"
-                    y2="1"
+            {error ? (
+              <div className="flex h-22 items-center justify-center text-[13px] text-slate-400">
+                차트 데이터를 불러오지 못했습니다.
+              </div>
+            ) : (
+              <>
+                <div className="relative mb-4 h-22 w-full">
+                  <svg
+                    className="h-full w-full"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 100 40"
+                    aria-hidden="true"
                   >
-                    <stop offset="0%" stopColor="#2DC98E" />
-                    <stop offset="100%" stopColor="transparent" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d={activeChartPath}
-                  fill="none"
-                  stroke="#2DC98E"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d={`${activeChartPath} V40 H0 Z`}
-                  fill="url(#portfolio-chart-gradient)"
-                  opacity="0.2"
-                />
-              </svg>
-            </div>
+                    <defs>
+                      <linearGradient
+                        id="portfolio-chart-gradient"
+                        x1="0"
+                        x2="0"
+                        y1="0"
+                        y2="1"
+                      >
+                        <stop offset="0%" stopColor="#2DC98E" />
+                        <stop offset="100%" stopColor="transparent" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d={activeChartPath}
+                      fill="none"
+                      stroke="#2DC98E"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d={`${activeChartPath} V40 H0 Z`}
+                      fill="url(#portfolio-chart-gradient)"
+                      opacity="0.2"
+                    />
+                  </svg>
+                </div>
 
-            <div className="flex justify-between px-1 text-[10px] font-normal tracking-wider text-slate-400">
-              {["월", "화", "수", "목", "금"].map((day) => (
-                <span key={day}>{day}</span>
-              ))}
-            </div>
+                <div className="flex justify-between px-1 text-[10px] font-normal tracking-wider text-slate-400">
+                  {activeChartPoints.map((point) => (
+                    <span key={`${selectedRange}-${point.label}`}>{point.label}</span>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </section>
 
@@ -395,136 +507,142 @@ const PortfolioHomePage = () => {
             </button>
           </div>
 
-          <div
-            className="relative h-[180px]"
-            style={{
-              overflow: "hidden",
-              touchAction: "pan-y",
-            }}
-            onTouchStart={handleGroupTouchStart}
-            onTouchEnd={handleGroupTouchEnd}
-          >
-            <div
-              className="flex transition-all duration-300"
-              style={{
-                transform: `translateX(-${currentGroupIndex * 220}px)`,
-                opacity: isGroupTransitioning ? 0.5 : 1,
-              }}
-            >
-              {groupCards.map((card) => {
-                const isFeatured = card.variant === "featured";
-                return (
-                  <Link
-                    key={card.id}
-                    to="/portfolio/group"
-                    aria-label={`${card.title} 포트폴리오 상세 보기`}
-                    className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
-                    style={{ width: 200, height: 160, marginRight: 16 }}
-                  >
-                    <article
-                      className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
-                        isFeatured
-                          ? "border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
-                          : "border-slate-100 bg-white px-5 py-5 text-slate-900"
-                      }`}
-                    >
-                      {isFeatured ? (
-                        <>
-                          <div
-                            aria-hidden="true"
-                            className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
-                          />
-                        </>
-                      ) : null}
-
-                      <div className="relative flex items-start justify-between gap-3">
-                        <div className="flex items-center">
-                          {card.members.map((member, index) => (
-                            <div
-                              key={`${card.id}-${member}`}
-                              className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
-                                index === 0 ? "" : "-ml-2"
-                              } ${
-                                isFeatured
-                                  ? "border-white/40 bg-white/90 text-[#4B4F66]"
-                                  : "border-slate-100 bg-slate-100 text-slate-500"
-                              }`}
-                            >
-                              {member}
-                            </div>
-                          ))}
-
-                          {card.extraMembers ? (
-                            <div
-                              className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
-                                isFeatured
-                                  ? "border-white/0 bg-white/18 text-white"
-                                  : "border-slate-100 bg-slate-100 text-slate-500"
-                              }`}
-                            >
-                              {card.extraMembers}
-                            </div>
-                          ) : null}
-                        </div>
-
-                        {!isFeatured && card.category ? (
-                          <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
-                            {card.category}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="relative mt-6">
-                        <h4
-                          className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
-                            isFeatured ? "text-white" : "text-slate-900"
-                          }`}
-                        >
-                          {card.title}
-                        </h4>
-
-                        <div
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
-                            isFeatured
-                              ? "bg-[#9A95F3] text-white"
-                              : card.id === "monthly-dividend"
-                                ? "bg-secondary text-white"
-                                : "bg-[#EEF7E6] text-[#67B357]"
-                          }`}
-                        >
-                          {!isFeatured ? (
-                            <TrendUpIcon className="h-3 w-3" />
-                          ) : null}
-                          <span>{card.badge}</span>
-                        </div>
-                      </div>
-                    </article>
-                  </Link>
-                );
-              })}
+          {groupCards.length === 0 ? (
+            <div className="rounded-[28px] border border-slate-100 bg-white px-5 py-10 text-center text-[14px] font-normal text-slate-400 shadow-[0_10px_22px_rgba(51,65,85,0.06)]">
+              참여 중인 모임 포트폴리오가 없습니다.
             </div>
-          </div>
+          ) : (
+            <>
+              <div
+                className="relative h-[180px]"
+                style={{
+                  overflow: "hidden",
+                  touchAction: "pan-y",
+                }}
+                onTouchStart={handleGroupTouchStart}
+                onTouchEnd={handleGroupTouchEnd}
+              >
+                <div
+                  className="flex transition-all duration-300"
+                  style={{
+                    transform: `translateX(-${safeGroupIndex * 220}px)`,
+                    opacity: isGroupTransitioning ? 0.5 : 1,
+                  }}
+                >
+                  {groupCards.map((card, index) => {
+                    const isFeatured = index === 0;
+                    const extraMembers =
+                      card.memberCount > 1 ? `+${card.memberCount - 1}` : undefined;
 
-          <div className="mt-4 flex items-center justify-center gap-2">
-            {groupCards.map((card, index) => (
-              <button
-                key={`${card.id}-indicator`}
-                type="button"
-                onClick={() => handleGroupDotClick(index)}
-                className={`rounded-full transition-all duration-200 focus:outline-none ${
-                  index === currentGroupIndex
-                    ? "h-2 w-5 bg-primary"
-                    : "h-2 w-2 bg-[#D8D5F8]"
-                }`}
-                aria-label={`그룹 ${index + 1}로 이동`}
-                aria-pressed={index === currentGroupIndex}
-              />
-            ))}
-          </div>
+                    return (
+                      <Link
+                        key={card.groupId}
+                        to="/portfolio/group"
+                        aria-label={`${card.groupName} 포트폴리오 상세 보기`}
+                        className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
+                        style={{ width: 200, height: 160, marginRight: 16 }}
+                      >
+                        <article
+                          className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
+                            isFeatured
+                              ? "border-[#7C78E8]/10 bg-[linear-gradient(135deg,#7C78E8_0%,#5F58D8_100%)] px-5 py-5 text-white"
+                              : "border-slate-100 bg-white px-5 py-5 text-slate-900"
+                          }`}
+                        >
+                          {isFeatured ? (
+                            <>
+                              <div
+                                aria-hidden="true"
+                                className="absolute right-[-18px] top-[-10px] h-24 w-24 rounded-[28px] border border-white/10 bg-white/5 rotate-45"
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="absolute right-[28px] top-[28px] h-14 w-14 rounded-[18px] border border-white/10 bg-white/5 rotate-45"
+                              />
+                            </>
+                          ) : null}
+
+                          <div className="relative flex items-start justify-between gap-3">
+                            <div className="flex items-center">
+                              <div
+                                className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
+                                  isFeatured
+                                    ? "border-white/40 bg-white/90 text-[#4B4F66]"
+                                    : "border-slate-100 bg-slate-100 text-slate-500"
+                                }`}
+                              >
+                                {getAvatarLabel(card.groupName)}
+                              </div>
+
+                              {extraMembers ? (
+                                <div
+                                  className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
+                                    isFeatured
+                                      ? "border-white/0 bg-white/18 text-white"
+                                      : "border-slate-100 bg-slate-100 text-slate-500"
+                                  }`}
+                                >
+                                  {extraMembers}
+                                </div>
+                              ) : null}
+                            </div>
+
+                            {!isFeatured ? (
+                              <span className="rounded-full bg-[#F2F0FF] px-2.5 py-1 text-[12px] font-normal text-[#8F89E9]">
+                                {getGroupStatusLabel(card.status)}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div className="relative mt-6">
+                            <h4
+                              className={`text-[18px] font-normal leading-[1.45] tracking-[-0.04em] ${
+                                isFeatured ? "text-white" : "text-slate-900"
+                              }`}
+                            >
+                              {card.groupName}
+                            </h4>
+
+                            <div
+                              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-normal ${
+                                isFeatured
+                                  ? "bg-[#9A95F3] text-white"
+                                  : "bg-secondary text-white"
+                              }`}
+                            >
+                              {!isFeatured ? (
+                                <TrendUpIcon className="h-3 w-3" />
+                              ) : null}
+                              <span>{`잔액 ${formatCompactCurrency(card.cashBalance)}`}</span>
+                            </div>
+                          </div>
+                        </article>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {groupCards.length > 1 ? (
+                <div className="mt-4 flex items-center justify-center gap-2">
+                  {groupCards.map((card, index) => (
+                    <button
+                      key={`${card.groupId}-indicator`}
+                      type="button"
+                      onClick={() => setCurrentGroupIndex(index)}
+                      className={`rounded-full transition-all duration-200 focus:outline-none ${
+                        index === safeGroupIndex
+                          ? "h-2 w-5 bg-primary"
+                          : "h-2 w-2 bg-[#D8D5F8]"
+                      }`}
+                      aria-label={`그룹 ${index + 1}로 이동`}
+                      aria-pressed={index === safeGroupIndex}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
         </section>
 
         <section className="pb-6">
@@ -536,15 +654,19 @@ const PortfolioHomePage = () => {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[13px] font-normal text-slate-400">
-                  총자산 (Current)
+                  총자산(Current)
                 </p>
                 <p className="mt-1 text-[20px] font-normal tracking-[-0.03em] text-slate-900">
-                  {formatCurrency(12500000)}
+                  {loading ? "-" : formatCurrency(summary?.totalAssetAmount ?? 0)}
                 </p>
               </div>
 
-              <span className="rounded-full bg-secondary px-3 py-1 text-[13px] font-normal text-white">
-                +5.2%
+              <span
+                className={`rounded-full px-3 py-1 text-[13px] font-normal text-white ${
+                  totalProfitRate >= 0 ? "bg-secondary" : "bg-[#6A6FD9]"
+                }`}
+              >
+                {loading ? "-" : formatSignedRate(summary?.totalProfitRate ?? 0)}
               </span>
             </div>
 
@@ -583,27 +705,33 @@ const PortfolioHomePage = () => {
               </div>
 
               <div className="flex-1 space-y-3">
-                {allocationItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="text-[14px] font-normal text-slate-500">
-                        {item.label}
+                {allocationItems.length === 0 ? (
+                  <p className="text-[14px] font-normal text-slate-400">
+                    구성 데이터가 없습니다.
+                  </p>
+                ) : (
+                  allocationItems.map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[14px] font-normal text-slate-500">
+                          {item.label}
+                        </span>
+                      </div>
+
+                      <span className="text-[14px] font-normal text-slate-700">
+                        {item.percent.toFixed(1)}%
                       </span>
                     </div>
-
-                    <span className="text-[14px] font-normal text-slate-700">
-                      {item.percent}%
-                    </span>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </article>
@@ -634,44 +762,55 @@ const PortfolioHomePage = () => {
           </div>
 
           <div className="mt-3 space-y-3">
-            {holdings.map((holding) => (
-              <article
-                key={holding.id}
-                className="flex items-center justify-between rounded-[24px] border border-slate-100 bg-white px-4 py-3.5 shadow-[0_6px_18px_rgba(51,65,85,0.04)]"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-normal ${holding.iconClassName}`}
-                  >
-                    {holding.iconLabel}
-                  </div>
-
-                  <div>
-                    <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
-                      {holding.name}
-                    </p>
-                    <p className="mt-0.5 text-[12px] font-normal text-slate-400">
-                      {holding.holdingInfo}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
-                    {formatCurrency(holding.amount)}
-                  </p>
-                  <p
-                    className={`mt-0.5 text-[13px] font-normal ${
-                      holding.changeTone === "positive"
-                        ? "text-red"
-                        : "text-secondary"
-                    }`}
-                  >
-                    {holding.change}
-                  </p>
-                </div>
+            {topHoldings.length === 0 ? (
+              <article className="rounded-[24px] border border-slate-100 bg-white px-4 py-8 text-center text-[14px] font-normal text-slate-400 shadow-[0_6px_18px_rgba(51,65,85,0.04)]">
+                보유 종목이 없습니다.
               </article>
-            ))}
+            ) : (
+              topHoldings.map((holding) => {
+                const isPositive =
+                  holding.changeDirection === "UP" || holding.profitRate >= 0;
+
+                return (
+                  <article
+                    key={holding.stockCode}
+                    className="flex items-center justify-between rounded-[24px] border border-slate-100 bg-white px-4 py-3.5 shadow-[0_6px_18px_rgba(51,65,85,0.04)]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-normal ${getAvatarTone(
+                          holding.stockCode,
+                        )}`}
+                      >
+                        {getAvatarLabel(holding.stockName)}
+                      </div>
+
+                      <div>
+                        <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
+                          {holding.stockName}
+                        </p>
+                        <p className="mt-0.5 text-[12px] font-normal text-slate-400">
+                          {`${holding.quantity.toLocaleString()}주 보유`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
+                        {formatCurrency(holding.evaluationAmount)}
+                      </p>
+                      <p
+                        className={`mt-0.5 text-[13px] font-normal ${
+                          isPositive ? "text-red" : "text-secondary"
+                        }`}
+                      >
+                        {formatSignedRate(holding.profitRate)}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })
+            )}
           </div>
         </section>
       </main>
