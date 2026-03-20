@@ -23,11 +23,27 @@ public class TransferFacadeService {
     private final AppUserResolver appUserResolver;
     private final FinanceLinkService financeLinkService;
     private final DemandDepositService demandDepositService;
+    private final RecentTransferRecipientService recentTransferRecipientService;
 
     @Transactional(readOnly = true)
     public TransferSetupResponse getTransferSetup(String userId) {
-        String userKey = getUserKey(userId);
-        return demandDepositService.getTransferSetup(userKey);
+        AppUser appUser = appUserResolver.resolve(userId);
+        String userKey = getUserKey(appUser);
+        TransferSetupResponse setup = demandDepositService.getTransferSetup(userKey);
+        var recentRecipients = recentTransferRecipientService.getRecentRecipients(appUser, 5);
+
+        if (recentRecipients.isEmpty()) {
+            recentRecipients = setup.recentRecipients().stream()
+                    .filter(recipient -> recipient.accountNo() != null && !recipient.accountNo().isBlank())
+                    .limit(5)
+                    .toList();
+        }
+
+        return TransferSetupResponse.builder()
+                .accounts(setup.accounts())
+                .recentRecipients(recentRecipients)
+                .recentTransfers(setup.recentTransfers())
+                .build();
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +85,8 @@ public class TransferFacadeService {
 
     @Transactional
     public TransferExecutionResponse executeTransfer(String userId, TransferExecuteRequest request) {
-        String userKey = getUserKey(userId);
+        AppUser appUser = appUserResolver.resolve(userId);
+        String userKey = getUserKey(appUser);
         Map<String, Object> response = demandDepositService.transfer(
                 userKey,
                 request.getDepositAccountNo(),
@@ -102,18 +119,33 @@ public class TransferFacadeService {
                     request.getWithdrawalAccountNo(),
                     transactionUniqueNo
             );
+            String recipientName = resolveRecipientName(
+                    userKey,
+                    request.getDepositAccountNo(),
+                    completion.recipientName(),
+                    request
+            );
+            saveRecentRecipient(appUser, request.getDepositAccountNo(), recipientName, DEFAULT_BANK_NAME);
+
             return TransferExecutionResponse.builder()
                     .transactionUniqueNo(completion.transactionUniqueNo())
                     .withdrawalAccountNo(request.getWithdrawalAccountNo())
                     .depositAccountNo(request.getDepositAccountNo())
-                    .recipientName(completion.recipientName())
-                    .recipientAccountNo(completion.recipientAccountNo())
+                    .recipientName(recipientName)
+                    .recipientAccountNo(request.getDepositAccountNo())
                     .amount(completion.amount())
                     .transactionDate(completion.transactionDate())
                     .transactionTime(completion.transactionTime())
                     .status(completion.status())
                     .build();
         }
+
+        saveRecentRecipient(
+                appUser,
+                request.getDepositAccountNo(),
+                resolveRecipientName(userKey, request.getDepositAccountNo(), null, request),
+                DEFAULT_BANK_NAME
+        );
 
         return TransferExecutionResponse.builder()
                 .transactionUniqueNo(null)
@@ -129,8 +161,57 @@ public class TransferFacadeService {
     }
 
     private String getUserKey(String userId) {
-        AppUser appUser = appUserResolver.resolve(userId);
+        return getUserKey(appUserResolver.resolve(userId));
+    }
+
+    private String getUserKey(AppUser appUser) {
         return financeLinkService.getOrProvisionUserKey(appUser);
+    }
+
+    private void saveRecentRecipient(AppUser appUser, String accountNo, String recipientName, String bankName) {
+        recentTransferRecipientService.saveRecentRecipient(appUser, accountNo, recipientName, bankName);
+    }
+
+    private String resolveRecipientName(
+            String userKey,
+            String accountNo,
+            String completionRecipientName,
+            TransferExecuteRequest request
+    ) {
+        String verifiedName = lookupRecipientName(userKey, accountNo);
+        if (verifiedName != null && !verifiedName.isBlank()) {
+            return verifiedName;
+        }
+        if (completionRecipientName != null && !completionRecipientName.isBlank()) {
+            return completionRecipientName;
+        }
+        if (request.getDepositTransactionSummary() != null && !request.getDepositTransactionSummary().isBlank()) {
+            return request.getDepositTransactionSummary();
+        }
+        return accountNo;
+    }
+
+    private String lookupRecipientName(String userKey, String accountNo) {
+        Map<String, Object> response = demandDepositService.getAccountHolder(userKey, accountNo);
+        Object headerObj = response == null ? null : response.get("Header");
+        Object recObj = response == null ? null : response.get("REC");
+
+        if (!(headerObj instanceof Map<?, ?> header) || !"H0000".equals(stringValue(header.get("responseCode")))) {
+            return null;
+        }
+        if (!(recObj instanceof Map<?, ?> rec)) {
+            return null;
+        }
+
+        return firstString(
+                rec,
+                "accountHolderName",
+                "accountHolder",
+                "customerName",
+                "userName",
+                "name",
+                "accountName"
+        );
     }
 
     private String stringValue(Object value) {
