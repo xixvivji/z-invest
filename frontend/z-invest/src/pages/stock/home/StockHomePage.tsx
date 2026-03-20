@@ -1,47 +1,40 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
-
 import type { ChartType } from "@/widgets/stockChart/ChartTabs";
 import {
-  getStockDetail,
   getStockCandles,
+  getStockDetail,
   getStockPrice,
+  type StockCandlesResponse,
+  type StockDetail,
+  type StockPrice,
 } from "@/shared/api/stock";
 import { backfillStockMinute } from "@/shared/api/stock-batch";
-import type {
-  StockDetail,
-  StockCandlesResponse,
-  StockPrice,
-} from "@/shared/api/stock";
 import {
   addFavorite,
-  removeFavorite,
   getFavorites,
+  removeFavorite,
   type StockFavorite,
 } from "@/shared/api/favorites";
-
+import { saveRecentViewedStock } from "@/shared/api/recent";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import ChartTabs from "@/widgets/stockChart/ChartTabs";
 import StockChart from "@/widgets/stockChart/StockChart";
 import StockStats from "@/widgets/stockStats/StockStats";
-
 import AiReportSummary from "@/widgets/aiReport/AiReportSummary";
 import AiReportModal from "@/widgets/aiReport/AiReportModal";
-
 import TradeButtons from "@/features/tradeStock/TradeButtons";
+
+const chartTypeToInterval = (type: ChartType): "DAILY" | "MINUTE" =>
+  type === "day" ? "DAILY" : "MINUTE";
+
+const minuteChartTypes: ChartType[] = ["1min", "5min", "15min"];
 
 const StockHomePage = () => {
   const { stockCode } = useParams<{ stockCode: string }>();
   const [isFavorite, setIsFavorite] = useState(false);
-  // 관심종목 상태 동기화
-  useEffect(() => {
-    if (!stockCode) return;
-    getFavorites().then((list: StockFavorite[]) => {
-      setIsFavorite(list.some((item) => item.stockCode === stockCode));
-    });
-  }, [stockCode]);
   const [reportOpen, setReportOpen] = useState(false);
   const [chartType, setChartType] = useState<ChartType>("day");
   const [minuteLoading, setMinuteLoading] = useState(false);
@@ -51,101 +44,148 @@ const StockHomePage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 차트 interval 매핑
-  // getStockCandles의 interval 타입에 맞게 매핑
-  const chartTypeToInterval = (type: ChartType): "DAILY" | "MINUTE" => {
-    switch (type) {
-      case "day":
-        return "DAILY";
-      default:
-        return "MINUTE";
-    }
-  };
+  const isMinuteTab = minuteChartTypes.includes(chartType);
 
-  // 분봉 탭 여부
-  const isMinuteTab = ["1min", "5min", "15min"].includes(chartType);
-
-  // 분봉 백필 핸들러
-  const handleBackfillMinute = async () => {
-    if (!stockCode) return;
-    setMinuteLoading(true);
-    try {
-      await backfillStockMinute(stockCode);
-      // 백필 후 차트 데이터 새로고침
-      const candlesData = await getStockCandles(stockCode, "MINUTE", 30);
-      setCandles(candlesData);
-      alert("분봉 데이터가 갱신되었습니다.");
-    } catch {
-      alert("분봉 백필에 실패했습니다.");
-    } finally {
-      setMinuteLoading(false);
-    }
-  };
-
-  // 상세정보, 현재가는 종목코드 변경 시마다
   useEffect(() => {
-    if (!stockCode) return;
-    Promise.resolve().then(() => setLoading(true));
-    Promise.resolve().then(() => setError(null));
-    Promise.all([getStockDetail(stockCode), getStockPrice(stockCode)])
-      .then(([detailData, priceData]) => {
-        setDetail(detailData);
-        setPrice(priceData);
+    if (!stockCode) {
+      setIsFavorite(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    getFavorites()
+      .then((favorites: StockFavorite[]) => {
+        if (!isMounted) return;
+        setIsFavorite(
+          favorites.some((favorite) => favorite.stockCode === stockCode),
+        );
       })
-      .catch(() => setError("종목 정보를 불러오지 못했습니다."))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (isMounted) {
+          setIsFavorite(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [stockCode]);
 
   useEffect(() => {
-    if (!stockCode) return;
-    // 차트 interval은 타입에 따라 매핑
+    if (!stockCode) {
+      setDetail(null);
+      setPrice(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    setLoading(true);
+    setError(null);
+
+    Promise.all([getStockDetail(stockCode), getStockPrice(stockCode)])
+      .then(([detailData, priceData]) => {
+        if (!isMounted) return;
+        setDetail(detailData);
+        setPrice(priceData);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setDetail(null);
+        setPrice(null);
+        setError("종목 정보를 불러오지 못했습니다.");
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [stockCode]);
+
+  useEffect(() => {
+    if (!stockCode || detail?.code !== stockCode) return;
+    saveRecentViewedStock(stockCode).catch(() => undefined);
+  }, [stockCode, detail?.code]);
+
+  useEffect(() => {
+    if (!stockCode) {
+      setCandles(null);
+      return;
+    }
+
     const interval = chartTypeToInterval(chartType);
+
     getStockCandles(stockCode, interval, 30)
       .then((candlesData) => setCandles(candlesData))
       .catch(() => setCandles(null));
   }, [stockCode, chartType]);
 
+  const handleBackfillMinute = async () => {
+    if (!stockCode) return;
+
+    setMinuteLoading(true);
+
+    try {
+      await backfillStockMinute(stockCode);
+      const candlesData = await getStockCandles(stockCode, "MINUTE", 30);
+      setCandles(candlesData);
+      alert("분봉 데이터가 갱신되었습니다.");
+    } catch {
+      alert("분봉 데이터 갱신에 실패했습니다.");
+    } finally {
+      setMinuteLoading(false);
+    }
+  };
+
   return (
-    <div className="w-full max-w-[360px] mx-auto bg-white min-h-screen overflow-x-hidden">
-      {/* 상단바 */}
+    <div className="mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden bg-white">
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title={
           loading ? (
-            <span className="text-[17px] font-bold text-gray-900 leading-tight">
-              로딩중...
+            <span className="text-[17px] font-bold leading-tight text-gray-900">
+              로딩 중...
             </span>
           ) : error ? (
             <span className="text-[15px] text-red-500">{error}</span>
           ) : detail ? (
             <div className="flex flex-col items-center">
-              <span className="text-[17px] font-bold text-gray-900 leading-tight">
+              <span className="text-[17px] font-bold leading-tight text-gray-900">
                 {detail.name}
               </span>
-              <span className="text-[11px] text-gray-500 font-medium">
-                {detail.market} · {detail.code}
+              <span className="text-[11px] font-medium text-gray-500">
+                {detail.market} | {detail.code}
               </span>
             </div>
           ) : (
-            <span className="text-[17px] font-bold text-gray-900 leading-tight">
+            <span className="text-[17px] font-bold leading-tight text-gray-900">
               종목 선택
             </span>
           )
         }
         rightContent={
           <button
-            className="w-10 h-10 flex items-center justify-end"
+            type="button"
+            className="flex h-10 w-10 items-center justify-end"
             onClick={async () => {
               if (!stockCode) return;
+
               try {
                 if (isFavorite) {
                   await removeFavorite(stockCode);
                   setIsFavorite(false);
-                  alert("관심종목에서 삭제되었습니다.");
+                  alert("관심종목에서 제거했습니다.");
                 } else {
                   await addFavorite(stockCode);
                   setIsFavorite(true);
-                  alert("관심종목에 추가되었습니다.");
+                  alert("관심종목에 추가했습니다.");
                 }
               } catch {
                 alert("처리에 실패했습니다.");
@@ -164,41 +204,58 @@ const StockHomePage = () => {
         }
       />
 
-      <main className="pt-14 pb-24">
-        {/* 상세 정보가 있을 때만 하위 컴포넌트 렌더 */}
+      <main className="pb-24 pt-14">
         {loading ? (
-          <div className="text-center py-10 text-gray-400">불러오는 중...</div>
+          <div className="py-10 text-center text-gray-400">
+            데이터를 불러오는 중입니다.
+          </div>
         ) : error ? (
-          <div className="text-center py-10 text-red-400">{error}</div>
+          <div className="py-10 text-center text-red-400">{error}</div>
         ) : detail ? (
           <>
             <StockPriceSection price={price ?? undefined} />
             <ChartTabs value={chartType} onChange={setChartType} />
-            {isMinuteTab && (
-              <div className="flex justify-end px-4 mb-1">
+            {isMinuteTab ? (
+              <div className="mb-1 flex justify-end px-4">
                 <button
-                  className="px-3 py-1 rounded bg-secondary text-white text-xs font-medium disabled:opacity-50"
+                  type="button"
+                  className="rounded bg-secondary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
                   onClick={handleBackfillMinute}
                   disabled={minuteLoading}
                 >
-                  {minuteLoading ? "분봉 백필 중..." : "분봉 백필"}
+                  {minuteLoading ? "분봉 갱신 중..." : "분봉 갱신"}
                 </button>
               </div>
-            )}
+            ) : null}
             <StockChart type={chartType} candles={candles?.candles ?? []} />
             <AiReportSummary onOpen={() => setReportOpen(true)} />
-            <StockStats />
+            <StockStats
+              marketCap={detail.marketCap}
+              per={detail.per}
+              pbr={detail.pbr}
+            />
           </>
         ) : (
-          <div className="text-center py-10 text-gray-400">
+          <div className="py-10 text-center text-gray-400">
             종목을 선택해 주세요.
           </div>
         )}
       </main>
 
-      <TradeButtons />
+      <TradeButtons
+        stock={
+          detail
+            ? {
+                code: detail.code,
+                name: detail.name,
+                market: detail.market,
+                currentPrice: price?.currentPrice,
+              }
+            : undefined
+        }
+      />
 
-      {reportOpen && <AiReportModal onClose={() => setReportOpen(false)} />}
+      {reportOpen ? <AiReportModal onClose={() => setReportOpen(false)} /> : null}
     </div>
   );
 };
