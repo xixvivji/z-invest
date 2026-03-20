@@ -16,9 +16,8 @@ const FavoritesPage = () => {
   const navigate = useNavigate();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [favorites, setFavorites] = useState<StockFavorite[]>([]);
-  // loading, error 변수 제거 (실제 사용하지 않음)
 
-  // 관심종목 목록 불러오기
+  // 목록 불러오기
   const fetchFavorites = async () => {
     try {
       const list = await getFavorites();
@@ -29,29 +28,36 @@ const FavoritesPage = () => {
   };
 
   useEffect(() => {
-    (async () => {
-      await fetchFavorites();
-    })();
+    setTimeout(() => {
+      fetchFavorites();
+    }, 0);
   }, []);
 
-  // 관심종목 삭제
-  const handleRemove = async (stockCode: string) => {
-    await removeFavorite(stockCode);
-    fetchFavorites();
+  // ⭐ 토글 함수 (핵심)
+  const toggleFavorite = async (stockCode: string) => {
+    const exists = favorites.some((f) => f.stockCode === stockCode);
+
+    try {
+      if (exists) {
+        await removeFavorite(stockCode);
+      } else {
+        await addFavorite(stockCode);
+      }
+      await fetchFavorites();
+    } catch {
+      alert("관심종목 처리 실패");
+    }
   };
 
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
       <Header
-        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title="관심종목"
         showBackButton={false}
         rightContent={
           <button
-            type="button"
             onClick={() => setIsSearchModalOpen(true)}
-            className="flex h-10 w-10 items-center justify-end text-gray-800 active:opacity-50"
-            aria-label="검색"
+            className="flex h-10 w-10 items-center justify-end"
           >
             <span
               className="bg-current"
@@ -66,53 +72,44 @@ const FavoritesPage = () => {
           <InvestTopTabs activeTab="watchlist" />
         </div>
 
-        <div className="sticky top-[106px] z-20 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-4">
-          <p className="text-sm font-semibold text-slate-500">
-            총 {favorites.length}개 종목
-          </p>
-          <button
-            type="button"
-            className="rounded-full border border-[#C9E7B9] bg-[#E7F5DB] px-2 py-1 text-sm font-semibold text-[#3F6B1E]"
-            onClick={() => setIsSearchModalOpen(true)}
-          >
+        <div className="sticky top-[106px] flex justify-between px-4 py-4 border-b">
+          <p>총 {favorites.length}개 종목</p>
+          <button onClick={() => setIsSearchModalOpen(true)}>
             + 종목 추가
           </button>
         </div>
 
-        <div className="bg-white pb-24">
+        <div className="pb-24">
           {favorites.map((item) => (
             <div
               key={item.favoriteId}
-              className="flex w-full items-center gap-4 border-b border-slate-100 bg-white px-4 py-3 text-left"
+              className="flex items-center gap-4 border-b px-4 py-3"
             >
               <button
-                type="button"
                 onClick={() => navigate(`/stock/${item.stockCode}`)}
-                className="flex items-center gap-4 flex-1 text-left"
+                className="flex flex-1 items-center gap-4"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">
-                  {item.stockName.slice(0, 1)}
+                <div className="h-12 w-12 bg-gray-100 rounded-full flex items-center justify-center">
+                  {item.stockName[0]}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold text-slate-900">
-                    {item.stockName}
-                  </p>
-                  <p className="text-xs font-medium text-slate-500">
+
+                <div className="flex-1">
+                  <p className="font-bold">{item.stockName}</p>
+                  <p className="text-xs text-gray-500">
                     {item.stockCode} | {item.market}
                   </p>
                 </div>
+
                 <div className="text-right">
-                  <p className="text-base font-bold text-slate-900">
-                    {item.currentPrice?.toLocaleString()}
-                  </p>
+                  <p>{item.currentPrice?.toLocaleString()}</p>
                   <p
-                    className={`text-sm font-bold ${
+                    className={
                       item.changeDirection === "UP"
                         ? "text-red-500"
                         : item.changeDirection === "DOWN"
                           ? "text-blue-500"
-                          : "text-gray-500"
-                    }`}
+                          : ""
+                    }
                   >
                     {(item.changeDirection === "UP"
                       ? "+"
@@ -124,26 +121,13 @@ const FavoritesPage = () => {
                   </p>
                 </div>
               </button>
+
+              {/* ❗ 삭제 → toggle로 통일 */}
               <button
-                type="button"
-                className="ml-2 text-gray-400 hover:text-red-400"
-                aria-label="관심종목 삭제"
-                onClick={() => handleRemove(item.stockCode)}
+                onClick={() => toggleFavorite(item.stockCode)}
+                className="text-gray-400 hover:text-red-400"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-6 h-6"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                ✕
               </button>
             </div>
           ))}
@@ -154,31 +138,27 @@ const FavoritesPage = () => {
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={async (stock) => {
-          setIsSearchModalOpen(false);
-          // string 또는 { code, name } 객체 모두 대응
           let code: string | undefined;
           if (typeof stock === "string") {
             code = stock;
-          } else if (stock && typeof stock === "object") {
-            if (
-              "code" in stock &&
-              typeof (stock as { code: unknown }).code === "string"
-            ) {
-              code = (stock as { code: string }).code;
-            } else if (
-              "stockCode" in stock &&
-              typeof (stock as { stockCode: unknown }).stockCode === "string"
-            ) {
-              code = (stock as { stockCode: string }).stockCode;
-            }
+          } else if (
+            typeof stock === "object" &&
+            stock !== null &&
+            "code" in stock &&
+            typeof (stock as { code?: unknown }).code === "string"
+          ) {
+            code = (stock as { code: string }).code;
+          } else if (
+            typeof stock === "object" &&
+            stock !== null &&
+            "stockCode" in stock &&
+            typeof (stock as { stockCode?: unknown }).stockCode === "string"
+          ) {
+            code = (stock as { stockCode: string }).stockCode;
           }
           if (code) {
-            try {
-              await addFavorite(code);
-              fetchFavorites();
-            } catch {
-              alert("관심종목 추가에 실패했습니다.");
-            }
+            await toggleFavorite(code);
+            setIsSearchModalOpen(false);
           }
         }}
       />

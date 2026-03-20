@@ -1,6 +1,6 @@
 import { Button } from "@/shared/ui/button/Button";
 import { getSsafyLoginUrl, parseAuthCallbackHash } from "@/shared/api/auth";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   DEFAULT_POST_LOGIN_PATH,
@@ -12,6 +12,7 @@ const REFRESH_TOKEN_KEY = "refreshToken";
 
 export const LoginScreen = () => {
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
 
   // OAuth 콜백 해시 처리
   useEffect(() => {
@@ -19,7 +20,12 @@ export const LoginScreen = () => {
     if (!hash.includes("access_token=")) return;
 
     const { accessToken, refreshToken } = parseAuthCallbackHash(hash);
-    if (!accessToken) return;
+    if (!accessToken) {
+      setTimeout(() => {
+        setError("로그인 인증에 실패했습니다. 다시 시도해 주세요.");
+      }, 0);
+      return;
+    }
 
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
     if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
@@ -31,6 +37,9 @@ export const LoginScreen = () => {
         const nextPath = await getPostLoginRedirectPath();
         navigate(nextPath, { replace: true });
       } catch {
+        setTimeout(() => {
+          setError("로그인 후 이동에 실패했습니다. 메인으로 이동합니다.");
+        }, 0);
         navigate(DEFAULT_POST_LOGIN_PATH, { replace: true });
       }
     };
@@ -40,11 +49,12 @@ export const LoginScreen = () => {
 
   // SSAFY 로그인 버튼 클릭 핸들러
   const handleLogin = useCallback(async () => {
+    setError(null);
     try {
       const url = await getSsafyLoginUrl();
       window.location.href = url;
     } catch {
-      alert("로그인 URL을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+      setError("로그인 URL을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
     }
   }, []);
 
@@ -76,6 +86,7 @@ export const LoginScreen = () => {
             <br />
             지금 바로 시작해보세요.
           </p>
+          {error && <div className="mt-4 text-red-500 text-sm">{error}</div>}
         </section>
 
         <footer className="mt-7 w-full text-left">
