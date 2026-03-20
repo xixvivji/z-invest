@@ -18,4 +18,17 @@ base.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+// 응답 인터셉터: 401 응답 시 만료된 토큰 제거 후 로그인 페이지로 이동
+base.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  },
+);
+
 export default base;
