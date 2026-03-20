@@ -15,6 +15,10 @@ interface Feed {
   liked: boolean;
   likeCount: number;
   viewCount: number;
+  sttSummary1?: string;
+  sttSummary2?: string;
+  sttSummary3?: string;
+  sttStatus?: string;
 }
 
 const FeedHomePage = () => {
@@ -91,6 +95,10 @@ const FeedHomePage = () => {
             isLiked={feed.liked}
             likeCount={feed.likeCount}
             viewCount={feed.viewCount}
+            sttSummary1={feed.sttSummary1}
+            sttSummary2={feed.sttSummary2}
+            sttSummary3={feed.sttSummary3}
+            sttStatus={feed.sttStatus}
           />
         ))
       )}
