@@ -56,13 +56,11 @@ const ProfileHomePage = () => {
     profile,
     profileLoading,
     profileError,
-    reloadProfile,
     myShortforms,
     myShortformsLoading,
     myShortformsError,
     myShortformsHasMore,
     myShortformsInitialized,
-    reloadMyShortforms,
   } = useProfileHomeData(activeTab);
 
   const accountCards = profile?.accountCards ?? [];
@@ -177,10 +175,11 @@ const ProfileHomePage = () => {
               <span>프로필 정보를 불러오지 못했어요.</span>
               <button
                 type="button"
-                onClick={() => void reloadProfile()}
-                className="rounded-full bg-[#fff1f1] px-3 py-1 text-[#c74646]"
+                className="rounded-full bg-[#fff1f1] px-3 py-1 text-[#c74646] opacity-50 cursor-not-allowed"
+                disabled
+                aria-disabled="true"
               >
-                다시 시도
+                다시 시도 (일시적으로 비활성화)
               </button>
             </div>
           ) : null}
@@ -268,7 +267,7 @@ const ProfileHomePage = () => {
                     </div>
 
                     <p
-                      className={`relative mt-6 text-[13px] font-medium ${currentAccountTheme.numberClass}`}
+                      className={`text-gray-400 relative mt-6 text-[13px] font-medium ${currentAccountTheme.numberClass}`}
                     >
                       {currentAccountCard.accountNumberText}
                     </p>
@@ -434,10 +433,11 @@ const ProfileHomePage = () => {
                   </p>
                   <button
                     type="button"
-                    onClick={() => void reloadMyShortforms()}
-                    className="mt-4 rounded-full bg-white px-4 py-2 text-[12px] font-bold text-[#bf4d4d]"
+                    className="mt-4 rounded-full bg-white px-4 py-2 text-[12px] font-bold text-[#bf4d4d] opacity-50 cursor-not-allowed"
+                    disabled
+                    aria-disabled="true"
                   >
-                    다시 시도
+                    다시 시도 (일시적으로 비활성화)
                   </button>
                 </article>
               ) : null}

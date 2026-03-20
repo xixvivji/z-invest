@@ -81,7 +81,9 @@ const maskAccountNumber = (accountNo: string) => {
   if (parts.length >= 3) {
     return parts
       .map((part, index) =>
-        index === parts.length - 2 ? "*".repeat(Math.min(part.length, 3)) : part,
+        index === parts.length - 2
+          ? "*".repeat(Math.min(part.length, 3))
+          : part,
       )
       .join("-");
   }
@@ -171,7 +173,9 @@ const buildInvestmentAccountCard = (
 
 const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
   const financialLinked = isFinanceLinked(profile.financeLinkStatus);
-  const financialLinkedLabel = financialLinked ? "금융 연동 완료" : "금융 미연동";
+  const financialLinkedLabel = financialLinked
+    ? "금융 연동 완료"
+    : "금융 미연동";
   const accountCards = [
     buildPrimaryAccountCard(profile.primaryAccount, financialLinkedLabel),
     buildInvestmentAccountCard(profile.investmentAccount),
@@ -215,10 +219,9 @@ const getErrorMessage = (error: unknown) => {
 export const useProfileHomeData = (activeTab: TabId) => {
   const [profileState, setProfileState] =
     useState<LoadableState<ProfileHomeProfileViewModel>>(initialProfileState);
-  const [shortformsState, setShortformsState] =
-    useState<LoadableState<ProfileHomeShortformsViewModel>>(
-      initialShortformsState,
-    );
+  const [shortformsState, setShortformsState] = useState<
+    LoadableState<ProfileHomeShortformsViewModel>
+  >(initialShortformsState);
 
   const profileRequestedRef = useRef(false);
   const shortformsRequestedRef = useRef(false);
@@ -314,12 +317,10 @@ export const useProfileHomeData = (activeTab: TabId) => {
     profile: profileState.data,
     profileLoading: profileState.loading,
     profileError: profileState.error,
-    reloadProfile: loadProfile,
     myShortforms: shortformsState.data?.items ?? [],
     myShortformsHasMore: shortformsState.data?.hasMore ?? false,
     myShortformsLoading: shortformsState.loading,
     myShortformsError: shortformsState.error,
     myShortformsInitialized: shortformsState.initialized,
-    reloadMyShortforms: loadMyShortforms,
   };
 };
