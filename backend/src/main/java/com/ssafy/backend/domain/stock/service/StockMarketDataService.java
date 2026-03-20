@@ -10,6 +10,7 @@ import com.ssafy.backend.domain.stock.entity.StockMinuteCandle;
 import com.ssafy.backend.domain.stock.kis.KisStockClient;
 import com.ssafy.backend.domain.stock.repository.StockDailyCandleRepository;
 import com.ssafy.backend.domain.stock.repository.StockMinuteCandleRepository;
+import com.ssafy.backend.domain.stock.support.StockChartAggregation;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,9 +52,7 @@ public class StockMarketDataService {
 
     public StockChartResponse getChart(Stock stock, ChartInterval interval, int count) {
         int safeCount = Math.max(1, count);
-        List<StockCandleResponse> storedCandles = interval == ChartInterval.DAILY
-                ? readDailyCandles(stock, safeCount)
-                : readMinuteCandles(stock, safeCount);
+        List<StockCandleResponse> storedCandles = readStoredCandles(stock, interval, safeCount);
 
         if (!storedCandles.isEmpty()) {
             return StockChartResponse.builder()
@@ -71,6 +70,27 @@ public class StockMarketDataService {
         }
 
         return kisStockClient.getChart(stock, interval, safeCount);
+    }
+
+    private List<StockCandleResponse> readStoredCandles(Stock stock, ChartInterval interval, int count) {
+        return switch (interval) {
+            case ONE_MINUTE -> trimToCount(readMinuteCandles(stock, count), count);
+            case FIVE_MINUTE, FIFTEEN_MINUTE -> trimToCount(
+                    StockChartAggregation.aggregate(
+                            readMinuteCandles(stock, estimateMinuteReadCount(interval, count)),
+                            interval
+                    ),
+                    count
+            );
+            case DAILY -> trimToCount(readDailyCandles(stock, count), count);
+            case WEEKLY, MONTHLY -> trimToCount(
+                    StockChartAggregation.aggregate(
+                            readDailyCandles(stock, estimateDailyReadCount(interval, count)),
+                            interval
+                    ),
+                    count
+            );
+        };
     }
 
     private List<StockCandleResponse> readDailyCandles(Stock stock, int count) {
@@ -115,6 +135,25 @@ public class StockMarketDataService {
         List<StockCandleResponse> copy = new java.util.ArrayList<>(candles);
         Collections.reverse(copy);
         return copy;
+    }
+
+    private int estimateMinuteReadCount(ChartInterval interval, int count) {
+        return Math.max(count, count * interval.minuteStep());
+    }
+
+    private int estimateDailyReadCount(ChartInterval interval, int count) {
+        return switch (interval) {
+            case WEEKLY -> Math.max(count * 7, count);
+            case MONTHLY -> Math.max(count * 31, count);
+            default -> count;
+        };
+    }
+
+    private List<StockCandleResponse> trimToCount(List<StockCandleResponse> candles, int count) {
+        if (candles.size() <= count) {
+            return candles;
+        }
+        return new java.util.ArrayList<>(candles.subList(candles.size() - count, candles.size()));
     }
 
     private record CachedPrice(StockPriceResponse response, long expiresAt) {

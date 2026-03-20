@@ -6,6 +6,7 @@ import com.ssafy.backend.domain.stock.dto.StockCandleResponse;
 import com.ssafy.backend.domain.stock.dto.StockChartResponse;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
 import com.ssafy.backend.domain.stock.entity.Stock;
+import com.ssafy.backend.domain.stock.support.StockChartAggregation;
 import com.ssafy.backend.global.config.KisProperties;
 import com.ssafy.backend.global.exception.ServiceUnavailableException;
 import java.time.LocalDate;
@@ -80,11 +81,38 @@ public class KisStockClient {
     }
 
     public StockChartResponse getChart(Stock stock, ChartInterval interval, int count) {
-        int maxCount = interval == ChartInterval.DAILY ? 600 : MINUTES_PER_TRADING_DAY * 30;
-        int safeCount = Math.max(1, Math.min(count, maxCount));
-        List<StockCandleResponse> candles = interval == ChartInterval.DAILY
-                ? requestDailyCandles(stock.getCode(), safeCount)
-                : requestMinuteCandles(stock.getCode(), safeCount);
+        int safeCount = Math.max(1, count);
+        List<StockCandleResponse> candles = switch (interval) {
+            case ONE_MINUTE -> trimToCount(
+                    requestMinuteCandles(stock.getCode(), clampMinuteCount(safeCount)),
+                    safeCount
+            );
+            case FIVE_MINUTE, FIFTEEN_MINUTE -> trimToCount(
+                    StockChartAggregation.aggregate(
+                            requestMinuteCandles(stock.getCode(), clampMinuteCount(safeCount * interval.minuteStep())),
+                            interval
+                    ),
+                    safeCount
+            );
+            case DAILY -> trimToCount(
+                    requestDailyCandles(stock.getCode(), clampDailyCount(safeCount)),
+                    safeCount
+            );
+            case WEEKLY -> trimToCount(
+                    StockChartAggregation.aggregate(
+                            requestDailyCandles(stock.getCode(), clampDailyCount(safeCount * 7)),
+                            interval
+                    ),
+                    safeCount
+            );
+            case MONTHLY -> trimToCount(
+                    StockChartAggregation.aggregate(
+                            requestDailyCandles(stock.getCode(), clampDailyCount(safeCount * 31)),
+                            interval
+                    ),
+                    safeCount
+            );
+        };
 
         return StockChartResponse.builder()
                 .code(stock.getCode())
@@ -278,6 +306,21 @@ public class KisStockClient {
         return StringUtils.hasText(kisProperties.getTrIdIntradayDaily())
                 ? kisProperties.getTrIdIntradayDaily()
                 : DEFAULT_MINUTE_CHART_TR_ID;
+    }
+
+    private int clampDailyCount(int count) {
+        return Math.max(1, Math.min(count, 600));
+    }
+
+    private int clampMinuteCount(int count) {
+        return Math.max(1, Math.min(count, MINUTES_PER_TRADING_DAY * 30));
+    }
+
+    private List<StockCandleResponse> trimToCount(List<StockCandleResponse> candles, int count) {
+        if (candles.size() <= count) {
+            return candles;
+        }
+        return new ArrayList<>(candles.subList(candles.size() - count, candles.size()));
     }
 
     private List<StockCandleResponse> parseDailyCandles(JsonNode output, int limit) {
