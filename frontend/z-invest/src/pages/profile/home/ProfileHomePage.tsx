@@ -302,7 +302,7 @@ const ProfileHomePage = () => {
                       onClick={() => moveToAccountCard(index)}
                       className={`transition-all duration-300 ${
                         index === currentAccountIndex
-                          ? "h-2 w-6 rounded-full bg-secondary"
+                          ? "h-2 w-6 rounded-full bg-primary"
                           : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
                       }`}
                       aria-label={`${card.sectionLabel} 보기`}

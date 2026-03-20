@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 
-type InvestPageTab = "watchlist" | "holdings" | "recent";
+type InvestPageTab = "watchlist" | "holdings" | "recent" | "balance";
 
 type InvestTopTabsProps = {
   activeTab: InvestPageTab;
@@ -14,12 +14,12 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
   const navigate = useNavigate();
 
   return (
-    <div className="hide-scrollbar flex gap-6 overflow-x-auto border-b border-slate-100 bg-white px-4">
+    <div className="flex w-full border-b border-slate-100 bg-white">
       <button
         type="button"
         onClick={() => navigate("/invest/favorites")}
         className={cx(
-          "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
           activeTab === "watchlist"
             ? "border-primary text-primary"
             : "border-transparent text-slate-400",
@@ -32,7 +32,7 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
         type="button"
         onClick={() => navigate("/invest/holdings")}
         className={cx(
-          "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
           activeTab === "holdings"
             ? "border-primary text-primary"
             : "border-transparent text-slate-400",
@@ -45,7 +45,7 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
         type="button"
         onClick={() => navigate("/invest/recent")}
         className={cx(
-          "whitespace-nowrap border-b-[3px] pb-3 pt-4 text-sm font-bold",
+          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
           activeTab === "recent"
             ? "border-primary text-primary"
             : "border-transparent text-slate-400",
@@ -57,9 +57,22 @@ export default function InvestTopTabs({ activeTab }: InvestTopTabsProps) {
       <button
         type="button"
         onClick={() => navigate("/invest/orders")}
-        className="whitespace-nowrap border-b-[3px] border-transparent pb-3 pt-4 text-sm font-bold text-slate-400"
+        className="flex-1 border-b-[3px] border-transparent pb-3 pt-4 text-xs font-bold text-center text-slate-400"
       >
         주문내역
+      </button>
+
+      <button
+        type="button"
+        onClick={() => navigate("/invest/balance")}
+        className={cx(
+          "flex-1 border-b-[3px] pb-3 pt-4 text-xs font-bold text-center",
+          activeTab === "balance"
+            ? "border-primary text-primary"
+            : "border-transparent text-slate-400",
+        )}
+      >
+        잔고/손익
       </button>
     </div>
   );
