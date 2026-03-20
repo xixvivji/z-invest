@@ -1,5 +1,5 @@
 import { InviteMembersModal } from "@/features/invite-members/ui/InviteMembersModal";
-import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountInviteMock";
+import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
 
 interface GroupAccountWidgetProps {
   open: boolean;

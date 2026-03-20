@@ -1,21 +1,144 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  formatDateTime,
+  getInitials,
+  getVoteStatusLabel,
+} from "@/pages/group-account/shared/groupAccountUtils";
+import type { GroupVoteDetailResponse } from "@/shared/api/group_account";
+import { getGroupVoteDetail, voteGroupInvest } from "@/shared/api/group_account";
+import { getMyProfile } from "@/shared/api/profile";
 import approveIcon from "@/shared/assets/icons/approve.svg";
 import rejectIcon from "@/shared/assets/icons/reject.svg";
-import {
-  groupAccountVoteAvatars,
-  groupAccountVoteProposal,
-} from "@/pages/group-account/shared/groupAccountVoteMock";
 import { Header } from "@/widgets/header/Header";
+
+function parseVoteId(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function getVoteStatusTone(voteStatus: string) {
+  switch (voteStatus) {
+    case "APPROVED":
+      return "bg-[#E8F7EA] text-[#4B9B67]";
+    case "REJECTED":
+      return "bg-[#FFF1F0] text-[#D15D5D]";
+    case "PENDING":
+      return "bg-[#EEF0F5] text-[#6A7083]";
+    default:
+      return "bg-[#F4F5F8] text-[#7B8090]";
+  }
+}
 
 const GroupAccountVoteProgressPage = () => {
   const navigate = useNavigate();
-  const totalCount =
-    groupAccountVoteProposal.approveCount +
-    groupAccountVoteProposal.pendingCount;
+  const [searchParams] = useSearchParams();
+  const [userKey, setUserKey] = useState<string | null>(null);
+  const [voteDetail, setVoteDetail] = useState<GroupVoteDetailResponse | null>(
+    null,
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const voteId = parseVoteId(searchParams.get("voteId"));
+  const myMember = voteDetail?.members.find((member) => member.userKey === userKey);
+  const myVoteStatus = myMember?.voteStatus ?? "PENDING";
+  const canVote =
+    voteDetail?.status === "IN_PROGRESS" &&
+    !!userKey &&
+    myVoteStatus === "PENDING" &&
+    !isSubmitting;
   const progress =
-    totalCount === 0
+    !voteDetail || voteDetail.totalMembers === 0
       ? 0
-      : (groupAccountVoteProposal.approveCount / totalCount) * 100;
+      : (voteDetail.agreedCount / voteDetail.totalMembers) * 100;
+  const proposerName =
+    voteDetail?.members.find(
+      (member) => member.userKey === voteDetail.proposerUserKey,
+    )?.name ?? "멤버";
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadVote = async () => {
+      if (!voteId) {
+        setErrorMessage("투표 정보를 확인할 수 없습니다.");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        const [profileResponse, detailResponse] = await Promise.all([
+          getMyProfile(),
+          getGroupVoteDetail(voteId),
+        ]);
+
+        if (!isMounted) {
+          return;
+        }
+
+        setUserKey(profileResponse.data.userKey ?? null);
+        setVoteDetail(detailResponse);
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        console.error(error);
+        setErrorMessage("투표 상세 정보를 불러오지 못했습니다.");
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadVote();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [voteId]);
+
+  const handleVote = async (agreed: boolean) => {
+    if (!voteId || !userKey || !canVote) {
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setErrorMessage("");
+
+      await voteGroupInvest(voteId, { userKey, agreed });
+      const updatedVote = await getGroupVoteDetail(voteId);
+      setVoteDetail(updatedVote);
+
+      if (updatedVote.status === "REJECTED") {
+        navigate(`/group-account/vote-fail?voteId=${voteId}`);
+        return;
+      }
+
+      if (
+        updatedVote.status === "AWAITING_EXECUTION_CONFIRM" ||
+        updatedVote.status === "EXECUTED"
+      ) {
+        navigate(`/group-account/vote-success?voteId=${voteId}`);
+      }
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("투표를 처리하지 못했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="bg-white">
@@ -25,109 +148,133 @@ const GroupAccountVoteProgressPage = () => {
       />
 
       <main className="mx-auto flex w-full max-w-[420px] flex-col gap-4 px-4 pb-4 pt-[84px]">
-        <section className="px-1">
-          <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#F3D9CE]">
-              <img
-                src={groupAccountVoteAvatars[1]}
-                alt={groupAccountVoteProposal.proposer}
-                className="h-12 w-12 rounded-[14px] object-cover"
-              />
-            </div>
-
-            <div>
-              <p className="text-[15px] font-bold text-[#70707D]">
-                {groupAccountVoteProposal.proposer}님의 제안
-              </p>
-              <p className="mt-1 text-[14px] font-medium text-[#B0B0B8]">
-                {groupAccountVoteProposal.submittedAt}
-              </p>
-            </div>
+        {errorMessage ? (
+          <div className="rounded-[20px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
+            {errorMessage}
           </div>
+        ) : null}
 
-          <h1 className="mt-4 text-[24px] font-bold tracking-[-0.04em] text-[#2C2C31]">
-            {groupAccountVoteProposal.stockName} 주식{" "}
-            {groupAccountVoteProposal.shares}주 매수
-          </h1>
-        </section>
+        {isLoading || !voteDetail ? (
+          <section className="rounded-[20px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
+            투표 상세 정보를 불러오는 중입니다.
+          </section>
+        ) : (
+          <>
+            <section className="px-1">
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#F3D9CE] text-[16px] font-bold text-[#6A4C43]">
+                  {getInitials(proposerName)}
+                </div>
 
-        <section className="rounded-[20px] bg-gray-100 px-4 py-5">
-          <p className="text-[14px] font-semibold leading-8 text-[#4F5057]">
-            {groupAccountVoteProposal.reason}
-          </p>
-        </section>
+                <div>
+                  <p className="text-[15px] font-bold text-[#70707D]">
+                    {proposerName}님의 제안
+                  </p>
+                  <p className="mt-1 text-[14px] font-medium text-[#B0B0B8]">
+                    {formatDateTime(voteDetail.createdAt)}
+                  </p>
+                </div>
+              </div>
 
-        <section className="rounded-[20px] bg-gray-100 px-4 py-5">
-          <p className="text-[16px] font-extrabold text-primary">
-            ✦ AI 리스크 분석
-          </p>
+              <h1 className="mt-4 text-[24px] font-bold tracking-[-0.04em] text-[#2C2C31]">
+                {voteDetail.stockName} 투자 제안
+              </h1>
+              <p className="mt-2 text-[14px] font-medium text-[#8B90A0]">
+                {voteDetail.title}
+              </p>
+            </section>
 
-          <ul className="mt-3 space-y-1 text-[14px] font-semibold leading-7 text-[#64656D]">
-            {groupAccountVoteProposal.aiRiskItems.map((item) => (
-              <li key={item}>• {item}</li>
-            ))}
-          </ul>
-        </section>
+            <section className="rounded-[20px] bg-gray-100 px-4 py-5">
+              <p className="text-[14px] font-semibold leading-7 text-[#4F5057]">
+                {voteDetail.reason || "제안 사유가 등록되지 않았습니다."}
+              </p>
+            </section>
 
-        <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-extrabold text-[#2A2E3D]">
-              투표 현황
-            </h2>
+            <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-extrabold text-[#2A2E3D]">
+                  투표 현황
+                </h2>
+                <span className="rounded-full bg-[#F4F5F8] px-3 py-1 text-[12px] font-semibold text-[#6A7083]">
+                  총 {voteDetail.totalMembers}명
+                </span>
+              </div>
 
-            <div className="flex items-center">
-              {groupAccountVoteAvatars.slice(0, 2).map((avatar, index) => (
-                <img
-                  key={avatar}
-                  src={avatar}
-                  alt=""
-                  className={`h-8 w-8 rounded-full border-2 border-white object-cover ${
-                    index === 0 ? "" : "-ml-2"
-                  }`}
+              <div className="mt-6 flex items-center justify-between text-[14px] font-bold">
+                <span className="text-secondary">
+                  {voteDetail.agreedCount}명 찬성
+                </span>
+                <span className="text-[#B0B3BD]">
+                  {voteDetail.pendingCount}명 대기
+                </span>
+              </div>
+
+              <div className="mt-3 h-[10px] overflow-hidden rounded-full bg-[#E6E7EB]">
+                <div
+                  className="h-full rounded-full bg-secondary"
+                  style={{ width: `${progress}%` }}
                 />
-              ))}
-              <span className="-ml-2 inline-flex h-8 min-w-8 items-center justify-center rounded-full border-2 border-white bg-[#D5D6DB] px-1 text-[11px] font-bold text-[#6A6D78]">
-                +1
-              </span>
-            </div>
-          </div>
+              </div>
 
-          <div className="mt-6 flex items-center justify-between text-[14px] font-bold">
-            <span className="text-secondary">
-              {groupAccountVoteProposal.approveCount}명 찬성
-            </span>
-            <span className="text-[#B0B3BD]">
-              {groupAccountVoteProposal.pendingCount}명 대기 중
-            </span>
-          </div>
+              <div className="mt-6 space-y-3">
+                {voteDetail.members.map((member) => (
+                  <div
+                    key={member.userKey}
+                    className="flex items-center justify-between rounded-[16px] bg-[#F8F9FC] px-4 py-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF1FF] text-[13px] font-bold text-primary">
+                        {getInitials(member.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-semibold text-[#2A2E3D]">
+                          {member.name}
+                        </p>
+                        <p className="mt-1 text-[12px] font-medium text-[#98A2B3]">
+                          @{member.userId}
+                        </p>
+                      </div>
+                    </div>
 
-          <div className="mt-3 h-[10px] overflow-hidden rounded-full bg-[#E6E7EB]">
-            <div
-              className="h-full rounded-full bg-secondary"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[12px] font-semibold ${getVoteStatusTone(member.voteStatus)}`}
+                    >
+                      {getVoteStatusLabel(member.voteStatus)}
+                    </span>
+                  </div>
+                ))}
+              </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => navigate("/group-account/vote-success")}
-              className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98]"
-            >
-              <img src={approveIcon} alt="" className="h-7 w-7" />
-              <span className="text-[16px] font-extrabold">찬성</span>
-            </button>
+              {myVoteStatus !== "PENDING" ? (
+                <p className="mt-5 text-center text-[13px] font-medium text-[#8B90A0]">
+                  내 투표: {getVoteStatusLabel(myVoteStatus)}
+                </p>
+              ) : null}
 
-            <button
-              type="button"
-              onClick={() => navigate("/group-account/vote-fail")}
-              className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] border border-[#DFE0E5] bg-[#E8E8EB] text-[#111111] transition-transform active:scale-[0.98]"
-            >
-              <img src={rejectIcon} alt="" className="h-7 w-7" />
-              <span className="text-[16px] font-extrabold">반대</span>
-            </button>
-          </div>
-        </section>
+              <div className="mt-7 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleVote(true)}
+                  disabled={!canVote}
+                  className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <img src={approveIcon} alt="" className="h-7 w-7" />
+                  <span className="text-[16px] font-extrabold">찬성</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleVote(false)}
+                  disabled={!canVote}
+                  className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] border border-[#DFE0E5] bg-[#E8E8EB] text-[#111111] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <img src={rejectIcon} alt="" className="h-7 w-7" />
+                  <span className="text-[16px] font-extrabold">반대</span>
+                </button>
+              </div>
+            </section>
+          </>
+        )}
       </main>
     </div>
   );

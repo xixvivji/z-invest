@@ -1,22 +1,37 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { formatKRW } from "@/pages/group-account/shared/groupAccountUtils";
+import { createGroupInvestVote } from "@/shared/api/group_account";
+import { getMyProfile } from "@/shared/api/profile";
+import type { StockSearchResult } from "@/shared/api/stock";
 import { Button } from "@/shared/ui/button/Button";
 import { Textarea } from "@/shared/ui/textarea";
-import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
-import type { StockSearchResult } from "@/shared/api/stock";
+import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
 
 const quickAmounts = ["100000", "500000", "1000000"] as const;
 
 const quickAmountLabel: Record<(typeof quickAmounts)[number], string> = {
   "100000": "+10만",
   "500000": "+50만",
-  "1000000": "전액",
+  "1000000": "+100만",
 };
+
+function parseGroupId(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 const GroupAccountVotePage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [userKey, setUserKey] = useState<string | null>(null);
+  const [stockCode, setStockCode] = useState("");
   const [stockName, setStockName] = useState("");
   const [proposalTitle, setProposalTitle] = useState("");
   const [amount, setAmount] = useState("0");
@@ -24,27 +39,40 @@ const GroupAccountVotePage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const groupId = parseGroupId(searchParams.get("groupId"));
+  const numericAmount = Number(amount || "0");
   const isSubmitDisabled =
+    !groupId ||
+    !userKey ||
     !stockName.trim() ||
+    !stockCode.trim() ||
     !proposalTitle.trim() ||
-    Number(amount || "0") <= 0 ||
-    !reason.trim();
+    numericAmount <= 0 ||
+    !reason.trim() ||
+    isSubmitting;
 
-  const handleQuickAmountClick = (value: (typeof quickAmounts)[number]) => {
-    setAmount((prev) => String(Number(prev || "0") + Number(value)));
-    setErrorMessage("");
-  };
+  useEffect(() => {
+    let isMounted = true;
 
-  const handleSubmit = () => {
-    if (isSubmitDisabled) {
-      setErrorMessage("모든 항목을 입력해 주세요.");
-      return;
-    }
+    const loadProfile = async () => {
+      try {
+        const profileResponse = await getMyProfile();
+        if (isMounted) {
+          setUserKey(profileResponse.data.userKey ?? null);
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
 
-    setErrorMessage("");
-    navigate("/group-account/vote-progress");
-  };
+    void loadProfile();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -58,6 +86,51 @@ const GroupAccountVotePage = () => {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+
+  const handleQuickAmountClick = (value: (typeof quickAmounts)[number]) => {
+    setAmount((prev) => String(Number(prev || "0") + Number(value)));
+    setErrorMessage("");
+  };
+
+  const handleSubmit = async () => {
+    if (!groupId) {
+      setErrorMessage("제안할 모임을 먼저 선택해 주세요.");
+      return;
+    }
+
+    if (!userKey) {
+      setErrorMessage("사용자 정보를 확인할 수 없습니다.");
+      return;
+    }
+
+    if (isSubmitDisabled) {
+      setErrorMessage("모든 항목을 입력해 주세요.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setErrorMessage("");
+
+      const response = await createGroupInvestVote(groupId, {
+        userKey,
+        title: proposalTitle.trim(),
+        stockCode,
+        stockName,
+        amount: numericAmount,
+        reason: reason.trim(),
+      });
+
+      navigate(
+        `/group-account/vote-progress?voteId=${response.voteId}&groupId=${groupId}`,
+      );
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("투자 제안을 등록하지 못했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -74,17 +147,23 @@ const GroupAccountVotePage = () => {
       <main className="px-4 pb-6 pt-[84px]">
         <section>
           <h1 className="text-[20px] font-semibold tracking-[-0.04em] text-[#20253A]">
-            어디에 투자할까요?
+            어떤 종목을 제안할까요?
           </h1>
           <p className="mt-2 text-[14px] font-semibold leading-6 text-[#8B90A0]">
-            모임 멤버들의 동의를 얻어 투자를 시작해보세요.
+            모임 멤버들의 동의를 받아 공동 투자 제안을 등록할 수 있습니다.
           </p>
         </section>
+
+        {!groupId ? (
+          <section className="mt-6 rounded-[22px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-4 text-[13px] font-medium text-[#C15D5D]">
+            먼저 모임투자 홈에서 제안할 모임을 선택해 주세요.
+          </section>
+        ) : null}
 
         <section className="mt-8 space-y-5">
           <div>
             <label className="mb-3 block text-[14px] font-bold text-[#3A4053]">
-              자산 선택
+              종목 선택
             </label>
             <div className="relative">
               <input
@@ -92,7 +171,7 @@ const GroupAccountVotePage = () => {
                 value={stockName}
                 readOnly
                 onClick={() => setIsSearchModalOpen(true)}
-                placeholder="종목을 선택해주세요"
+                placeholder="종목을 선택해 주세요"
                 className="h-[52px] w-full cursor-pointer rounded-[22px] border border-[#E6E8EF] bg-gray-50 px-5 pr-16 text-[15px] font-semibold text-[#3A4053] outline-none placeholder:text-[#B1B6C6] focus:border-[#8F88F1]"
               />
               <div
@@ -105,6 +184,11 @@ const GroupAccountVotePage = () => {
                 />
               </div>
             </div>
+            {stockCode ? (
+              <p className="mt-2 text-[12px] font-medium text-[#8B90A0]">
+                종목코드 {stockCode}
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -118,7 +202,7 @@ const GroupAccountVotePage = () => {
                 setProposalTitle(event.target.value);
                 setErrorMessage("");
               }}
-              placeholder="투표 제목을 입력해 주세요."
+              placeholder="투표 제목을 입력해 주세요"
               className="h-[52px] w-full rounded-[22px] border border-[#E6E8EF] bg-gray-50 px-5 text-[15px] font-semibold text-[#3A4053] outline-none placeholder:text-[#B1B6C6] focus:border-[#8F88F1]"
             />
           </div>
@@ -144,19 +228,21 @@ const GroupAccountVotePage = () => {
               </span>
             </div>
 
+            <p className="mt-2 text-[12px] font-medium text-[#8B90A0]">
+              입력 금액 ₩{formatKRW(numericAmount)}
+            </p>
+
             <div className="mt-3 flex items-center gap-2">
-              {quickAmounts.map((value) => {
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => handleQuickAmountClick(value)}
-                    className="rounded-full bg-primary px-3 py-1.5 text-[12px] font-bold text-white transition-opacity active:opacity-80"
-                  >
-                    {quickAmountLabel[value]}
-                  </button>
-                );
-              })}
+              {quickAmounts.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => handleQuickAmountClick(value)}
+                  className="rounded-full bg-primary px-3 py-1.5 text-[12px] font-bold text-white transition-opacity active:opacity-80"
+                >
+                  {quickAmountLabel[value]}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -170,7 +256,7 @@ const GroupAccountVotePage = () => {
                 setReason(event.target.value);
                 setErrorMessage("");
               }}
-              placeholder={"이 종목을 추천하는 이유를 짧게 적어주세요\n(선택)"}
+              placeholder="왜 이 종목에 투자하고 싶은지 간단히 설명해 주세요."
               className="min-h-[124px] rounded-[28px] border-[#E6E8EF] bg-gray-50 px-5 py-4 text-[15px] font-semibold text-[#3A4053] placeholder:text-[#B1B6C6] focus:border-[#8F88F1]"
             />
           </div>
@@ -185,11 +271,11 @@ const GroupAccountVotePage = () => {
         <div className="mt-8">
           <Button
             type="button"
-            onClick={handleSubmit}
+            onClick={() => void handleSubmit()}
             disabled={isSubmitDisabled}
             className="h-[54px] w-full rounded-[28px] bg-primary text-[17px] text-white shadow-[0_14px_30px_rgba(111,106,216,0.28)] disabled:bg-[#6F6AD8]/70 disabled:text-white/80 disabled:shadow-[0_14px_30px_rgba(111,106,216,0.18)]"
           >
-            제안 등록하기
+            {isSubmitting ? "등록 중..." : "제안 등록하기"}
           </Button>
         </div>
       </main>
@@ -198,9 +284,13 @@ const GroupAccountVotePage = () => {
         open={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStock={(stock) => {
-          const stockName =
-            typeof stock === "string" ? stock : (stock as StockSearchResult).name;
-          setStockName(stockName);
+          const selectedStock =
+            typeof stock === "string" ? null : (stock as StockSearchResult);
+
+          setStockCode(selectedStock?.code ?? "");
+          setStockName(
+            selectedStock?.name ?? (typeof stock === "string" ? stock : ""),
+          );
           setErrorMessage("");
           setIsSearchModalOpen(false);
         }}

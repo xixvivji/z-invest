@@ -254,29 +254,16 @@ const ProfileHomePage = () => {
                   <div
                     className={`relative overflow-hidden ${currentAccountTheme.innerClass} px-5 py-5`}
                   >
-                    {currentAccountCard.kind === "investment" ? (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[-18px] top-[-10px] h-24 w-24 rotate-45 rounded-[28px] border border-white/10 bg-white/5"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[28px] top-[26px] h-14 w-14 rotate-45 rounded-[18px] border border-white/10 bg-white/5"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          className="absolute right-[-24px] top-[-26px] h-28 w-28 rounded-full bg-white/60 blur-2xl"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute bottom-[-24px] right-[26px] h-24 w-24 rounded-full bg-[#dce9cb]/60 blur-xl"
-                        />
-                      </>
-                    )}
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className="absolute right-[-24px] top-[-26px] h-28 w-28 rounded-full bg-white/60 blur-2xl"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute bottom-[-24px] right-[26px] h-24 w-24 rounded-full bg-[#dce9cb]/60 blur-xl"
+                      />
+                    </>
 
                     <div className="relative flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">

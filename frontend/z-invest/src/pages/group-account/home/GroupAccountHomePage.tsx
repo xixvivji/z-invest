@@ -1,277 +1,195 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type TouchEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
-import { groupAccountInviteFriends } from "@/pages/group-account/shared/groupAccountInviteMock";
-import { Header } from "@/widgets/header/Header";
+import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
+import {
+  formatDate,
+  formatDateTime,
+  formatKRW,
+  getGroupRoleLabel,
+  getGroupStatusLabel,
+  getInitials,
+  getProposalStatusLabel,
+} from "@/pages/group-account/shared/groupAccountUtils";
+import type {
+  GroupAccountsPersonalAccount,
+  GroupAccountSummary,
+  GroupHomeProposal,
+  GroupHomeResponse,
+} from "@/shared/api/group_account";
+import { getGroupAccounts, getGroupHome } from "@/shared/api/group_account";
+import { getMyProfile } from "@/shared/api/profile";
 import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
 import portfolioIcon from "@/shared/assets/icons/portfolio.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { cn } from "@/shared/lib/utils/cn";
 import { Button } from "@/shared/ui/button/Button";
+import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 
-interface GoalSummary {
-  category: string;
-  title: string;
-  ddayLabel: string;
-  currentAmountKRW: number;
-  targetAmountKRW: number;
-  progress: number;
-  startDate: string;
-  imageUrl: string;
+const EMPTY_INVITE_FRIENDS: InviteFriendItem[] = [];
+
+function getProposalStatusClassName(status: string) {
+  switch (status) {
+    case "IN_PROGRESS":
+      return "bg-[#EEF0F5] text-[#6A7083]";
+    case "AWAITING_EXECUTION_CONFIRM":
+      return "bg-[#EEF6FF] text-[#4F79D7]";
+    case "EXECUTED":
+      return "bg-[#E8F7EA] text-[#4B9B67]";
+    case "REJECTED":
+    case "CANCELED":
+      return "bg-[#FFF1F0] text-[#D15D5D]";
+    default:
+      return "bg-[#F4F5F8] text-[#7B8090]";
+  }
 }
 
-interface Member {
-  id: string;
-  name: string;
-  role?: string;
-  imageUrl: string;
-}
+function parseGroupId(value: string | null) {
+  if (!value) {
+    return null;
+  }
 
-interface ProposalItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  time: string;
-  status: string;
-  iconLabel: string;
-  iconClassName: string;
-  statusClassName: string;
-}
-
-interface GroupAccount {
-  id: string;
-  goalSummary: GoalSummary;
-  members: Member[];
-  proposalItems: ProposalItem[];
-}
-
-const groups: GroupAccount[] = [
-  {
-    id: "group1",
-    goalSummary: {
-      category: "여행",
-      title: "제주도 푸른밤 여행",
-      ddayLabel: "D-45일 남음",
-      currentAmountKRW: 1_500_000,
-      targetAmountKRW: 3_000_000,
-      progress: 50,
-      startDate: "2026.01.01",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuCl_Z0X0056Po-3EoBb4GuKHM7Ql3IGrFzkyBri-A8mtuecG0rc0gnO2h5b3XFFQ4HzsZqU5NoO9MXQIT6Yh4n50XCa7dfSoi2ojWyBOYt4MwavYRmzuM6h62ENEYEbYjcUPonFu91YtjJL2tzdG2hfQP0vKTfhuiPGII6NOkK-Uyvi5Wchnws8K-935BKdSSazUmNeeUB7ayPz4uM5YRuLoK7OKizmjb5T8wmBsvfTP66_1Q5v_DxjopKVRvLBSlA9uQS8zo0NHbE",
-    },
-    members: [
-      {
-        id: "me",
-        name: "나",
-        role: "방장",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuCGDFcMPO-k9LhT9bF9GNJ3s9KbP7T2xkyN5SjDyHqBtV1RJ3RD0OEC54Keby_lblSH34XbTcwdkL3HoZcFc_eIfk0QVXTiYcjG7B7U4RZQi-GJGsm0W33wN8YwPnsAyeEMebiVOuFgNeOkZmqw313n8RZF4kOnCqCKUeSg-oaMDfDoc6YrbDXLkuhTptrg_jp6IIBCbMczPaWLdu-wkrdOuDxDtiJMF94W_RiDSK4DaJlPATE17UITxva_pZydb3XbxpDPsDlEC2A",
-      },
-      {
-        id: "minsu",
-        name: "민수",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuAch57E2LyLbcHr68ejmiyUaMqZEvA5EgLMqrCC-3vIxOO3Al0-EP1USdPbKuzUzO1o9gS5M4A3JnYmtizKnevPyVLJLTEIAZLv1W79zqCdn6TYsPiPXSw4Yecyaorp5liRtUYIExOXBHRDmfSFCN5HcjZn_40n67l2hY0RdtmwabDXYKa0Cq4ux3-QD3cjm7EBOpjWwiCCCo4fwR-vEbV8aisvXYM9OgB2YYm95LjTQeKHIUrDgGA6JIEgWZzVrB3m4ihsBx5CnxE",
-      },
-      {
-        id: "jieun",
-        name: "지은",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuDtipGqK4Kb8CUgVA9ulJL2s4Zz8rPsZNePfYXhoDlSMHHaEsnYu8hXpmLo5YE0ZCocuNE9mkzNgipC9o_bZ1mbvP7wOOCvbSmfiFbW9qaAiMOiCry-raUGYI8fcOFYYJ2Smz0rBwZemnL6N7nD_wPoiyY7duTNs3g9Vu8TPVESJrIB8n4b0Bjn7a7soPzujhFERjBSvzdrFeQ4SeNemQfk2TleEbd57mdkhyCHx5-hkDQeuYs9y_hpGKaB1lPz9DZiGes5iemvgoQ",
-      },
-      {
-        id: "hyunu",
-        name: "현우",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuDODNqN1PnPF671DtDRNYBACuct87Cjs9s2E69Z5Gw1QVmC-KC5nE-Bu7xEaatGI8Gfnq2uteiWCcOzcUR6TR6jzxSoXvgfFl1smuF0RhHIuh1RSknT-REf2FXITXhTCYzuZ_C0Xz3mZaw3YDEPSLod_WiPi_oY05Chq-mxsUQQjabLHxSWY9k4AE_TnlVfba-Yk4rxVSwtlO09xAzwPvMR_A_CpgtYVZufJdkRiJVDI2SY2eGnYyW4kfWXFj022KjsmwB-Tmt4Ptg",
-      },
-    ],
-    proposalItems: [
-      {
-        id: "proposal",
-        title: "대한항공 주식 2주 매수",
-        subtitle: "민수님이 제안했습니다.",
-        time: "2시간 전",
-        status: "투표중",
-        iconLabel: "✈",
-        iconClassName: "bg-[#EEF1FF] text-[#6E7FF2]",
-        statusClassName: "bg-[#EEF0F5] text-[#6A7083]",
-      },
-      {
-        id: "deposit",
-        title: "CMA 통장 입금",
-        subtitle: "완료된 투자입니다.",
-        time: "1일 전",
-        status: "완료",
-        iconLabel: "↻",
-        iconClassName: "bg-[#EFF8F0] text-[#78B97C]",
-        statusClassName: "bg-[#E8F7EA] text-[#7CBC7A]",
-      },
-    ],
-  },
-  {
-    id: "group2",
-    goalSummary: {
-      category: "자동차",
-      title: "전기차 구매 펀드",
-      ddayLabel: "D-120일 남음",
-      currentAmountKRW: 3_200_000,
-      targetAmountKRW: 5_000_000,
-      progress: 64,
-      startDate: "2025.11.15",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuCl_Z0X0056Po-3EoBb4GuKHM7Ql3IGrFzkyBri-A8mtuecG0rc0gnO2h5b3XFFQ4HzsZqU5NoO9MXQIT6Yh4n50XCa7dfSoi2ojWyBOYt4MwavYRmzuM6h62ENEYEbYjcUPonFu91YtjJL2tzdG2hfQP0vKTfhuiPGII6NOkK-Uyvi5Wchnws8K-935BKdSSazUmNeeUB7ayPz4uM5YRuLoK7OKizmjb5T8wmBsvfTP66_1Q5v_DxjopKVRvLBSlA9uQS8zo0NHbE",
-    },
-    members: [
-      {
-        id: "me",
-        name: "나",
-        role: "방장",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuCGDFcMPO-k9LhT9bF9GNJ3s9KbP7T2xkyN5SjDyHqBtV1RJ3RD0OEC54Keby_lblSH34XbTcwdkL3HoZcFc_eIfk0QVXTiYcjG7B7U4RZQi-GJGsm0W33wN8YwPnsAyeEMebiVOuFgNeOkZmqw313n8RZF4kOnCqCKUeSg-oaMDfDoc6YrbDXLkuhTptrg_jp6IIBCbMczPaWLdu-wkrdOuDxDtiJMF94W_RiDSK4DaJlPATE17UITxva_pZydb3XbxpDPsDlEC2A",
-      },
-      {
-        id: "sujin",
-        name: "수진",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuDtipGqK4Kb8CUgVA9ulJL2s4Zz8rPsZNePfYXhoDlSMHHaEsnYu8hXpmLo5YE0ZCocuNE9mkzNgipC9o_bZ1mbvP7wOOCvbSmfiFbW9qaAiMOiCry-raUGYI8fcOFYYJ2Smz0rBwZemnL6N7nD_wPoiyY7duTNs3g9Vu8TPVESJrIB8n4b0Bjn7a7soPzujhFERjBSvzdrFeQ4SeNemQfk2TleEbd57mdkhyCHx5-hkDQeuYs9y_hpGKaB1lPz9DZiGes5iemvgoQ",
-      },
-    ],
-    proposalItems: [
-      {
-        id: "ev-proposal",
-        title: "테슬라 모델 Y 2주 구매",
-        subtitle: "수진님이 제안했습니다.",
-        time: "30분 전",
-        status: "투표중",
-        iconLabel: "🚗",
-        iconClassName: "bg-[#FFE4F0] text-[#F26E63]",
-        statusClassName: "bg-[#EEF0F5] text-[#6A7083]",
-      },
-    ],
-  },
-  {
-    id: "group3",
-    goalSummary: {
-      category: "교육",
-      title: "연 1회 온라인 강의",
-      ddayLabel: "D-30일 남음",
-      currentAmountKRW: 800_000,
-      targetAmountKRW: 1_000_000,
-      progress: 80,
-      startDate: "2025.12.05",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuCl_Z0X0056Po-3EoBb4GuKHM7Ql3IGrFzkyBri-A8mtuecG0rc0gnO2h5b3XFFQ4HzsZqU5NoO9MXQIT6Yh4n50XCa7dfSoi2ojWyBOYt4MwavYRmzuM6h62ENEYEbYjcUPonFu91YtjJL2tzdG2hfQP0vKTfhuiPGII6NOkK-Uyvi5Wchnws8K-935BKdSSazUmNeeUB7ayPz4uM5YRuLoK7OKizmjb5T8wmBsvfTP66_1Q5v_DxjopKVRvLBSlA9uQS8zo0NHbE",
-    },
-    members: [
-      {
-        id: "me",
-        name: "나",
-        role: "방장",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuCGDFcMPO-k9LhT9bF9GNJ3s9KbP7T2xkyN5SjDyHqBtV1RJ3RD0OEC54Keby_lblSH34XbTcwdkL3HoZcFc_eIfk0QVXTiYcjG7B7U4RZQi-GJGsm0W33wN8YwPnsAyeEMebiVOuFgNeOkZmqw313n8RZF4kOnCqCKUeSg-oaMDfDoc6YrbDXLkuhTptrg_jp6IIBCbMczPaWLdu-wkrdOuDxDtiJMF94W_RiDSK4DaJlPATE17UITxva_pZydb3XbxpDPsDlEC2A",
-      },
-      {
-        id: "taesoo",
-        name: "태수",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuAch57E2LyLbcHr68ejmiyUaMqZEvA5EgLMqrCC-3vIxOO3Al0-EP1USdPbKuzUzO1o9gS5M4A3JnYmtizKnevPyVLJLTEIAZLv1W79zqCdn6TYsPiPXSw4Yecyaorp5liRtUYIExOXBHRDmfSFCN5HcjZn_40n67l2hY0RdtmwabDXYKa0Cq4ux3-QD3cjm7EBOpjWwiCCCo4fwR-vEbV8aisvXYM9OgB2YYm95LjTQeKHIUrDgGA6JIEgWZzVrB3m4ihsBx5CnxE",
-      },
-      {
-        id: "min",
-        name: "민",
-        imageUrl:
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuDODNqN1PnPF671DtDRNYBACuct87Cjs9s2E69Z5Gw1QVmC-KC5nE-Bu7xEaatGI8Gfnq2uteiWCcOzcUR6TR6jzxSoXvgfFl1smuF0RhHIuh1RSknT-REf2FXITXhTCYzuZ_C0Xz3mZaw3YDEPSLod_WiPi_oY05Chq-mxsUQQjabLHxSWY9k4AE_TnlVfba-Yk4rxVSwtlO09xAzwPvMR_A_CpgtYVZufJdkRiJVDI2SY2eGnYyW4kfWXFj022KjsmwB-Tmt4Ptg",
-      },
-    ],
-    proposalItems: [
-      {
-        id: "edu-proposal",
-        title: "데이터 분석 심화 과정 수강",
-        subtitle: "태수님이 제안했습니다.",
-        time: "5시간 전",
-        status: "투표중",
-        iconLabel: "📚",
-        iconClassName: "bg-[#E8EFF8] text-[#6E7FF2]",
-        statusClassName: "bg-[#EEF0F5] text-[#6A7083]",
-      },
-    ],
-  },
-];
-
-function formatKRW(value: number) {
-  return new Intl.NumberFormat("ko-KR").format(Math.round(value));
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 const GroupAccountHomePage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [invitedIds, setInvitedIds] = useState<string[]>([]);
-  const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isListLoading, setIsListLoading] = useState(true);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [userKey, setUserKey] = useState<string | null>(null);
+  const [personalAccount, setPersonalAccount] =
+    useState<Partial<GroupAccountsPersonalAccount> | null>(null);
+  const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
+  const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
+  const [currentGroupDetail, setCurrentGroupDetail] =
+    useState<GroupHomeResponse | null>(null);
 
-  const currentGroup = groups[currentGroupIndex];
+  const requestedGroupId = parseGroupId(searchParams.get("groupId"));
+  const currentGroup =
+    groups.find((group) => group.groupId === currentGroupId) ?? null;
+  const currentGroupIndex = currentGroup
+    ? groups.findIndex((group) => group.groupId === currentGroup.groupId)
+    : -1;
+  const proposalItems: GroupHomeProposal[] =
+    currentGroupDetail?.recentProposals ?? [];
 
-  const toggleInvite = (friendId: string) => {
-    setInvitedIds((prev) =>
-      prev.includes(friendId)
-        ? prev.filter((id) => id !== friendId)
-        : [...prev, friendId],
-    );
-  };
+  useEffect(() => {
+    let isMounted = true;
 
-  const openInviteModal = () => {
-    setInviteModalOpen(true);
-  };
+    const loadGroups = async () => {
+      try {
+        setIsListLoading(true);
+        setErrorMessage("");
 
-  const closeInviteModal = () => {
-    setInviteModalOpen(false);
-  };
+        const profileResponse = await getMyProfile();
+        const nextUserKey = profileResponse.data.userKey;
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
-  };
+        if (!nextUserKey) {
+          throw new Error("금융 userKey가 없습니다.");
+        }
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    setTouchEnd(e.changedTouches[0].clientX);
-    handleSwipe();
-  };
+        const accounts = await getGroupAccounts(nextUserKey);
+        if (!isMounted) {
+          return;
+        }
 
-  const handleSwipe = () => {
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > 50;
-    const isRightSwipe = distance < -50;
+        setUserKey(nextUserKey);
+        setPersonalAccount(accounts.personal ?? null);
+        setGroups(accounts.groups ?? []);
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        console.error(error);
+        setErrorMessage("모임 계좌 정보를 불러오지 못했습니다.");
+        setGroups([]);
+      } finally {
+        if (isMounted) {
+          setIsListLoading(false);
+        }
+      }
+    };
+
+    void loadGroups();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (groups.length === 0) {
+      setCurrentGroupId(null);
+      setCurrentGroupDetail(null);
+      return;
+    }
 
     if (
-      (isLeftSwipe && currentGroupIndex < groups.length - 1) ||
-      (isRightSwipe && currentGroupIndex > 0)
+      requestedGroupId &&
+      groups.some((group) => group.groupId === requestedGroupId)
     ) {
-      setIsTransitioning(true);
-      setTimeout(() => {
-        if (isLeftSwipe && currentGroupIndex < groups.length - 1) {
-          setCurrentGroupIndex(currentGroupIndex + 1);
-        }
-        if (isRightSwipe && currentGroupIndex > 0) {
-          setCurrentGroupIndex(currentGroupIndex - 1);
-        }
-        setIsTransitioning(false);
-      }, 150);
+      setCurrentGroupId(requestedGroupId);
+      return;
     }
-  };
 
-  const handleDotClick = (index: number) => {
-    if (index !== currentGroupIndex) {
-      setIsTransitioning(true);
-      setTimeout(() => {
-        setCurrentGroupIndex(index);
-        setIsTransitioning(false);
-      }, 150);
+    if (
+      currentGroupId &&
+      groups.some((group) => group.groupId === currentGroupId)
+    ) {
+      return;
     }
-  };
+
+    const fallbackGroupId = groups[0].groupId;
+    setCurrentGroupId(fallbackGroupId);
+    setSearchParams({ groupId: String(fallbackGroupId) }, { replace: true });
+  }, [currentGroupId, groups, requestedGroupId, setSearchParams]);
+
+  useEffect(() => {
+    if (!currentGroupId || !userKey) {
+      setCurrentGroupDetail(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadGroupDetail = async () => {
+      try {
+        setIsDetailLoading(true);
+        const detail = await getGroupHome(currentGroupId, userKey);
+
+        if (isMounted) {
+          setCurrentGroupDetail(detail);
+        }
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        console.error(error);
+        setErrorMessage("선택한 모임 상세 정보를 불러오지 못했습니다.");
+        setCurrentGroupDetail(null);
+      } finally {
+        if (isMounted) {
+          setIsDetailLoading(false);
+        }
+      }
+    };
+
+    void loadGroupDetail();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentGroupId, userKey]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -286,7 +204,42 @@ const GroupAccountHomePage = () => {
     };
   }, []);
 
-  const proposalItems = currentGroup.proposalItems;
+  const changeGroup = (groupId: number) => {
+    setCurrentGroupId(groupId);
+    setSearchParams({ groupId: String(groupId) }, { replace: true });
+  };
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    setTouchStartX(event.targetTouches[0]?.clientX ?? null);
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX === null || currentGroupIndex < 0) {
+      return;
+    }
+
+    const distance = touchStartX - (event.changedTouches[0]?.clientX ?? 0);
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (isLeftSwipe && currentGroupIndex < groups.length - 1) {
+      changeGroup(groups[currentGroupIndex + 1].groupId);
+    }
+
+    if (isRightSwipe && currentGroupIndex > 0) {
+      changeGroup(groups[currentGroupIndex - 1].groupId);
+    }
+
+    setTouchStartX(null);
+  };
+
+  const toggleInvite = (friendId: string) => {
+    setInvitedIds((prev) =>
+      prev.includes(friendId)
+        ? prev.filter((id) => id !== friendId)
+        : [...prev, friendId],
+    );
+  };
 
   return (
     <div className="min-h-screen bg-white/80 pb-1">
@@ -311,7 +264,7 @@ const GroupAccountHomePage = () => {
               type="button"
               onClick={() => navigate("/group-account/list")}
               className="flex h-10 w-10 items-center justify-center text-[#2C3143] active:opacity-60"
-              aria-label="설정 열기"
+              aria-label="모임 관리"
             >
               <span
                 className="h-5 w-5 bg-current"
@@ -322,247 +275,324 @@ const GroupAccountHomePage = () => {
         />
 
         <main className="px-4 pb-6 pt-[72px]">
-          <section
-            className="overflow-hidden rounded-[26px] transition-all duration-300"
-            style={{
-              opacity: isTransitioning ? 0.5 : 1,
-              transform: isTransitioning ? "translateX(8px)" : "translateX(0)",
-            }}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <div className="relative h-[180px]">
-              <img
-                src={currentGroup.goalSummary.imageUrl}
-                alt={currentGroup.goalSummary.title}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#182133]/68 via-[#182133]/18 to-[#EDF3FA]/10" />
-
-              <div className="absolute left-6 top-[70px] rounded-full bg-secondary px-5 py-1 text-[12px] font-bold text-gray-100">
-                {currentGroup.goalSummary.category}
-              </div>
-
-              <div className="absolute inset-x-0 bottom-0 px-6 pb-5">
-                <h2 className="text-[18px] font-bold tracking-[-0.04em] text-white drop-shadow-sm">
-                  {currentGroup.goalSummary.title} 🍊
-                </h2>
-                <p className="mt-1 text-[14px] font-semibold text-white/80">
-                  {currentGroup.goalSummary.ddayLabel}
-                </p>
-              </div>
+          {errorMessage ? (
+            <div className="mb-4 rounded-[20px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
+              {errorMessage}
             </div>
-          </section>
+          ) : null}
 
-          <div className="mt-4 flex justify-center gap-2">
-            {groups.map((_, index) => (
-              <button
-                key={index}
+          {isListLoading ? (
+            <section className="rounded-[26px] border border-[#ECECF1] bg-white px-6 py-8 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+              <p className="text-[15px] font-medium text-[#8B90A0]">
+                모임 계좌를 불러오는 중입니다.
+              </p>
+            </section>
+          ) : null}
+
+          {!isListLoading && !currentGroup ? (
+            <section className="rounded-[26px] border border-[#ECECF1] bg-white px-6 py-8 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+              <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#20253A]">
+                참여 중인 모임이 없습니다
+              </h2>
+              <p className="mt-2 text-[14px] font-medium text-[#8B90A0]">
+                모임을 새로 만들거나 초대를 수락하면 이 화면에 표시됩니다.
+              </p>
+              <Button
                 type="button"
-                onClick={() => handleDotClick(index)}
-                className={`transition-all duration-300 ${
-                  index === currentGroupIndex
-                    ? "h-2 w-6 rounded-full bg-secondary"
-                    : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
-                }`}
-                aria-label={`그룹 ${index + 1}`}
-              />
-            ))}
-          </div>
-
-          <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-5 shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
-            <p className="text-[14px] font-semibold text-[#9AA1B4]">
-              현재 모인 금액
-            </p>
-
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <p className="text-[26px] font-extrabold tracking-[-0.04em] text-[#171C31]">
-                ₩{formatKRW(currentGroup.goalSummary.currentAmountKRW)}
-              </p>
-              <p className="text-[18px] font-bold text-secondary">
-                {currentGroup.goalSummary.progress}%
-              </p>
-            </div>
-
-            <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#ECEEF3]">
-              <div
-                className="h-full rounded-full bg-secondary"
-                style={{ width: `${currentGroup.goalSummary.progress}%` }}
-              />
-            </div>
-
-            <div className="mt-4 flex items-center justify-between text-[13px] font-semibold">
-              <p className="text-[#B4BACC]">
-                시작일 {currentGroup.goalSummary.startDate}
-              </p>
-              <p className="text-[#596078]">
-                목표 ₩{formatKRW(currentGroup.goalSummary.targetAmountKRW)}
-              </p>
-            </div>
-          </section>
-
-          <section className="mt-5 flex justify-end gap-2">
-            <Link
-              to="/portfolio/group"
-              className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-primary"
-            >
-              <img
-                src={portfolioIcon}
-                alt=""
-                aria-hidden="true"
-                className="h-3.5 w-3.5"
-                style={{
-                  filter:
-                    "invert(37%) sepia(71%) saturate(1.5) hue-rotate(229deg)",
-                }}
-              />
-              포트폴리오
-            </Link>
-
-            <Link
-              to="/transfer/history"
-              className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
-            >
-              <img
-                src={sendIcon}
-                alt=""
-                aria-hidden="true"
-                className="h-3.5 w-3.5 object-contain"
-              />
-              이체 내역
-            </Link>
-          </section>
-
-          <section className="mt-9">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[18px] font-bold tracking-[-0.03em] text-[#20253A]">
-                  함께하는 멤버
-                </h2>
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#E8EBF3] px-1.5 text-[12px] font-bold text-[#6A7083]">
-                  {currentGroup.members.length}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={openInviteModal}
-                className="text-[15px] font-bold text-primary active:opacity-70"
+                width="fit"
+                onClick={() => navigate("/group-account/create")}
+                className="mt-6 h-[46px] rounded-full px-6 text-[15px] shadow-[0_12px_24px_rgba(123,120,223,0.24)]"
               >
-                초대하기 +
-              </button>
-            </div>
+                새 모임 만들기
+              </Button>
+            </section>
+          ) : null}
 
-            <div className="flex items-start justify-between gap-6">
-              {currentGroup.members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex min-w-0 flex-1 flex-col items-center"
-                >
-                  <div
-                    className={`relative h-16 w-16 ${
-                      member.role
-                        ? "rounded-full ring-[3px] ring-primary/80 ring-offset-2 ring-offset-white"
-                        : ""
-                    }`}
-                  >
-                    <img
-                      src={member.imageUrl}
-                      alt={member.name}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                    {member.role ? (
-                      <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
-                        {member.role}
+          {currentGroup ? (
+            <>
+              <section
+                className="overflow-hidden rounded-[26px]"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
+                <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold text-white/90">
+                        {getGroupStatusLabel(currentGroup.status)}
                       </span>
-                    ) : null}
-                  </div>
-                  <span className="mt-2 text-sm font-semibold text-[#53596D]">
-                    {member.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-10">
-            <div className="mb-5 flex items-center gap-5">
-              <button
-                type="button"
-                className="text-[18px] font-bold tracking-[-0.03em] text-[#171C31]"
-              >
-                투자 제안
-              </button>
-              <button
-                type="button"
-                className="text-[15px] font-semibold text-[#B1B6C6]"
-              >
-                최근 활동
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {proposalItems.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/group-account/vote"
-                  className="flex items-center gap-4 rounded-[26px] border border-[#EBECF1] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(31,34,53,0.03)]"
-                >
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[20px] font-semibold ${item.iconClassName}`}
-                  >
-                    {item.title.charAt(0)}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="truncate text-[15px] font-bold text-[#3A4053]">
-                        {item.title}
-                      </p>
-                      <p className="shrink-0 text-[13px] font-semibold text-[#B1B6C6]">
-                        {item.time}
-                      </p>
+                      <span className="rounded-full bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
+                        {currentGroup.leaderUserKey === userKey
+                          ? "내가 방장"
+                          : "참여 중"}
+                      </span>
                     </div>
-                    <p className="mt-1 text-[12px] font-semibold text-[#B1B6C6]">
-                      {item.subtitle}
+
+                    <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
+                      Group Account
+                    </p>
+                    <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
+                      {currentGroup.groupName}
+                    </h2>
+                    <p className="mt-3 text-[14px] font-medium text-white/80">
+                      {currentGroup.stockAccountName}
+                    </p>
+                    <p className="mt-1 text-[12px] font-medium text-white/65">
+                      {currentGroup.stockAccountNumber}
                     </p>
                   </div>
+                </div>
+              </section>
 
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold ${item.statusClassName}`}
-                  >
-                    {item.status}
-                  </span>
+              <div className="mt-4 flex justify-center gap-2">
+                {groups.map((group, index) => (
+                  <button
+                    key={group.groupId}
+                    type="button"
+                    onClick={() => changeGroup(group.groupId)}
+                    className={`transition-all duration-300 ${
+                      index === currentGroupIndex
+                        ? "h-2 w-6 rounded-full bg-secondary"
+                        : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
+                    }`}
+                    aria-label={`${group.groupName} 선택`}
+                  />
+                ))}
+              </div>
+
+              <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-5 shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+                <p className="text-[14px] font-semibold text-[#9AA1B4]">
+                  모임 예수금
+                </p>
+
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <p className="text-[26px] font-extrabold tracking-[-0.04em] text-[#171C31]">
+                    ₩{formatKRW(currentGroup.cashBalance)}
+                  </p>
+                  <p className="text-[16px] font-bold text-secondary">
+                    {currentGroupDetail?.memberCount ?? 0}명 참여
+                  </p>
+                </div>
+
+                <div className="mt-5 space-y-3 rounded-[22px] bg-[#F7F8FB] px-4 py-4">
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="font-medium text-[#9AA1B4]">개설일</span>
+                    <span className="font-semibold text-[#40465A]">
+                      {formatDate(currentGroup.createdAt)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="font-medium text-[#9AA1B4]">
+                      대표 개인계좌
+                    </span>
+                    <span className="font-semibold text-[#40465A]">
+                      {personalAccount?.accountNo ?? "-"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="font-medium text-[#9AA1B4]">내 역할</span>
+                    <span className="font-semibold text-[#40465A]">
+                      {getGroupRoleLabel(
+                        currentGroup.leaderUserKey === userKey
+                          ? "LEADER"
+                          : "MEMBER",
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <section className="mt-5 flex justify-end gap-2">
+                <Link
+                  to="/portfolio/group"
+                  className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-primary"
+                >
+                  <img
+                    src={portfolioIcon}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                    style={{
+                      filter:
+                        "invert(37%) sepia(71%) saturate(1.5) hue-rotate(229deg)",
+                    }}
+                  />
+                  포트폴리오
                 </Link>
-              ))}
-            </div>
-          </section>
 
-          <section className="flex justify-center px-6 pb-2 pt-12">
-            <Button
-              type="button"
-              width="fit"
-              onClick={() => navigate("/group-account/vote")}
-              className="h-[46px] w-[174px] rounded-full bg-primary px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
-            >
-              <img
-                src={investSuggestIcon}
-                alt=""
-                className="mr-2 h-[15px] w-[15px] shrink-0"
-                aria-hidden="true"
-              />
-              투자 제안하기
-            </Button>
-          </section>
+                <Link
+                  to="/transfer/history"
+                  className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
+                >
+                  <img
+                    src={sendIcon}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 object-contain"
+                  />
+                  이체 내역
+                </Link>
+              </section>
+
+              <section className="mt-9">
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[18px] font-bold tracking-[-0.03em] text-[#20253A]">
+                      함께하는 멤버
+                    </h2>
+                    <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#E8EBF3] px-1.5 text-[12px] font-bold text-[#6A7083]">
+                      {currentGroupDetail?.memberCount ?? 0}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setInviteModalOpen(true)}
+                    className="text-[15px] font-bold text-primary active:opacity-70"
+                  >
+                    초대하기 +
+                  </button>
+                </div>
+
+                {isDetailLoading ? (
+                  <div className="rounded-[24px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                    멤버 정보를 불러오는 중입니다.
+                  </div>
+                ) : currentGroupDetail?.members.length ? (
+                  <div className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+                    {currentGroupDetail.members.map((member) => {
+                      const isLeader = member.role === "LEADER";
+
+                      return (
+                        <div
+                          key={member.userKey}
+                          className="flex min-w-0 flex-col items-center"
+                        >
+                          <div
+                            className={cn(
+                              "relative flex h-16 w-16 items-center justify-center rounded-full bg-[#EEF1FF] text-[16px] font-bold text-primary",
+                              isLeader &&
+                                "ring-[3px] ring-primary/80 ring-offset-2 ring-offset-white",
+                            )}
+                          >
+                            {getInitials(member.name)}
+                            {isLeader ? (
+                              <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
+                                방장
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="mt-3 truncate text-sm font-semibold text-[#53596D]">
+                            {member.name}
+                          </span>
+                          <span className="mt-1 truncate text-[12px] font-medium text-[#A0A6B6]">
+                            @{member.userId}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                    표시할 멤버 정보가 없습니다.
+                  </div>
+                )}
+              </section>
+
+              <section className="mt-10">
+                <div className="mb-5 flex items-center gap-5">
+                  <button
+                    type="button"
+                    className="text-[18px] font-bold tracking-[-0.03em] text-[#171C31]"
+                  >
+                    투자 제안
+                  </button>
+                  <button
+                    type="button"
+                    className="text-[15px] font-semibold text-[#B1B6C6]"
+                  >
+                    최근 활동
+                  </button>
+                </div>
+
+                {isDetailLoading ? (
+                  <div className="rounded-[24px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                    최근 투자 제안을 불러오는 중입니다.
+                  </div>
+                ) : proposalItems.length ? (
+                  <div className="space-y-4">
+                    {proposalItems.map((item) => (
+                      <Link
+                        key={item.voteId}
+                        to={`/group-account/vote-progress?voteId=${item.voteId}&groupId=${currentGroup.groupId}`}
+                        className="flex items-center gap-4 rounded-[26px] border border-[#EBECF1] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(31,34,53,0.03)]"
+                      >
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EEF1FF] text-[18px] font-semibold text-primary">
+                          {item.stockName.charAt(0)}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="truncate text-[15px] font-bold text-[#3A4053]">
+                              {item.stockName} · ₩{formatKRW(item.amount)}
+                            </p>
+                            <p className="shrink-0 text-[12px] font-semibold text-[#B1B6C6]">
+                              {formatDateTime(item.createdAt)}
+                            </p>
+                          </div>
+                          <p className="mt-1 text-[12px] font-semibold text-[#B1B6C6]">
+                            {item.title}
+                          </p>
+                          <p className="mt-1 text-[12px] font-medium text-[#9AA1B4]">
+                            찬성 {item.agreedCount}명 · 대기 {item.pendingCount}명
+                          </p>
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold ${getProposalStatusClassName(item.status)}`}
+                        >
+                          {getProposalStatusLabel(item.status)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                    아직 등록된 투자 제안이 없습니다.
+                  </div>
+                )}
+              </section>
+
+              <section className="flex justify-center px-6 pb-2 pt-12">
+                <Button
+                  type="button"
+                  width="fit"
+                  onClick={() =>
+                    navigate(`/group-account/vote?groupId=${currentGroup.groupId}`)
+                  }
+                  className="h-[46px] w-[174px] rounded-full bg-primary px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
+                >
+                  <img
+                    src={investSuggestIcon}
+                    alt=""
+                    className="mr-2 h-[15px] w-[15px] shrink-0"
+                    aria-hidden="true"
+                  />
+                  투자 제안하기
+                </Button>
+              </section>
+            </>
+          ) : null}
         </main>
       </div>
 
       <InviteMembersModal
         open={inviteModalOpen}
-        friends={groupAccountInviteFriends}
+        friends={EMPTY_INVITE_FRIENDS}
         invitedIds={invitedIds}
         onToggleInvite={toggleInvite}
-        onClose={closeInviteModal}
+        onClose={() => setInviteModalOpen(false)}
       />
     </div>
   );

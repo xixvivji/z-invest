@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import searchIcon from "@/shared/assets/icons/search.svg";
 import { cn } from "@/shared/lib/utils/cn";
-import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountInviteMock";
+import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
 
 interface InviteMembersModalProps {
   open: boolean;
