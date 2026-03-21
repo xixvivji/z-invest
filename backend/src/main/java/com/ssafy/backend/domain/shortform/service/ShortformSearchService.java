@@ -111,6 +111,12 @@ public class ShortformSearchService {
 
         AppUser uploader = uploaderMap.get(s.getUploaderId());
 
+        String uploaderProfileImageUrl = null;
+        if (uploader != null && uploader.getProfileImageKey() != null) {
+            uploaderProfileImageUrl = s3Uploader.generatePresignedGetUrl(
+                    uploader.getProfileImageKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
+        }
+
         return ShortformFeedItemResponse.builder()
                 .shortformId(s.getId())
                 .videoUrl(videoUrl)
@@ -121,7 +127,7 @@ public class ShortformSearchService {
                 .likeCount(s.getLikeCount())
                 .viewCount(s.getViewCount())
                 .isLiked(likedSet.contains(s.getId()))
-                .uploaderInfo(uploader != null ? UploaderInfoResponse.from(uploader) : null)
+                .uploaderInfo(uploader != null ? UploaderInfoResponse.from(uploader, uploaderProfileImageUrl) : null)
                 .build();
     }
 

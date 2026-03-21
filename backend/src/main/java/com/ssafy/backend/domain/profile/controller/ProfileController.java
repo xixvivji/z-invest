@@ -1,13 +1,18 @@
 package com.ssafy.backend.domain.profile.controller;
 
 import com.ssafy.backend.domain.profile.dto.FollowStatusResponse;
+import com.ssafy.backend.domain.profile.dto.ProfileImagePresignRequest;
+import com.ssafy.backend.domain.profile.dto.ProfileImagePresignResponse;
 import com.ssafy.backend.domain.profile.dto.ProfileResponse;
+import com.ssafy.backend.domain.profile.dto.ProfileUpdateRequest;
 import com.ssafy.backend.domain.profile.service.FollowService;
 import com.ssafy.backend.domain.profile.service.ProfileQueryService;
+import com.ssafy.backend.domain.profile.service.ProfileUpdateService;
 import com.ssafy.backend.global.response.ApiResponse;
 import com.ssafy.backend.global.response.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +20,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +33,7 @@ public class ProfileController {
 
     private final ProfileQueryService profileQueryService;
     private final FollowService followService;
+    private final ProfileUpdateService profileUpdateService;
 
     @Operation(
             summary = "내 프로필 조회",
@@ -39,6 +47,31 @@ public class ProfileController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<ProfileResponse>> getMyProfile(@AuthenticationPrincipal String userId) {
         return ApiResponses.ok(profileQueryService.getMyProfile(userId));
+    }
+
+    @Operation(
+            summary = "내 프로필 수정",
+            description = "이름(닉네임)과 프로필 이미지 S3 키를 수정합니다. profileImageKey를 null로 보내면 이미지를 변경하지 않습니다."
+    )
+    @PutMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> updateMyProfile(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody ProfileUpdateRequest request
+    ) {
+        profileUpdateService.updateProfile(userId, request);
+        return ApiResponses.ok(null);
+    }
+
+    @Operation(
+            summary = "프로필 이미지 업로드용 Presigned PUT URL 발급",
+            description = "S3에 직접 업로드할 수 있는 presigned PUT URL과 S3 키를 반환합니다. 업로드 후 PUT /me 로 s3Key를 저장하세요."
+    )
+    @PostMapping("/me/profile-image/presigned")
+    public ResponseEntity<ApiResponse<ProfileImagePresignResponse>> getProfileImagePresignedUrl(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody ProfileImagePresignRequest request
+    ) {
+        return ApiResponses.ok(profileUpdateService.generateProfileImagePresignedUrl(userId, request));
     }
 
     @Operation(

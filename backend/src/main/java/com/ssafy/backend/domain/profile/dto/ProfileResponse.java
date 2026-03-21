@@ -9,6 +9,7 @@ public record ProfileResponse(
         String email,
         String name,
         String provider,
+        String profileImageUrl,
         String userKey,
         String userId,
         String financeLinkStatus,
