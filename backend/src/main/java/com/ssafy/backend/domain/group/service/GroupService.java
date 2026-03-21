@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -628,7 +629,14 @@ public class GroupService {
     }
 
     private String generateStockAccountNumber() {
-        return "GSA-" + System.currentTimeMillis();
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String accountNumber = String.format("%016d",
+                    ThreadLocalRandom.current().nextLong(100_000_000_000_000L, 1_000_000_000_000_000L));
+            if (!groupRepository.existsByStockAccountNumber(accountNumber)) {
+                return accountNumber;
+            }
+        }
+        throw new IllegalStateException("Failed to generate a unique group stock account number.");
     }
 
     private Map<String, Object> toGroupSummary(Group group) {
