@@ -1,23 +1,40 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  getMyProfile,
+  getProfileImagePresignedUrl,
+  updateMyProfile,
+} from "@/shared/api/profile";
 
 const INTRO_LIMIT = 50;
 
 const ProfileEditPage = () => {
-  const [nickname, setNickname] = useState("");
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
   const [intro, setIntro] = useState("");
   const [isProfilePublic, setIsProfilePublic] = useState(true);
-  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [currentProfileImageUrl, setCurrentProfileImageUrl] = useState<
+    string | null
+  >(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
 
-  const introCount = intro.length;
+  useEffect(() => {
+    getMyProfile().then((res) => {
+      setName(res.data.name);
+      setCurrentProfileImageUrl(res.data.profileImageUrl ?? null);
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
-      if (profileImageUrl) {
-        URL.revokeObjectURL(profileImageUrl);
+      if (previewImageUrl) {
+        URL.revokeObjectURL(previewImageUrl);
       }
     };
-  }, [profileImageUrl]);
+  }, [previewImageUrl]);
 
   const openProfileImagePicker = () => {
     profileImageInputRef.current?.click();
@@ -27,18 +44,54 @@ const ProfileEditPage = () => {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    if (!file) {
-      return;
+    if (!file) return;
+
+    if (previewImageUrl) {
+      URL.revokeObjectURL(previewImageUrl);
     }
 
-    if (profileImageUrl) {
-      URL.revokeObjectURL(profileImageUrl);
-    }
-
-    const nextImageUrl = URL.createObjectURL(file);
-    setProfileImageUrl(nextImageUrl);
+    setPreviewImageUrl(URL.createObjectURL(file));
+    setSelectedFile(file);
     event.target.value = "";
   };
+
+  const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      let profileImageKey: string | null = null;
+
+      if (selectedFile) {
+        const contentType = selectedFile.type || "image/jpeg";
+        const presignRes = await getProfileImagePresignedUrl(
+          selectedFile.name,
+          contentType,
+        );
+        const { presignedPutUrl, s3Key } = presignRes.data;
+
+        const uploadRes = await fetch(presignedPutUrl, {
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+          body: selectedFile,
+        });
+        if (!uploadRes.ok) {
+          throw new Error(`S3 업로드 실패: ${uploadRes.status}`);
+        }
+
+        profileImageKey = s3Key;
+      }
+
+      await updateMyProfile({ name, profileImageKey });
+      navigate(-1);
+    } catch (e) {
+      console.error("프로필 저장 실패", e);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const displayImageUrl = previewImageUrl ?? currentProfileImageUrl;
+  const introCount = intro.length;
 
   return (
     <section className="min-h-[calc(100vh-68px)] bg-white pb-8">
@@ -51,10 +104,10 @@ const ProfileEditPage = () => {
               className="relative rounded-full focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2"
               aria-label="프로필 사진 변경"
             >
-              {profileImageUrl ? (
+              {displayImageUrl ? (
                 <img
-                  src={profileImageUrl}
-                  alt="선택한 프로필 사진"
+                  src={displayImageUrl}
+                  alt="프로필 사진"
                   className="h-24 w-24 rounded-full object-cover shadow-lg"
                 />
               ) : (
@@ -69,7 +122,7 @@ const ProfileEditPage = () => {
             <input
               ref={profileImageInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={handleProfileImageChange}
             />
@@ -82,8 +135,8 @@ const ProfileEditPage = () => {
               닉네임
             </span>
             <input
-              value={nickname}
-              onChange={(event) => setNickname(event.target.value)}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
               maxLength={20}
               placeholder="닉네임을 입력하세요"
               className="h-14 w-full rounded-2xl border-none bg-slate-100 px-4 text-base font-semibold text-slate-900 outline-none ring-2 ring-transparent transition focus:ring-secondary"
@@ -132,9 +185,11 @@ const ProfileEditPage = () => {
 
           <button
             type="button"
-            className="mt-2 h-14 w-full rounded-2xl bg-secondary text-base font-semibold text-white shadow-[0_8px_18px_rgba(99,89,197,0.35)]"
+            onClick={handleSave}
+            disabled={isSaving}
+            className="mt-2 h-14 w-full rounded-2xl bg-secondary text-base font-semibold text-white shadow-[0_8px_18px_rgba(99,89,197,0.35)] disabled:opacity-60"
           >
-            저장하기
+            {isSaving ? "저장 중..." : "저장하기"}
           </button>
         </div>
       </div>

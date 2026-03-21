@@ -17,6 +17,7 @@ import com.ssafy.backend.domain.profile.dto.ProfileInvestmentAccountSummaryRespo
 import com.ssafy.backend.domain.profile.dto.ProfileResponse;
 import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
 import com.ssafy.backend.global.exception.NotFoundException;
+import com.ssafy.backend.global.s3.S3Uploader;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ProfileQueryService {
 
+    private static final long PROFILE_IMAGE_PRESIGNED_EXPIRE_SECONDS = 86400L;
+
     private final AppUserRepository appUserRepository;
     private final MemberRepository memberRepository;
     private final AccountRepository accountRepository;
@@ -34,6 +37,7 @@ public class ProfileQueryService {
     private final UserFollowRepository userFollowRepository;
     private final AppUserResolver appUserResolver;
     private final InvestmentAccountRepository investmentAccountRepository;
+    private final S3Uploader s3Uploader;
 
     @Transactional(readOnly = true)
     public ProfileResponse getMyProfile(String userId) {
@@ -73,11 +77,16 @@ public class ProfileQueryService {
             investmentAccount = ProfileInvestmentAccountSummaryResponse.from(linkedInvestmentAccount);
         }
 
+        String profileImageUrl = appUser.getProfileImageKey() != null
+                ? s3Uploader.generatePresignedGetUrl(appUser.getProfileImageKey(), PROFILE_IMAGE_PRESIGNED_EXPIRE_SECONDS)
+                : null;
+
         return ProfileResponse.builder()
                 .appUserId(appUser.getId())
                 .email(appUser.getEmail())
                 .name(appUser.getName())
                 .provider(appUser.getProvider())
+                .profileImageUrl(profileImageUrl)
                 .userKey(member != null ? member.getUserKey() : null)
                 .userId(member != null ? member.getUserId() : appUser.getEmail())
                 .financeLinkStatus(member != null ? member.getFinanceLinkStatus() : null)

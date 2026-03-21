@@ -33,7 +33,7 @@ const FeedItem = ({
   stockCode,
   videoUrl,
   thumbnailUrl,
-  userProfileUrl = "https://via.placeholder.com/100",
+  userProfileUrl,
   isInitiallyFollowed = false,
   isLiked: isLikedProp = false,
   likeCount: likeCountProp = 0,
@@ -186,15 +186,21 @@ const FeedItem = ({
       <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
         <div className="relative mb-2">
           <div
-            className={`w-12 h-12 bg-gray-600 rounded-full border-2 overflow-hidden shadow-lg ${
+            className={`w-12 h-12 rounded-full border-2 overflow-hidden shadow-lg ${
               isFollowed ? "border-secondary" : "border-primary-2"
             }`}
           >
-            <img
-              src={userProfileUrl}
-              className="w-full h-full object-cover"
-              alt="profile"
-            />
+            {userProfileUrl ? (
+              <img
+                src={userProfileUrl}
+                className="w-full h-full object-cover"
+                alt="profile"
+              />
+            ) : (
+              <div className="w-full h-full bg-[linear-gradient(135deg,#7D7BEF_0%,#A3D46F_100%)] flex items-center justify-center">
+                <div className="w-5 h-5 rounded-full border-[3px] border-white/70" />
+              </div>
+            )}
           </div>
           <button
             onClick={() => setIsFollowed(!isFollowed)}

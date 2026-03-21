@@ -42,6 +42,10 @@ public class AppUser {
     @Builder.Default
     private String provider = "SSAFY";
 
+    /** 프로필 이미지 S3 키 (null이면 기본 이미지) */
+    @Column(name = "profile_image_key")
+    private String profileImageKey;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

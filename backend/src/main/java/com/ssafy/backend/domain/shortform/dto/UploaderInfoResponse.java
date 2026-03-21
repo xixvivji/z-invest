@@ -19,11 +19,11 @@ public class UploaderInfoResponse {
     @Schema(description = "프로필 이미지 URL")
     private String profileImageUrl;
 
-    public static UploaderInfoResponse from(AppUser appUser) {
+    public static UploaderInfoResponse from(AppUser appUser, String profileImageUrl) {
         return UploaderInfoResponse.builder()
                 .id(appUser.getId())
                 .nickname(appUser.getName())
-                .profileImageUrl(null)
+                .profileImageUrl(profileImageUrl)
                 .build();
     }
 }
