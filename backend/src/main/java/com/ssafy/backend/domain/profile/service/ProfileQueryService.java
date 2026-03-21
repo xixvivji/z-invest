@@ -9,15 +9,18 @@ import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
 import com.ssafy.backend.domain.invest.account.repository.InvestmentAccountRepository;
-import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
+import com.ssafy.backend.domain.profile.dto.FollowUserResponse;
 import com.ssafy.backend.domain.profile.dto.ProfileAccountSummaryResponse;
 import com.ssafy.backend.domain.profile.dto.ProfileInvestmentAccountSummaryResponse;
 import com.ssafy.backend.domain.profile.dto.ProfileResponse;
+import com.ssafy.backend.domain.profile.entity.UserFollow;
 import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.global.exception.NotFoundException;
 import com.ssafy.backend.global.s3.S3Uploader;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -47,9 +50,28 @@ public class ProfileQueryService {
 
     @Transactional(readOnly = true)
     public ProfileResponse getPublicProfile(String viewerUserId, Long appUserId) {
-        AppUser targetUser = appUserRepository.findById(appUserId)
-                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
+        AppUser targetUser = getTargetUser(appUserId);
         return buildProfile(targetUser, resolveViewer(viewerUserId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUserResponse> getFollowers(String viewerUserId, Long appUserId) {
+        AppUser targetUser = getTargetUser(appUserId);
+        AppUser viewer = resolveViewer(viewerUserId);
+        return userFollowRepository.findAllByFollowee(targetUser).stream()
+                .map(UserFollow::getFollower)
+                .map(user -> toFollowUserResponse(user, viewer))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUserResponse> getFollowings(String viewerUserId, Long appUserId) {
+        AppUser targetUser = getTargetUser(appUserId);
+        AppUser viewer = resolveViewer(viewerUserId);
+        return userFollowRepository.findAllByFollower(targetUser).stream()
+                .map(UserFollow::getFollowee)
+                .map(user -> toFollowUserResponse(user, viewer))
+                .toList();
     }
 
     private ProfileResponse buildProfile(AppUser appUser, AppUser viewer) {
@@ -77,9 +99,7 @@ public class ProfileQueryService {
             investmentAccount = ProfileInvestmentAccountSummaryResponse.from(linkedInvestmentAccount);
         }
 
-        String profileImageUrl = appUser.getProfileImageKey() != null
-                ? s3Uploader.generatePresignedGetUrl(appUser.getProfileImageKey(), PROFILE_IMAGE_PRESIGNED_EXPIRE_SECONDS)
-                : null;
+        String profileImageUrl = buildProfileImageUrl(appUser);
 
         return ProfileResponse.builder()
                 .appUserId(appUser.getId())
@@ -101,6 +121,28 @@ public class ProfileQueryService {
                 .build();
     }
 
+    private FollowUserResponse toFollowUserResponse(AppUser targetUser, AppUser viewer) {
+        Member member = memberRepository.findByAppUser(targetUser).orElse(null);
+        return FollowUserResponse.builder()
+                .appUserId(targetUser.getId())
+                .userId(member != null ? member.getUserId() : targetUser.getEmail())
+                .name(targetUser.getName())
+                .profileImageUrl(buildProfileImageUrl(targetUser))
+                .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, targetUser))
+                .build();
+    }
+
+    private String buildProfileImageUrl(AppUser appUser) {
+        return appUser.getProfileImageKey() != null
+                ? s3Uploader.generatePresignedGetUrl(appUser.getProfileImageKey(), PROFILE_IMAGE_PRESIGNED_EXPIRE_SECONDS)
+                : null;
+    }
+
+    private AppUser getTargetUser(Long appUserId) {
+        return appUserRepository.findById(appUserId)
+                .orElseThrow(() -> new NotFoundException("User was not found."));
+    }
+
     private AppUser resolveViewer(String viewerUserId) {
         try {
             return appUserResolver.resolve(viewerUserId);
@@ -108,7 +150,6 @@ public class ProfileQueryService {
             return null;
         }
     }
-
 
     private long extractBalanceSafe(String userKey, String accountNo) {
         try {
@@ -120,7 +161,6 @@ public class ProfileQueryService {
                 }
             }
         } catch (Exception ignored) {
-
         }
         return 0L;
     }
