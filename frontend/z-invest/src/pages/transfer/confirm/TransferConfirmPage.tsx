@@ -8,22 +8,30 @@ import {
   formatNumber,
   readTransferFlowQuery,
 } from "@/pages/transfer/shared/transferUtils";
+import { depositInvestmentCash } from "@/shared/api/invest-account";
 import { executeTransfer } from "@/shared/api/transfers";
 import type { ApiResponse } from "@/shared/type/api";
 
 const PIN_LENGTH = 4;
 const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-const getErrorMessage = (error: unknown) => {
+const getErrorMessage = (error: unknown, isDepositMode: boolean) => {
   if (isAxiosError<ApiResponse<unknown>>(error)) {
-    return error.response?.data?.message ?? "이체를 처리하지 못했습니다.";
+    return (
+      error.response?.data?.message ??
+      (isDepositMode
+        ? "예수금 충전을 처리하지 못했습니다."
+        : "이체를 처리하지 못했습니다.")
+    );
   }
 
   if (error instanceof Error) {
     return error.message;
   }
 
-  return "이체를 처리하지 못했습니다.";
+  return isDepositMode
+    ? "예수금 충전을 처리하지 못했습니다."
+    : "이체를 처리하지 못했습니다.";
 };
 
 const TransferConfirmPage = () => {
@@ -35,16 +43,32 @@ const TransferConfirmPage = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const query = readTransferFlowQuery(searchParams);
-  const hasRequiredData =
-    Boolean(query.accountNo) &&
-    Boolean(query.recipientAccountNo) &&
-    Boolean(query.recipientName) &&
-    Boolean(query.recipientBankName) &&
-    query.amount > 0;
+  const isDepositMode = query.mode === "deposit";
+  const hasRequiredData = isDepositMode
+    ? Boolean(query.accountNo) &&
+      Boolean(query.recipientAccountNo) &&
+      Boolean(query.recipientName) &&
+      query.amount > 0
+    : Boolean(query.accountNo) &&
+      Boolean(query.recipientAccountNo) &&
+      Boolean(query.recipientName) &&
+      Boolean(query.recipientBankName) &&
+      query.amount > 0;
   const pinDots = Array.from(
     { length: PIN_LENGTH },
     (_, idx) => idx < pin.length,
   );
+  const recipientBankName = query.recipientBankName || "투자 계좌";
+  const heading = isDepositMode ? "예수금을 충전할까요?" : "이체할까요?";
+  const recipientLabel = isDepositMode ? "충전 계좌" : "받는 분";
+  const amountLabel = isDepositMode ? "충전 금액" : "보낼 금액";
+  const submitDescription = isDepositMode
+    ? "계좌 비밀번호 4자리를 입력하면 예수금이 충전됩니다."
+    : "계좌 비밀번호 4자리를 입력하면 이체가 실행됩니다.";
+  const submitButtonLabel = isDepositMode ? "충전하기" : "이체하기";
+  const submittingMessage = isDepositMode
+    ? "예수금 충전을 처리하는 중입니다."
+    : "이체를 처리하는 중입니다.";
 
   useEffect(() => {
     if (!isPinSheetOpen) {
@@ -68,6 +92,31 @@ const TransferConfirmPage = () => {
     setSubmitError(null);
 
     try {
+      if (isDepositMode) {
+        const response = await depositInvestmentCash({
+          amount: query.amount,
+          accountPin,
+        });
+        const result = response.data;
+
+        navigate(
+          `/transfer/complete?${buildTransferSearchParams({
+            mode: "deposit",
+            accountNo: result.linkedCashAccountNo ?? query.accountNo,
+            accountName: result.linkedCashAccountName ?? query.accountName,
+            recipientAccountNo:
+              result.investmentAccountNo ?? query.recipientAccountNo,
+            recipientBankName: recipientBankName,
+            recipientName:
+              result.investmentAccountName || query.recipientName,
+            amount: query.amount,
+            cashBalance: result.cashBalance,
+            status: result.status,
+          })}`,
+        );
+        return;
+      }
+
       const response = await executeTransfer({
         withdrawalAccountNo: query.accountNo,
         depositAccountNo: query.recipientAccountNo,
@@ -80,6 +129,7 @@ const TransferConfirmPage = () => {
 
       navigate(
         `/transfer/complete?${buildTransferSearchParams({
+          mode: "transfer",
           accountNo: result.withdrawalAccountNo,
           accountName: query.accountName,
           recipientAccountNo: result.recipientAccountNo,
@@ -93,7 +143,7 @@ const TransferConfirmPage = () => {
         })}`,
       );
     } catch (error) {
-      setSubmitError(getErrorMessage(error));
+      setSubmitError(getErrorMessage(error, isDepositMode));
       setPin("");
       setIsSubmitting(false);
     }
@@ -154,10 +204,14 @@ const TransferConfirmPage = () => {
       <section className="flex min-h-screen flex-col bg-white px-6 py-10">
         <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
           <p className="text-[16px] font-semibold text-[#252B3B]">
-            확인할 이체 정보가 없습니다.
+            {isDepositMode
+              ? "확인할 충전 정보가 없습니다."
+              : "확인할 이체 정보가 없습니다."}
           </p>
           <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
-            수취인과 금액을 다시 선택해주세요.
+            {isDepositMode
+              ? "충전 계좌와 금액을 다시 확인해주세요."
+              : "수취인과 금액을 다시 선택해주세요."}
           </p>
           <Link
             to="/transfer/select"
@@ -194,26 +248,25 @@ const TransferConfirmPage = () => {
           </div>
 
           <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[#191F28]">
-            이체할까요?
+            {heading}
           </h1>
         </section>
 
         <section className="mb-auto rounded-[24px] border border-gray-50 bg-[#F8F9FB] px-6 py-2 shadow-sm">
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-4">
             <span className="text-base font-medium text-[#8B95A1]">
-              받는 분
+              {recipientLabel}
             </span>
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8F3FF] text-[10px] font-bold text-[#3182F6]">
-                {query.recipientBankName.slice(0, 1)}
+                {recipientBankName.slice(0, 1)}
               </div>
               <div className="text-right">
                 <span className="block text-lg font-bold text-[#333D4B]">
                   {query.recipientName}
                 </span>
                 <span className="text-[12px] text-[#8B95A1]">
-                  {query.recipientBankName}{" "}
-                  {formatAccountNo(query.recipientAccountNo)}
+                  {recipientBankName} {formatAccountNo(query.recipientAccountNo)}
                 </span>
               </div>
             </div>
@@ -221,7 +274,7 @@ const TransferConfirmPage = () => {
 
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-4">
             <span className="text-base font-medium text-[#8B95A1]">
-              보낼 금액
+              {amountLabel}
             </span>
             <span className="text-xl font-bold text-[#191F28]">
               {formatNumber(query.amount)}원
@@ -261,7 +314,7 @@ const TransferConfirmPage = () => {
               />
             </svg>
             <p className="text-[14px] font-normal text-[#8B95A1]">
-              계좌 비밀번호 4자리를 입력하면 이체가 실행됩니다.
+              {submitDescription}
             </p>
           </div>
 
@@ -272,7 +325,7 @@ const TransferConfirmPage = () => {
             variant="secondary"
             className="h-[60px] rounded-[100px] text-[18px] shadow-[0_14px_28px_rgba(45,201,142,0.3)]"
           >
-            이체하기
+            {submitButtonLabel}
           </Button>
         </section>
       </main>
@@ -310,7 +363,7 @@ const TransferConfirmPage = () => {
 
             {isSubmitting ? (
               <p className="mt-4 text-center text-[13px] font-medium text-[#6C7488]">
-                이체를 처리하는 중입니다.
+                {submittingMessage}
               </p>
             ) : null}
 

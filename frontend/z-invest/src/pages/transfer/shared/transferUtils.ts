@@ -1,12 +1,16 @@
 import type { TransferRecentTransactionResponse } from "@/shared/api/transfers";
 
+export type TransferFlowMode = "transfer" | "deposit";
+
 export interface TransferFlowQuery {
+  mode: TransferFlowMode;
   accountNo: string;
   accountName: string;
   recipientAccountNo: string;
   recipientBankName: string;
   recipientName: string;
   amount: number;
+  cashBalance: number;
   transactionUniqueNo: string;
   transactionDate: string;
   transactionTime: string;
@@ -72,15 +76,20 @@ export const buildTransferSearchParams = (
   return searchParams.toString();
 };
 
+const parseTransferMode = (value: string | null): TransferFlowMode =>
+  value === "deposit" ? "deposit" : "transfer";
+
 export const readTransferFlowQuery = (
   searchParams: URLSearchParams,
 ): TransferFlowQuery => ({
+  mode: parseTransferMode(searchParams.get("mode")),
   accountNo: searchParams.get("accountNo")?.trim() ?? "",
   accountName: searchParams.get("accountName")?.trim() ?? "",
   recipientAccountNo: searchParams.get("recipientAccountNo")?.trim() ?? "",
   recipientBankName: searchParams.get("recipientBankName")?.trim() ?? "",
   recipientName: searchParams.get("recipientName")?.trim() ?? "",
   amount: parseAmount(searchParams.get("amount")),
+  cashBalance: parseAmount(searchParams.get("cashBalance")),
   transactionUniqueNo: searchParams.get("transactionUniqueNo")?.trim() ?? "",
   transactionDate: searchParams.get("transactionDate")?.trim() ?? "",
   transactionTime: searchParams.get("transactionTime")?.trim() ?? "",
