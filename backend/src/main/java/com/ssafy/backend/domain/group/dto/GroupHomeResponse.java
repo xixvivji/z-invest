@@ -1,5 +1,6 @@
 package com.ssafy.backend.domain.group.dto;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.Builder;
@@ -11,6 +12,11 @@ public record GroupHomeResponse(
         String leaderUserKey,
         String stockAccountNumber,
         String stockAccountName,
+        String groupImageUrl,
+        String category,
+        Long targetAmount,
+        Long memberContribution,
+        LocalDate endDate,
         long cashBalance,
         int memberCount,
         boolean leader,
