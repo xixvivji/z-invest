@@ -1,41 +1,20 @@
-import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-
-type TransferRecipient = {
-  id: string;
-  name: string;
-};
-
-const transferRecipients: TransferRecipient[] = [
-  { id: "r1", name: "김투자" },
-  { id: "r2", name: "이뱅크" },
-  { id: "r3", name: "박페이" },
-];
-
-function formatKRW(value: number) {
-  return new Intl.NumberFormat("ko-KR", {
-    style: "currency",
-    currency: "KRW",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+import {
+  formatAccountNo,
+  formatKRW,
+  formatTransactionTime,
+  readTransferFlowQuery,
+} from "@/pages/transfer/shared/transferUtils";
 
 const TransferCompletePage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const accountId = searchParams.get("account") ?? "primary-z";
-  const recipientId = searchParams.get("recipient") ?? transferRecipients[0].id;
-  const amount = Number(searchParams.get("amount") ?? "0");
-
-  const recipient = useMemo(
-    () =>
-      transferRecipients.find((item) => item.id === recipientId) ??
-      transferRecipients[0],
-    [recipientId],
-  );
+  const query = readTransferFlowQuery(searchParams);
 
   const moveToHistory = () => {
-    navigate(`/transfer/history/${accountId}`);
+    navigate(
+      query.accountNo ? `/transfer/history/${query.accountNo}` : "/transfer/history",
+    );
   };
 
   return (
@@ -43,26 +22,31 @@ const TransferCompletePage = () => {
       <main className="flex flex-grow flex-col items-center px-4 pt-24">
         <img
           src="/images/Logo-success.png"
-          alt="송금 성공"
+          alt="이체 성공"
           className="h-[100px] w-[100px] object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.12)]"
         />
 
         <h1 className="mt-6 text-center text-[24px] font-extrabold leading-tight text-secondary">
-          송금 완료!
+          이체 완료
         </h1>
 
         <div className="mt-14 flex w-full max-w-[320px] flex-col items-center rounded-[20px] border border-[#ECEEF3] bg-white px-6 py-6 shadow-[0_8px_20px_rgba(35,38,56,0.05)]">
-          <p className="text-[14px] font-medium text-[#8F97AA]">받는 사람</p>
+          <p className="text-[14px] font-medium text-[#8F97AA]">받는 분</p>
           <p className="mt-2 text-[19px] font-extrabold text-[#232638]">
-            {recipient.name}
+            {query.recipientName || "수취인"}
+          </p>
+          <p className="mt-2 text-[13px] text-[#8F97AA]">
+            {query.recipientBankName} {formatAccountNo(query.recipientAccountNo)}
           </p>
           <div className="mt-4 h-px w-8 bg-[#E7EAF1]" />
           <p className="mt-5 text-[25px] font-extrabold tracking-[-0.03em] text-secondary">
-            {formatKRW(Math.max(0, amount))}
-            <span className="ml-1 text-[14px] font-bold text-[#4C5163]">
-              원
-            </span>
+            {formatKRW(query.amount)}
           </p>
+          {query.transactionDate || query.transactionTime ? (
+            <p className="mt-3 text-[12px] text-[#8F97AA]">
+              {query.transactionDate || "-"} {formatTransactionTime(query.transactionTime)}
+            </p>
+          ) : null}
         </div>
 
         <button

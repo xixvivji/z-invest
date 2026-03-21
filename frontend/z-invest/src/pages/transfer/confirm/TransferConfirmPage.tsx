@@ -1,88 +1,55 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { isAxiosError } from "axios";
+import { useEffect, useEffectEvent, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/shared/ui/button/Button";
-
-type TransferAccount = {
-  id: string;
-  name: string;
-};
-
-type TransferRecipient = {
-  id: string;
-  name: string;
-  bank: string;
-};
+import {
+  buildTransferSearchParams,
+  formatAccountNo,
+  formatNumber,
+  readTransferFlowQuery,
+} from "@/pages/transfer/shared/transferUtils";
+import { executeTransfer } from "@/shared/api/transfers";
+import type { ApiResponse } from "@/shared/type/api";
 
 const PIN_LENGTH = 4;
 const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-const transferAccounts: TransferAccount[] = [
-  {
-    id: "primary-z",
-    name: "Z맘대로",
-  },
-];
+const getErrorMessage = (error: unknown) => {
+  if (isAxiosError<ApiResponse<unknown>>(error)) {
+    return error.response?.data?.message ?? "이체를 처리하지 못했습니다.";
+  }
 
-const transferRecipients: TransferRecipient[] = [
-  {
-    id: "r1",
-    name: "김토스",
-    bank: "토스뱅크",
-  },
-  {
-    id: "r2",
-    name: "이체님",
-    bank: "카카오뱅크",
-  },
-  {
-    id: "r3",
-    name: "박페이",
-    bank: "신한은행",
-  },
-];
+  if (error instanceof Error) {
+    return error.message;
+  }
 
-function parseAmount(value: string | null) {
-  const parsed = Number(value ?? "0");
-  if (Number.isNaN(parsed) || parsed < 0) return 0;
-  return Math.floor(parsed);
-}
-
-function formatAmount(value: number) {
-  return new Intl.NumberFormat("ko-KR").format(value);
-}
+  return "이체를 처리하지 못했습니다.";
+};
 
 const TransferConfirmPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isPinSheetOpen, setIsPinSheetOpen] = useState(false);
   const [pin, setPin] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const accountId = searchParams.get("account") ?? transferAccounts[0].id;
-  const recipientId = searchParams.get("recipient") ?? transferRecipients[0].id;
-  const amount = parseAmount(searchParams.get("amount"));
-
-  const account = useMemo(
-    () =>
-      transferAccounts.find((item) => item.id === accountId) ??
-      transferAccounts[0],
-    [accountId],
-  );
-
-  const recipient = useMemo(
-    () =>
-      transferRecipients.find((item) => item.id === recipientId) ??
-      transferRecipients[0],
-    [recipientId],
-  );
-
-  const canSubmit = amount > 0;
+  const query = readTransferFlowQuery(searchParams);
+  const hasRequiredData =
+    Boolean(query.accountNo) &&
+    Boolean(query.recipientAccountNo) &&
+    Boolean(query.recipientName) &&
+    Boolean(query.recipientBankName) &&
+    query.amount > 0;
   const pinDots = Array.from(
     { length: PIN_LENGTH },
     (_, idx) => idx < pin.length,
   );
 
   useEffect(() => {
-    if (!isPinSheetOpen) return;
+    if (!isPinSheetOpen) {
+      return;
+    }
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -92,41 +59,116 @@ const TransferConfirmPage = () => {
     };
   }, [isPinSheetOpen]);
 
-  useEffect(() => {
-    if (!isPinSheetOpen || pin.length < PIN_LENGTH) return;
+  const submitTransfer = useEffectEvent(async (accountPin: string) => {
+    if (!hasRequiredData || isSubmitting) {
+      return;
+    }
 
-    const timeoutId = window.setTimeout(() => {
-      setIsPinSheetOpen(false);
-      setPin("");
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const response = await executeTransfer({
+        withdrawalAccountNo: query.accountNo,
+        depositAccountNo: query.recipientAccountNo,
+        transactionBalance: String(query.amount),
+        depositTransactionSummary: query.recipientName,
+        withdrawalTransactionSummary: query.recipientName,
+        accountPin,
+      });
+      const result = response.data;
+
       navigate(
-        `/transfer/complete?account=${account.id}&recipient=${recipient.id}&amount=${amount}`,
+        `/transfer/complete?${buildTransferSearchParams({
+          accountNo: result.withdrawalAccountNo,
+          accountName: query.accountName,
+          recipientAccountNo: result.recipientAccountNo,
+          recipientBankName: query.recipientBankName,
+          recipientName: result.recipientName || query.recipientName,
+          amount: result.amount,
+          transactionUniqueNo: result.transactionUniqueNo,
+          transactionDate: result.transactionDate,
+          transactionTime: result.transactionTime,
+          status: result.status,
+        })}`,
       );
-    }, 150);
+    } catch (error) {
+      setSubmitError(getErrorMessage(error));
+      setPin("");
+      setIsSubmitting(false);
+    }
+  });
 
-    return () => window.clearTimeout(timeoutId);
-  }, [account.id, amount, isPinSheetOpen, navigate, pin.length, recipient.id]);
+  useEffect(() => {
+    if (!isPinSheetOpen || pin.length < PIN_LENGTH || isSubmitting) {
+      return;
+    }
+
+    void submitTransfer(pin);
+  }, [isPinSheetOpen, isSubmitting, pin, submitTransfer]);
 
   const openPinSheet = () => {
-    if (!canSubmit) return;
+    if (!hasRequiredData) {
+      return;
+    }
+
     setPin("");
+    setSubmitError(null);
     setIsPinSheetOpen(true);
   };
 
   const closePinSheet = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     setPin("");
+    setSubmitError(null);
     setIsPinSheetOpen(false);
   };
 
   const appendPinDigit = (digit: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     setPin((prev) => {
-      if (prev.length >= PIN_LENGTH) return prev;
+      if (prev.length >= PIN_LENGTH) {
+        return prev;
+      }
+
       return `${prev}${digit}`;
     });
   };
 
   const handleBackspace = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     setPin((prev) => prev.slice(0, -1));
   };
+
+  if (!hasRequiredData) {
+    return (
+      <section className="flex min-h-screen flex-col bg-white px-6 py-10">
+        <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
+          <p className="text-[16px] font-semibold text-[#252B3B]">
+            확인할 이체 정보가 없습니다.
+          </p>
+          <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
+            수취인과 금액을 다시 선택해주세요.
+          </p>
+          <Link
+            to="/transfer/select"
+            className="mt-4 inline-flex rounded-full bg-secondary px-4 py-2 text-[13px] font-bold text-white"
+          >
+            이체 화면으로 돌아가기
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="relative min-h-screen bg-white">
@@ -152,22 +194,28 @@ const TransferConfirmPage = () => {
           </div>
 
           <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[#191F28]">
-            이대로 보낼까요?
+            이체할까요?
           </h1>
         </section>
 
         <section className="mb-auto rounded-[24px] border border-gray-50 bg-[#F8F9FB] px-6 py-2 shadow-sm">
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-4">
             <span className="text-base font-medium text-[#8B95A1]">
-              받는 사람
+              받는 분
             </span>
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8F3FF] text-[10px] font-bold text-[#3182F6]">
-                {recipient.bank.slice(0, 1)}
+                {query.recipientBankName.slice(0, 1)}
               </div>
-              <span className="text-right text-lg font-bold text-[#333D4B]">
-                {recipient.name} ({recipient.bank})
-              </span>
+              <div className="text-right">
+                <span className="block text-lg font-bold text-[#333D4B]">
+                  {query.recipientName}
+                </span>
+                <span className="text-[12px] text-[#8B95A1]">
+                  {query.recipientBankName}{" "}
+                  {formatAccountNo(query.recipientAccountNo)}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -176,7 +224,7 @@ const TransferConfirmPage = () => {
               보낼 금액
             </span>
             <span className="text-xl font-bold text-[#191F28]">
-              {formatAmount(amount)} 원
+              {formatNumber(query.amount)}원
             </span>
           </div>
 
@@ -184,12 +232,12 @@ const TransferConfirmPage = () => {
             <span className="text-base font-medium text-[#8B95A1]">
               출금 계좌
             </span>
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4FF] text-[12px] font-bold text-[#4E97FF]">
-                Z
-              </div>
-              <span className="text-base font-medium text-[#4E5968]">
-                {account.name}
+            <div className="text-right">
+              <span className="block text-base font-medium text-[#4E5968]">
+                {query.accountName || "출금 계좌"}
+              </span>
+              <span className="text-[12px] text-[#8B95A1]">
+                {formatAccountNo(query.accountNo)}
               </span>
             </div>
           </div>
@@ -213,18 +261,18 @@ const TransferConfirmPage = () => {
               />
             </svg>
             <p className="text-[14px] font-normal text-[#8B95A1]">
-              비밀번호 인증이 필요합니다.
+              계좌 비밀번호 4자리를 입력하면 이체가 실행됩니다.
             </p>
           </div>
 
           <Button
             type="button"
             onClick={openPinSheet}
-            disabled={!canSubmit}
+            disabled={isSubmitting}
             variant="secondary"
             className="h-[60px] rounded-[100px] text-[18px] shadow-[0_14px_28px_rgba(45,201,142,0.3)]"
           >
-            보내기
+            이체하기
           </Button>
         </section>
       </main>
@@ -235,7 +283,7 @@ const TransferConfirmPage = () => {
             type="button"
             onClick={closePinSheet}
             className="absolute inset-0 bg-black/35"
-            aria-label="비밀번호 입력 닫기"
+            aria-label="계좌 비밀번호 입력 닫기"
           />
 
           <section className="absolute bottom-0 left-1/2 z-10 flex w-full max-w-[480px] -translate-x-1/2 flex-col rounded-t-[32px] bg-white px-8 pb-4 pt-4 shadow-[0_-18px_40px_rgba(0,0,0,0.18)]">
@@ -254,13 +302,26 @@ const TransferConfirmPage = () => {
               ))}
             </div>
 
+            {submitError ? (
+              <p className="mt-4 text-center text-[13px] font-medium text-[#C64B4B]">
+                {submitError}
+              </p>
+            ) : null}
+
+            {isSubmitting ? (
+              <p className="mt-4 text-center text-[13px] font-medium text-[#6C7488]">
+                이체를 처리하는 중입니다.
+              </p>
+            ) : null}
+
             <div className="mt-8 grid min-h-[256px] grid-cols-3 content-start gap-y-6">
               {keypadDigits.map((digit) => (
                 <button
                   key={digit}
                   type="button"
                   onClick={() => appendPinDigit(digit)}
-                  className="flex h-14 items-center justify-center rounded-xl text-[24px] font-normal text-[#191F28] transition-colors active:bg-[#F2F4F7]"
+                  disabled={isSubmitting}
+                  className="flex h-14 items-center justify-center rounded-xl text-[24px] font-normal text-[#191F28] transition-colors active:bg-[#F2F4F7] disabled:opacity-40"
                 >
                   {digit}
                 </button>
@@ -271,7 +332,8 @@ const TransferConfirmPage = () => {
               <button
                 type="button"
                 onClick={() => appendPinDigit("0")}
-                className="flex h-14 items-center justify-center rounded-xl text-[24px] font-normal text-[#191F28] transition-colors active:bg-[#F2F4F7]"
+                disabled={isSubmitting}
+                className="flex h-14 items-center justify-center rounded-xl text-[24px] font-normal text-[#191F28] transition-colors active:bg-[#F2F4F7] disabled:opacity-40"
               >
                 0
               </button>
@@ -279,8 +341,9 @@ const TransferConfirmPage = () => {
               <button
                 type="button"
                 onClick={handleBackspace}
-                className="flex h-14 items-center justify-center rounded-xl text-[#191F28] transition-colors active:bg-[#F2F4F7]"
-                aria-label="비밀번호 지우기"
+                disabled={isSubmitting}
+                className="flex h-14 items-center justify-center rounded-xl text-[#191F28] transition-colors active:bg-[#F2F4F7] disabled:opacity-40"
+                aria-label="계좌 비밀번호 지우기"
               >
                 <svg
                   viewBox="0 0 24 24"
