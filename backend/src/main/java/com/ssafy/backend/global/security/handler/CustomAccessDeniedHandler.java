@@ -41,3 +41,4 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
         );
     }
 }
+// 기본스프링에러페이지 대신에 표준 json포맷으로 403에러 응답 내려줄려고

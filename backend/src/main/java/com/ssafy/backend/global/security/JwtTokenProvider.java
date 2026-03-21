@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
-public class JwtTokenProvider {
+public class JwtTokenProvider { // jwt 생성/ 검증
     private static final String BEARER_PREFIX = "Bearer ";
     private final AuthProperties authProperties;
     private final SecretKey secretKey;
@@ -43,7 +43,9 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    /** Refresh Token 발급 (Access Token 유효기간의 7배) */
+    /**
+     * Refresh Token 발급 (Access Token 유효기간의 7배)
+     */
     public String createRefreshToken(String subject) {
         Instant now = Instant.now();
         Instant expiry = now.plus(authProperties.jwtExpireSeconds() * 7L, ChronoUnit.SECONDS);
@@ -56,7 +58,9 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    /** 토큰에서 subject(userId) 추출 */
+    /**
+     * 토큰에서 subject(userId) 추출
+     */
     public String getSubject(String token) {
         return parseClaims(token).getSubject();
     }
@@ -68,18 +72,19 @@ public class JwtTokenProvider {
                 token,
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
         );
-    }
+    } //토큰 파싱 후 Spring Security용 Authentication 객체 생성.
 
     public void setAuthentication(String token) {
         SecurityContextHolder.getContext().setAuthentication(getAuthentication(token));
-    }
+    } //getAuthentication(token)으로 만든 인증 객체를  -> SecurityContextHolder에 넣어 “현재 요청의 로그인 사용자”로 등록.
 
     public String resolveToken(String authorizationHeader) {
-        if (StringUtils.hasText(authorizationHeader) && authorizationHeader.startsWith(BEARER_PREFIX)) {
+        if (StringUtils.hasText(authorizationHeader) &&
+                authorizationHeader.startsWith(BEARER_PREFIX)) {
             return authorizationHeader.substring(BEARER_PREFIX.length());
         }
         return null;
-    }
+    } // Authorization 헤더에서 Bearer 접두사를 검사하고 맞으면 제거하고 토큰으로 변환 틀리면 null 로
 
     public boolean validateToken(String token) {
         try {
@@ -88,7 +93,7 @@ public class JwtTokenProvider {
         } catch (Exception exception) {
             throw BusinessException.of(ErrorCode.INVALID_TOKEN);
         }
-    }
+    } // parseClaims(token) 시도해서 파싱/검증되면 true 실패하면 예외던짐
 
     private Claims parseClaims(String token) {
         return Jwts.parser()
@@ -96,7 +101,7 @@ public class JwtTokenProvider {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-    }
+    } //JJWT 파서를 써서 서명 검증 + 만료 검증 포함해 claims 추출.
 
     private SecretKey createSecretKey(String secret) {
         if (!StringUtils.hasText(secret)) {
@@ -111,4 +116,4 @@ public class JwtTokenProvider {
         }
         return Keys.hmacShaKeyFor(keyBytes);
     }
-}
+}  //  auth.jwt-secret 값으로 SecretKey 생성 -> 디코딩하고 , 실패하면 plain text bytes사용 하고 , secret 비어있으면 서버 시작 시점에 예외 발생시켜 강제 차단.

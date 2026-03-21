@@ -16,7 +16,7 @@ import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Slf4j
-@RestControllerAdvice
+@RestControllerAdvice // 모든 컨트롤러에서 발생한 예외 가로채는 전역 핸들러
 public class GlobalExceptionHandler {
 
     // ── 비즈니스 예외 ──────────────────────────────────────────────────────────
@@ -26,24 +26,30 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = exception.getErrorCode();
         return ResponseEntity.status(errorCode.getStatus())
                 .body(ApiResponse.error(
-                        ErrorResponse.of(errorCode.getStatus().value(), errorCode.getCode(), exception.getMessage())
+                        ErrorResponse.of(errorCode.getStatus().value(), errorCode.getCode(),
+                                exception.getMessage())
                 ));
     }
 
     // ── 요청 검증 실패 ─────────────────────────────────────────────────────────
 
-    /** @Valid 실패: RequestBody 필드 검증 */
+    /**
+     * @Valid 실패: RequestBody 필드 검증
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(
             MethodArgumentNotValidException exception
     ) {
         FieldError fieldError = exception.getBindingResult().getFieldError();
-        String message = fieldError != null ? fieldError.getDefaultMessage() : ErrorCode.INVALID_INPUT_VALUE.getMessage();
+        String message = fieldError != null ? fieldError.getDefaultMessage() :
+                ErrorCode.INVALID_INPUT_VALUE.getMessage();
 
         return badRequest(ErrorCode.INVALID_INPUT_VALUE.getCode(), message);
     }
 
-    /** @RequestParam 타입 불일치: 잘못된 enum 값 등 */
+    /**
+     * @RequestParam 타입 불일치: 잘못된 enum 값 등
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodArgumentTypeMismatchException(
             MethodArgumentTypeMismatchException exception
@@ -53,7 +59,9 @@ public class GlobalExceptionHandler {
         return badRequest(ErrorCode.INVALID_INPUT_VALUE.getCode(), message);
     }
 
-    /** 필수 @RequestParam 누락 */
+    /**
+     * 필수 @RequestParam 누락
+     */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiResponse<Void>> handleMissingServletRequestParameterException(
             MissingServletRequestParameterException exception
@@ -62,18 +70,25 @@ public class GlobalExceptionHandler {
         return badRequest(ErrorCode.INVALID_INPUT_VALUE.getCode(), message);
     }
 
-    /** 커서 파싱 실패 등 숫자 형식 오류 */
+    /**
+     * 커서 파싱 실패 등 숫자 형식 오류
+     */
     @ExceptionHandler(NumberFormatException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNumberFormatException(NumberFormatException exception) {
-        return badRequest(ErrorCode.INVALID_INPUT_VALUE.getCode(), "잘못된 형식의 값입니다: " + exception.getMessage());
+    public ResponseEntity<ApiResponse<Void>> handleNumberFormatException(
+            NumberFormatException exception) {
+        return badRequest(ErrorCode.INVALID_INPUT_VALUE.getCode(),
+                "잘못된 형식의 값입니다: " + exception.getMessage());
     }
 
     // ── S3 예외 ────────────────────────────────────────────────────────────────
 
-    /** AWS SDK S3 서비스 오류 (4xx/5xx 응답) */
+    /**
+     * AWS SDK S3 서비스 오류 (4xx/5xx 응답)
+     */
     @ExceptionHandler(S3Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleS3Exception(S3Exception exception) {
-        log.error("S3 서비스 오류: statusCode={}, message={}", exception.statusCode(), exception.getMessage());
+        log.error("S3 서비스 오류: statusCode={}, message={}", exception.statusCode(),
+                exception.getMessage());
         return ResponseEntity.status(ErrorCode.S3_ACCESS_ERROR.getStatus())
                 .body(ApiResponse.error(
                         ErrorResponse.of(
@@ -84,9 +99,12 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    /** AWS SDK 클라이언트 오류 (네트워크, 설정 문제 등) */
+    /**
+     * AWS SDK 클라이언트 오류 (네트워크, 설정 문제 등)
+     */
     @ExceptionHandler(SdkClientException.class)
-    public ResponseEntity<ApiResponse<Void>> handleSdkClientException(SdkClientException exception) {
+    public ResponseEntity<ApiResponse<Void>> handleSdkClientException(
+            SdkClientException exception) {
         log.error("S3 클라이언트 오류: {}", exception.getMessage());
         return ResponseEntity.status(ErrorCode.S3_ACCESS_ERROR.getStatus())
                 .body(ApiResponse.error(
