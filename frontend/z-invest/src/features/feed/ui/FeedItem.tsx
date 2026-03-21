@@ -5,8 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ui/button";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import {
+  buildFeedAiReportData,
   FeedAiReportModal,
-  samsungFeedAiReportMock,
 } from "@/widgets/aiReport/feed-report";
 import { toggleShortformLike } from "@/shared/api/shortform";
 
@@ -46,6 +46,10 @@ const FeedItem = ({
   const sttSummaries = [sttSummary1, sttSummary2, sttSummary3].filter(
     (s): s is string => !!s,
   );
+  const aiReportData = buildFeedAiReportData({
+    videoSummaries: sttSummaries,
+    sttStatus,
+  });
   const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
@@ -272,7 +276,7 @@ const FeedItem = ({
 
       <FeedAiReportModal
         open={isAiReportOpen}
-        data={samsungFeedAiReportMock}
+        data={aiReportData}
         onClose={() => setIsAiReportOpen(false)}
         onInvestClick={() => {
           setIsAiReportOpen(false);

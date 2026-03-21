@@ -26,6 +26,12 @@ export interface ShortformFeedItemResponse {
   sttSummary1?: string;
   sttSummary2?: string;
   sttSummary3?: string;
+  aiSummary1?: string;
+  aiSummary2?: string;
+  aiSummary3?: string;
+  ai_summary_1?: string;
+  ai_summary_2?: string;
+  ai_summary_3?: string;
   sttStatus?: string;
 }
 

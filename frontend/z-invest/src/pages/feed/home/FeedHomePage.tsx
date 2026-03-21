@@ -4,27 +4,13 @@ import { useEffect, useState } from "react";
 import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { fetchShortformFeed } from "@/shared/api/shortform";
+import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { useNavigate } from "react-router-dom";
-
-interface Feed {
-  shortformId: string;
-  title: string;
-  videoUrl: string;
-  thumbnailUrl: string;
-  stockTags?: { stockTicker: string }[];
-  liked: boolean;
-  likeCount: number;
-  viewCount: number;
-  sttSummary1?: string;
-  sttSummary2?: string;
-  sttSummary3?: string;
-  sttStatus?: string;
-}
 
 const FeedHomePage = () => {
   type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
   const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
-  const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [feeds, setFeeds] = useState<ShortformFeedItemResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -95,9 +81,15 @@ const FeedHomePage = () => {
             isLiked={feed.liked}
             likeCount={feed.likeCount}
             viewCount={feed.viewCount}
-            sttSummary1={feed.sttSummary1}
-            sttSummary2={feed.sttSummary2}
-            sttSummary3={feed.sttSummary3}
+            sttSummary1={
+              feed.sttSummary1 ?? feed.aiSummary1 ?? feed.ai_summary_1
+            }
+            sttSummary2={
+              feed.sttSummary2 ?? feed.aiSummary2 ?? feed.ai_summary_2
+            }
+            sttSummary3={
+              feed.sttSummary3 ?? feed.aiSummary3 ?? feed.ai_summary_3
+            }
             sttStatus={feed.sttStatus}
           />
         ))
