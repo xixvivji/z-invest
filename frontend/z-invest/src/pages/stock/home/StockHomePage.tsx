@@ -268,7 +268,13 @@ const StockHomePage = () => {
         }
       />
 
-      {reportOpen ? <AiReportModal onClose={() => setReportOpen(false)} /> : null}
+      {reportOpen && detail ? (
+        <AiReportModal
+          stockCode={detail.code}
+          stockName={detail.name}
+          onClose={() => setReportOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };
