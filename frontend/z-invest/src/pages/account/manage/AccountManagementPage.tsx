@@ -74,6 +74,16 @@ const formatKRW = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
+const formatAccountNumber = (accountNumber: string) => {
+  const digitsOnly = accountNumber.replace(/\D/g, "");
+
+  if (digitsOnly.length !== 16) {
+    return accountNumber;
+  }
+
+  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 13)}-${digitsOnly.slice(13, 16)}`;
+};
+
 const maskAccountNumber = (accountNumber: string) => {
   const parts = accountNumber.split("-").filter(Boolean);
 
@@ -136,7 +146,7 @@ const buildAccountItems = (
       kind: "primary",
       name: profile.primaryAccount.accountName || "대표 계좌",
       badge: profile.primaryAccount.accountType || "대표",
-      accountNumber: maskAccountNumber(profile.primaryAccount.accountNo),
+      accountNumber: formatAccountNumber(profile.primaryAccount.accountNo),
       supportText: "연결된 입출금 대표 계좌",
       valueLabel: "잔액",
       valueText: formatKRW(profile.primaryAccount.balance ?? 0),
@@ -149,7 +159,9 @@ const buildAccountItems = (
       kind: "investment",
       name: profile.investmentAccount.investmentAccountName || "투자 계좌",
       badge: formatInvestmentStatus(profile.investmentAccount.status),
-      accountNumber: profile.investmentAccount.investmentAccountNo,
+      accountNumber: formatAccountNumber(
+        profile.investmentAccount.investmentAccountNo,
+      ),
       supportText: "주식 투자 전용 계좌",
       valueLabel: "연결 계좌",
       valueText: profile.investmentAccount.linkedCashAccountNo
