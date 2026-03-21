@@ -1,13 +1,22 @@
 package com.ssafy.backend.domain.group.controller;
 
+import com.ssafy.backend.domain.group.dto.GroupCreateRequest;
+import com.ssafy.backend.domain.group.dto.GroupDissolutionRequest;
+import com.ssafy.backend.domain.group.dto.GroupDissolutionVoteRequest;
+import com.ssafy.backend.domain.group.dto.GroupFundRequest;
+import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
+import com.ssafy.backend.domain.group.dto.GroupInvitationActionRequest;
+import com.ssafy.backend.domain.group.dto.GroupInviteRequest;
 import com.ssafy.backend.domain.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -48,8 +57,8 @@ public class GroupController {
             )
     )
     @PostMapping
-    public Object createGroup(@RequestBody Map<String, String> req) {
-        return groupService.createGroup(req.get("leaderUserKey"), req.get("groupName"));
+    public Object createGroup(@Valid @RequestBody GroupCreateRequest request) {
+        return groupService.createGroup(request);
     }
 
     @Operation(
@@ -101,6 +110,30 @@ public class GroupController {
     }
 
     @Operation(
+            summary = "Group image presigned PUT URL",
+            description = "Returns a presigned PUT URL and S3 key for direct group cover image upload."
+    )
+    @PostMapping("/me/image/presigned")
+    public Object getGroupImagePresignedUrl(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody GroupImagePresignRequest request
+    ) {
+        return groupService.generateGroupImagePresignedUrl(userId, request);
+    }
+
+    @Operation(
+            summary = "Invite candidate list",
+            description = "Returns searchable invite candidates for group creation and invitations."
+    )
+    @GetMapping("/invite-candidates")
+    public Object getInviteCandidates(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(required = false) String query
+    ) {
+        return groupService.getInviteCandidates(userId, query);
+    }
+
+    @Operation(
             summary = "그룹 예수금 충전",
             description = """
                     개인 계좌에서 그룹 예수금으로 자금을 충전합니다.
@@ -121,9 +154,8 @@ public class GroupController {
             )
     )
     @PostMapping("/{groupId}/fund")
-    public Object fundGroupCash(@PathVariable Long groupId, @RequestBody Map<String, Object> req) {
-        long amount = Long.parseLong(req.get("amount").toString());
-        return groupService.fundGroupCash(req.get("userKey").toString(), groupId, amount);
+    public Object fundGroupCash(@PathVariable Long groupId, @Valid @RequestBody GroupFundRequest request) {
+        return groupService.fundGroupCash(request.userKey(), groupId, request.amount());
     }
 
     @Operation(
@@ -145,8 +177,8 @@ public class GroupController {
             )
     )
     @PostMapping("/{groupId}/invite")
-    public Object invite(@PathVariable Long groupId, @RequestBody Map<String, String> req) {
-        return groupService.invite(req.get("leaderUserKey"), groupId, req.get("inviteeUserId"));
+    public Object invite(@PathVariable Long groupId, @Valid @RequestBody GroupInviteRequest request) {
+        return groupService.invite(request.leaderUserKey(), groupId, request.inviteeUserId());
     }
 
     @Operation(
@@ -174,8 +206,11 @@ public class GroupController {
             parameters = @Parameter(name = "invitationId", description = "수락할 초대 ID", required = true)
     )
     @PostMapping("/invitations/{invitationId}/accept")
-    public Object acceptInvitation(@PathVariable Long invitationId, @RequestBody Map<String, String> req) {
-        return groupService.acceptInvitation(req.get("userKey"), invitationId);
+    public Object acceptInvitation(
+            @PathVariable Long invitationId,
+            @Valid @RequestBody GroupInvitationActionRequest request
+    ) {
+        return groupService.acceptInvitation(request.userKey(), invitationId);
     }
 
     @Operation(
@@ -183,8 +218,11 @@ public class GroupController {
             description = "초대받은 사용자가 그룹 초대를 거절합니다."
     )
     @PostMapping("/invitations/{invitationId}/reject")
-    public Object rejectInvitation(@PathVariable Long invitationId, @RequestBody Map<String, String> req) {
-        groupService.rejectInvitation(req.get("userKey"), invitationId);
+    public Object rejectInvitation(
+            @PathVariable Long invitationId,
+            @Valid @RequestBody GroupInvitationActionRequest request
+    ) {
+        groupService.rejectInvitation(request.userKey(), invitationId);
         return Map.of("result", "rejected");
     }
 
@@ -199,9 +237,11 @@ public class GroupController {
             parameters = @Parameter(name = "groupId", description = "해산할 그룹 ID", required = true)
     )
     @PostMapping("/{groupId}/dissolve")
-    public Object proposeDissolution(@PathVariable Long groupId, @RequestBody Map<String, Object> req) {
-        int days = Integer.parseInt(req.get("deadlineDays").toString());
-        return groupService.proposeDissolution(req.get("leaderUserKey").toString(), groupId, days);
+    public Object proposeDissolution(
+            @PathVariable Long groupId,
+            @Valid @RequestBody GroupDissolutionRequest request
+    ) {
+        return groupService.proposeDissolution(request.leaderUserKey(), groupId, request.deadlineDays());
     }
 
     @Operation(
@@ -214,9 +254,8 @@ public class GroupController {
                     """
     )
     @PostMapping("/vote/{voteId}")
-    public Object vote(@PathVariable Long voteId, @RequestBody Map<String, Object> req) {
-        boolean agreed = Boolean.parseBoolean(req.get("agreed").toString());
-        groupService.vote(req.get("userKey").toString(), voteId, agreed);
-        return Map.of("result", agreed ? "agreed" : "rejected");
+    public Object vote(@PathVariable Long voteId, @Valid @RequestBody GroupDissolutionVoteRequest request) {
+        groupService.vote(request.userKey(), voteId, request.agreed());
+        return Map.of("result", request.agreed() ? "agreed" : "rejected");
     }
 }

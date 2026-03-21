@@ -4,9 +4,16 @@ import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.entity.enums.AccountType;
 import com.ssafy.backend.domain.account.repository.AccountRepository;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
+import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.auth.service.AppUserResolver;
+import com.ssafy.backend.domain.group.dto.GroupCreateRequest;
+import com.ssafy.backend.domain.group.dto.GroupCreateResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeMemberResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeProposalResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
+import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
+import com.ssafy.backend.domain.group.dto.GroupImagePresignResponse;
+import com.ssafy.backend.domain.group.dto.GroupInviteCandidateResponse;
 import com.ssafy.backend.domain.group.entity.DissolutionVote;
 import com.ssafy.backend.domain.group.entity.DissolutionVoteRecord;
 import com.ssafy.backend.domain.group.entity.Group;
@@ -24,15 +31,25 @@ import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
+import com.ssafy.backend.domain.profile.entity.UserFollow;
+import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
+import com.ssafy.backend.global.s3.S3Uploader;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +58,9 @@ public class GroupService {
 
     private static final int MAX_GROUPS_PER_LEADER = 5;
     private static final int MAX_GROUP_MEMBER_COUNT = 6;
+    private static final String GROUP_IMAGE_PREFIX = "group-images/";
+    private static final long GROUP_IMAGE_PRESIGNED_PUT_EXPIRE_SECONDS = 900L;
+    private static final long GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS = 86400L;
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -51,25 +71,36 @@ public class GroupService {
     private final InvestVoteRecordRepository investVoteRecordRepository;
     private final AccountRepository accountRepository;
     private final MemberRepository memberRepository;
+    private final UserFollowRepository userFollowRepository;
     private final DemandDepositService depositService;
+    private final AppUserResolver appUserResolver;
+    private final S3Uploader s3Uploader;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
-    public Group createGroup(String leaderUserKey, String groupName) {
+    public GroupCreateResponse createGroup(GroupCreateRequest request) {
+        String leaderUserKey = request.leaderUserKey();
         long activeCount = groupRepository.countByLeaderUserKeyAndStatusNot(leaderUserKey, GroupStatus.DISSOLVED);
         if (activeCount >= MAX_GROUPS_PER_LEADER) {
-            throw new IllegalStateException("리더는 최대 " + MAX_GROUPS_PER_LEADER + "개의 활성 그룹만 만들 수 있습니다.");
+            throw new IllegalStateException("A leader can have at most " + MAX_GROUPS_PER_LEADER + " active groups.");
         }
 
         Member leader = memberRepository.findByUserKey(leaderUserKey)
-                .orElseThrow(() -> new IllegalArgumentException("리더 회원 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Leader member was not found."));
+
+        validateCreateRequest(request, leader);
 
         Group group = groupRepository.save(
                 Group.builder()
-                        .groupName(groupName)
+                        .groupName(request.groupName().trim())
                         .leaderUserKey(leaderUserKey)
                         .stockAccountNumber(generateStockAccountNumber())
-                        .stockAccountName(groupName + " 그룹 주식계좌")
+                        .stockAccountName(request.groupName().trim() + " group stock account")
+                        .groupImageKey(request.imageKey())
+                        .category(request.category())
+                        .targetAmount(request.targetAmount())
+                        .memberContribution(request.memberContribution())
+                        .endDate(request.endDate())
                         .cashBalance(0L)
                         .status(GroupStatus.ACTIVE)
                         .build()
@@ -83,8 +114,38 @@ public class GroupService {
                         .build()
         );
 
-        log.info("그룹 생성 완료: groupId={}, leaderUserKey={}", group.getId(), leaderUserKey);
-        return group;
+        createInitialInvitations(group, leader, request.inviteeUserIds());
+
+        log.info("Group created: groupId={}, leaderUserKey={}", group.getId(), leaderUserKey);
+        return toGroupCreateResponse(group);
+    }
+
+    public GroupImagePresignResponse generateGroupImagePresignedUrl(String userId, GroupImagePresignRequest request) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        String ext = extractImageExtension(request.contentType());
+        String s3Key = GROUP_IMAGE_PREFIX + appUser.getId() + "/" + UUID.randomUUID() + ext;
+        String presignedPutUrl = s3Uploader.generatePresignedPutUrl(
+                s3Key,
+                request.contentType(),
+                GROUP_IMAGE_PRESIGNED_PUT_EXPIRE_SECONDS
+        );
+        return new GroupImagePresignResponse(presignedPutUrl, s3Key);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupInviteCandidateResponse> getInviteCandidates(String userId, String query) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
+
+        return userFollowRepository.findAllByFollower(appUser).stream()
+                .map(UserFollow::getFollowee)
+                .distinct()
+                .map(followee -> memberRepository.findByAppUser(followee)
+                        .map(member -> toInviteCandidateResponse(followee, member))
+                        .orElse(null))
+                .filter(Objects::nonNull)
+                .filter(candidate -> matchesInviteCandidate(candidate, normalizedQuery))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +203,11 @@ public class GroupService {
                 .leaderUserKey(group.getLeaderUserKey())
                 .stockAccountNumber(group.getStockAccountNumber())
                 .stockAccountName(group.getStockAccountName())
+                .groupImageUrl(buildGroupImageUrl(group))
+                .category(group.getCategory())
+                .targetAmount(group.getTargetAmount())
+                .memberContribution(group.getMemberContribution())
+                .endDate(group.getEndDate())
                 .cashBalance(group.getCashBalance())
                 .memberCount(totalMembers)
                 .leader(group.getLeaderUserKey().equals(userKey))
@@ -182,17 +248,17 @@ public class GroupService {
         validateGroupMember(group, userKey);
 
         if (amount <= 0L) {
-            throw new IllegalArgumentException("충전 금액은 0보다 커야 합니다.");
+            throw new IllegalArgumentException("Funding amount must be greater than zero.");
         }
 
         Account personalAccount = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL)
-                .orElseThrow(() -> new IllegalStateException("먼저 PERSONAL 계좌를 개설해야 합니다."));
+                .orElseThrow(() -> new IllegalStateException("Personal account was not found."));
 
         Map<String, Object> response = depositService.withdraw(
                 userKey,
                 personalAccount.getAccountNo(),
                 String.valueOf(amount),
-                "그룹 예수금 충전"
+                "Group funding"
         );
         validateFinanceResponse(response);
 
@@ -222,19 +288,19 @@ public class GroupService {
     public GroupInvitation invite(String leaderUserKey, Long groupId, String inviteeUserId) {
         Group group = getActiveGroup(groupId);
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("그룹 리더만 초대할 수 있습니다.");
+            throw new IllegalStateException("Only the leader can invite members.");
         }
 
         Member invitee = memberRepository.findByUserId(inviteeUserId)
-                .orElseThrow(() -> new IllegalArgumentException("초대 대상 회원을 찾을 수 없습니다: " + inviteeUserId));
+                .orElseThrow(() -> new IllegalArgumentException("Invitee member was not found: " + inviteeUserId));
 
         validateGroupCapacityForInvitation(group);
 
         if (groupMemberRepository.existsByGroupAndUserKey(group, invitee.getUserKey())) {
-            throw new IllegalStateException("이미 그룹에 참여 중인 회원입니다.");
+            throw new IllegalStateException("The user is already a member of the group.");
         }
         if (invitationRepository.existsByGroupAndInviteeUserIdAndStatus(group, inviteeUserId, InvitationStatus.PENDING)) {
-            throw new IllegalStateException("이미 대기 중인 초대가 있습니다.");
+            throw new IllegalStateException("A pending invitation already exists for that user.");
         }
 
         GroupInvitation invitation = invitationRepository.save(
@@ -266,19 +332,19 @@ public class GroupService {
     @Transactional
     public GroupMember acceptInvitation(String userKey, Long invitationId) {
         GroupInvitation invitation = invitationRepository.findById(invitationId)
-                .orElseThrow(() -> new IllegalArgumentException("초대 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Invitation was not found."));
         Member member = memberRepository.findByUserKey(userKey)
-                .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Member was not found."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("자신에게 온 초대만 수락할 수 있습니다.");
+            throw new IllegalStateException("This invitation does not belong to the authenticated user.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new IllegalStateException("이미 처리된 초대입니다.");
+            throw new IllegalStateException("This invitation is no longer pending.");
         }
 
         if (groupMemberRepository.countByGroup(invitation.getGroup()) >= MAX_GROUP_MEMBER_COUNT) {
-            throw new IllegalStateException("洹몃９ ?뺤썝??理쒕? " + MAX_GROUP_MEMBER_COUNT + "紐낆쓽 硫ㅻ쾭留?李몄뿬?????덉뒿?덈떎.");
+            throw new IllegalStateException("The group member limit has already been reached.");
         }
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
@@ -308,15 +374,15 @@ public class GroupService {
     @Transactional
     public void rejectInvitation(String userKey, Long invitationId) {
         GroupInvitation invitation = invitationRepository.findById(invitationId)
-                .orElseThrow(() -> new IllegalArgumentException("초대 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Invitation was not found."));
         Member member = memberRepository.findByUserKey(userKey)
-                .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Member was not found."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("자신에게 온 초대만 거절할 수 있습니다.");
+            throw new IllegalStateException("This invitation does not belong to the authenticated user.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new IllegalStateException("이미 처리된 초대입니다.");
+            throw new IllegalStateException("This invitation is no longer pending.");
         }
 
         invitation.setStatus(InvitationStatus.REJECTED);
@@ -326,15 +392,15 @@ public class GroupService {
     @Transactional
     public DissolutionVote proposeDissolution(String leaderUserKey, Long groupId, int deadlineDays) {
         if (deadlineDays < 1 || deadlineDays > 7) {
-            throw new IllegalArgumentException("해산 투표 기간은 1일 이상 7일 이하만 가능합니다.");
+            throw new IllegalArgumentException("deadlineDays must be between 1 and 7.");
         }
 
         Group group = getActiveGroup(groupId);
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("그룹 리더만 해산 투표를 시작할 수 있습니다.");
+            throw new IllegalStateException("Only the leader can propose dissolution.");
         }
         if (voteRepository.existsByGroupAndStatus(group, VoteStatus.IN_PROGRESS)) {
-            throw new IllegalStateException("진행 중인 해산 투표가 있습니다.");
+            throw new IllegalStateException("A dissolution vote is already in progress.");
         }
 
         DissolutionVote vote = voteRepository.save(
@@ -368,20 +434,20 @@ public class GroupService {
     @Transactional
     public void vote(String userKey, Long voteId, boolean agreed) {
         DissolutionVote vote = voteRepository.findById(voteId)
-                .orElseThrow(() -> new IllegalArgumentException("해산 투표 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Vote was not found."));
 
         if (vote.getStatus() != VoteStatus.IN_PROGRESS) {
-            throw new IllegalStateException("이미 종료된 해산 투표입니다.");
+            throw new IllegalStateException("This vote is not in progress.");
         }
         if (vote.getDeadline().isBefore(LocalDateTime.now())) {
-            rejectVote(vote, "투표 기한이 지나 해산 투표가 종료되었습니다.");
+            rejectVote(vote, "The vote deadline has already passed.");
             return;
         }
 
         Group group = vote.getGroup();
         validateGroupMember(group, userKey);
         if (voteRecordRepository.existsByVoteAndUserKey(vote, userKey)) {
-            throw new IllegalStateException("이미 해산 투표에 참여했습니다.");
+            throw new IllegalStateException("The user has already voted.");
         }
 
         voteRecordRepository.save(
@@ -393,7 +459,7 @@ public class GroupService {
         );
 
         if (!agreed) {
-            rejectVote(vote, "한 명이라도 반대하면 해산 투표는 즉시 종료됩니다.");
+            rejectVote(vote, "A member rejected the dissolution vote.");
             return;
         }
 
@@ -430,13 +496,13 @@ public class GroupService {
 
             for (GroupMember member : members) {
                 Account personalAccount = accountRepository.findByUserKeyAndAccountType(member.getUserKey(), AccountType.PERSONAL)
-                        .orElseThrow(() -> new IllegalStateException("정산 대상의 PERSONAL 계좌를 찾을 수 없습니다."));
+                        .orElseThrow(() -> new IllegalStateException("Personal account was not found."));
 
                 depositService.deposit(
                         member.getUserKey(),
                         personalAccount.getAccountNo(),
                         String.valueOf(perMember),
-                        "그룹 해산 정산"
+                        "Group dissolution payout"
                 );
             }
         }
@@ -452,7 +518,7 @@ public class GroupService {
                         "voteId", vote.getId(),
                         "groupId", group.getId(),
                         "status", vote.getStatus().name(),
-                        "message", "그룹 해산이 확정되었습니다."
+                        "message", "The group was dissolved successfully."
                 )
         );
     }
@@ -480,16 +546,16 @@ public class GroupService {
 
     private Group getActiveGroup(Long groupId) {
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다: " + groupId));
+                .orElseThrow(() -> new IllegalArgumentException("Group was not found: " + groupId));
         if (group.getStatus() == GroupStatus.DISSOLVED) {
-            throw new IllegalStateException("이미 해산된 그룹입니다.");
+            throw new IllegalStateException("This group is already dissolved.");
         }
         return group;
     }
 
     private void validateGroupMember(Group group, String userKey) {
         if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
+            throw new IllegalStateException("The user is not a member of the group.");
         }
     }
 
@@ -497,7 +563,61 @@ public class GroupService {
         long currentMembers = groupMemberRepository.countByGroup(group);
         long pendingInvitations = invitationRepository.countByGroupAndStatus(group, InvitationStatus.PENDING);
         if (currentMembers + pendingInvitations >= MAX_GROUP_MEMBER_COUNT) {
-            throw new IllegalStateException("洹몃９ ?뺤썝??理쒕? " + MAX_GROUP_MEMBER_COUNT + "紐낆쓽 硫ㅻ쾭留?李몄뿬?????덉뒿?덈떎.");
+            throw new IllegalStateException("The group member limit has already been reached.");
+        }
+    }
+
+    private void validateCreateRequest(GroupCreateRequest request, Member leader) {
+        if (!StringUtils.hasText(request.groupName())) {
+            throw new IllegalArgumentException("groupName is required.");
+        }
+        if (request.targetAmount() != null && request.targetAmount() < 100_000L) {
+            throw new IllegalArgumentException("targetAmount must be at least 100000.");
+        }
+        if (request.memberContribution() != null && request.memberContribution() < 10_000L) {
+            throw new IllegalArgumentException("memberContribution must be at least 10000.");
+        }
+        if (request.endDate() != null && request.endDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("endDate must be today or later.");
+        }
+        if (StringUtils.hasText(request.imageKey())) {
+            s3Uploader.validateObjectExists(request.imageKey());
+        }
+
+        Set<String> uniqueInvitees = new LinkedHashSet<>();
+        if (request.inviteeUserIds() != null) {
+            uniqueInvitees.addAll(request.inviteeUserIds().stream()
+                    .filter(StringUtils::hasText)
+                    .filter(inviteeUserId -> !inviteeUserId.equals(leader.getUserId()))
+                    .toList());
+        }
+
+        if (uniqueInvitees.size() + 1 > MAX_GROUP_MEMBER_COUNT) {
+            throw new IllegalStateException("The group member limit has already been reached.");
+        }
+    }
+
+    private void createInitialInvitations(Group group, Member leader, List<String> inviteeUserIds) {
+        if (inviteeUserIds == null || inviteeUserIds.isEmpty()) {
+            return;
+        }
+
+        Set<String> uniqueInvitees = new LinkedHashSet<>(inviteeUserIds);
+        for (String inviteeUserId : uniqueInvitees) {
+            if (!StringUtils.hasText(inviteeUserId) || inviteeUserId.equals(leader.getUserId())) {
+                continue;
+            }
+
+            Member invitee = memberRepository.findByUserId(inviteeUserId)
+                    .orElseThrow(() -> new IllegalArgumentException("Invitee member was not found: " + inviteeUserId));
+
+            invitationRepository.save(
+                    GroupInvitation.builder()
+                            .group(group)
+                            .inviteeUserId(invitee.getUserId())
+                            .status(InvitationStatus.PENDING)
+                            .build()
+            );
         }
     }
 
@@ -512,16 +632,77 @@ public class GroupService {
     }
 
     private Map<String, Object> toGroupSummary(Group group) {
-        return Map.of(
-                "groupId", group.getId(),
-                "groupName", group.getGroupName(),
-                "leaderUserKey", group.getLeaderUserKey(),
-                "stockAccountNumber", group.getStockAccountNumber(),
-                "stockAccountName", group.getStockAccountName(),
-                "cashBalance", group.getCashBalance(),
-                "status", group.getStatus().name(),
-                "createdAt", group.getCreatedAt()
-        );
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("groupId", group.getId());
+        result.put("groupName", group.getGroupName());
+        result.put("leaderUserKey", group.getLeaderUserKey());
+        result.put("stockAccountNumber", group.getStockAccountNumber());
+        result.put("stockAccountName", group.getStockAccountName());
+        result.put("groupImageUrl", buildGroupImageUrl(group));
+        result.put("category", group.getCategory());
+        result.put("targetAmount", group.getTargetAmount());
+        result.put("memberContribution", group.getMemberContribution());
+        result.put("endDate", group.getEndDate());
+        result.put("cashBalance", group.getCashBalance());
+        result.put("status", group.getStatus().name());
+        result.put("createdAt", group.getCreatedAt());
+        return result;
+    }
+
+    private GroupCreateResponse toGroupCreateResponse(Group group) {
+        return GroupCreateResponse.builder()
+                .id(group.getId())
+                .groupName(group.getGroupName())
+                .leaderUserKey(group.getLeaderUserKey())
+                .stockAccountNumber(group.getStockAccountNumber())
+                .stockAccountName(group.getStockAccountName())
+                .cashBalance(group.getCashBalance())
+                .status(group.getStatus().name())
+                .createdAt(group.getCreatedAt())
+                .groupImageUrl(buildGroupImageUrl(group))
+                .category(group.getCategory())
+                .targetAmount(group.getTargetAmount())
+                .memberContribution(group.getMemberContribution())
+                .endDate(group.getEndDate())
+                .build();
+    }
+
+    private GroupInviteCandidateResponse toInviteCandidateResponse(AppUser appUser, Member member) {
+        return GroupInviteCandidateResponse.builder()
+                .appUserId(appUser.getId())
+                .userKey(member.getUserKey())
+                .userId(member.getUserId())
+                .name(appUser.getName())
+                .handle("@" + member.getUserId())
+                .avatarUrl(appUser.getProfileImageKey() == null
+                        ? null
+                        : s3Uploader.generatePresignedGetUrl(appUser.getProfileImageKey(), GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS))
+                .build();
+    }
+
+    private boolean matchesInviteCandidate(GroupInviteCandidateResponse candidate, String normalizedQuery) {
+        if (!StringUtils.hasText(normalizedQuery)) {
+            return true;
+        }
+
+        return candidate.name().toLowerCase().contains(normalizedQuery)
+                || candidate.userId().toLowerCase().contains(normalizedQuery)
+                || candidate.handle().toLowerCase().contains(normalizedQuery);
+    }
+
+    private String buildGroupImageUrl(Group group) {
+        if (!StringUtils.hasText(group.getGroupImageKey())) {
+            return null;
+        }
+        return s3Uploader.generatePresignedGetUrl(group.getGroupImageKey(), GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS);
+    }
+
+    private String extractImageExtension(String contentType) {
+        return switch (contentType) {
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> ".jpg";
+        };
     }
 
     @SuppressWarnings("unchecked")
@@ -533,8 +714,10 @@ public class GroupService {
                 return;
             }
             Object responseMessage = header.get("responseMessage");
-            throw new IllegalStateException(responseMessage == null ? "금융망 처리에 실패했습니다." : responseMessage.toString());
+            throw new IllegalStateException(responseMessage == null
+                    ? "Finance API call failed."
+                    : responseMessage.toString());
         }
-        throw new IllegalStateException("금융망 응답 형식을 해석하지 못했습니다.");
+        throw new IllegalStateException("Finance API response format is invalid.");
     }
 }
