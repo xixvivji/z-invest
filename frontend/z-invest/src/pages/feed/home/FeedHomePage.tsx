@@ -1,6 +1,6 @@
 // src/pages/feed/ui/FeedHomePage.tsx
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { fetchShortformFeed } from "@/shared/api/shortform";
@@ -26,6 +26,10 @@ const FeedHomePage = () => {
   const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeShortformId, setActiveShortformId] = useState<string | null>(
+    null,
+  );
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -47,6 +51,34 @@ const FeedHomePage = () => {
   const handleSearch = () => {
     navigate("/feed/search");
   };
+
+  useEffect(() => {
+    if (!feeds.length) return;
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        let maxRatio = 0;
+        let activeId: string | null = null;
+        entries.forEach((entry) => {
+          if (entry.intersectionRatio > maxRatio) {
+            maxRatio = entry.intersectionRatio;
+            const idx = itemRefs.current.findIndex(
+              (el: HTMLDivElement | null) => el === entry.target,
+            );
+            if (idx !== -1) activeId = feeds[idx]?.shortformId || null;
+          }
+        });
+        setActiveShortformId(activeId);
+      },
+      {
+        root: null,
+        threshold: Array.from({ length: 11 }, (_, i) => i / 10),
+      },
+    );
+    itemRefs.current.forEach((ref) => {
+      if (ref) observer.observe(ref);
+    });
+    return () => observer.disconnect();
+  }, [feeds]);
 
   return (
     <main className="relative h-screen w-full overflow-y-scroll snap-y snap-mandatory bg-black scrollbar-hide">
@@ -84,7 +116,7 @@ const FeedHomePage = () => {
       {loading ? (
         <div className="text-white text-center mt-32">로딩 중...</div>
       ) : (
-        feeds.map((feed) => (
+        feeds.map((feed, idx) => (
           <FeedItem
             key={feed.shortformId}
             id={feed.shortformId}
@@ -99,6 +131,10 @@ const FeedHomePage = () => {
             sttSummary2={feed.sttSummary2}
             sttSummary3={feed.sttSummary3}
             sttStatus={feed.sttStatus}
+            active={activeShortformId === feed.shortformId}
+            ref={(el) => {
+              itemRefs.current[idx] = el;
+            }}
           />
         ))
       )}
