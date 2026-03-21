@@ -19,6 +19,7 @@ interface Feed {
   sttSummary2?: string;
   sttSummary3?: string;
   sttStatus?: string;
+  uploaderInfo?: { id: number; nickname: string; profileImageUrl?: string };
 }
 
 const FeedHomePage = () => {
@@ -92,6 +93,7 @@ const FeedHomePage = () => {
             stockCode={feed.stockTags?.[0]?.stockTicker || ""}
             videoUrl={feed.videoUrl}
             thumbnailUrl={feed.thumbnailUrl}
+            userProfileUrl={feed.uploaderInfo?.profileImageUrl}
             isLiked={feed.liked}
             likeCount={feed.likeCount}
             viewCount={feed.viewCount}
