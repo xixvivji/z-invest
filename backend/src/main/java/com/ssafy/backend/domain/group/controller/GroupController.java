@@ -1,13 +1,17 @@
 package com.ssafy.backend.domain.group.controller;
 
+import com.ssafy.backend.domain.group.dto.GroupCreateRequest;
+import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
 import com.ssafy.backend.domain.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -48,8 +52,8 @@ public class GroupController {
             )
     )
     @PostMapping
-    public Object createGroup(@RequestBody Map<String, String> req) {
-        return groupService.createGroup(req.get("leaderUserKey"), req.get("groupName"));
+    public Object createGroup(@Valid @RequestBody GroupCreateRequest request) {
+        return groupService.createGroup(request);
     }
 
     @Operation(
@@ -98,6 +102,30 @@ public class GroupController {
     @GetMapping("/accounts")
     public Object getMyAccounts(@RequestParam String userKey) {
         return groupService.getMyAccounts(userKey);
+    }
+
+    @Operation(
+            summary = "Group image presigned PUT URL",
+            description = "Returns a presigned PUT URL and S3 key for direct group cover image upload."
+    )
+    @PostMapping("/me/image/presigned")
+    public Object getGroupImagePresignedUrl(
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody GroupImagePresignRequest request
+    ) {
+        return groupService.generateGroupImagePresignedUrl(userId, request);
+    }
+
+    @Operation(
+            summary = "Invite candidate list",
+            description = "Returns searchable invite candidates for group creation and invitations."
+    )
+    @GetMapping("/invite-candidates")
+    public Object getInviteCandidates(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(required = false) String query
+    ) {
+        return groupService.getInviteCandidates(userId, query);
     }
 
     @Operation(
