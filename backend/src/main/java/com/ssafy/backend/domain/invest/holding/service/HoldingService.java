@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.holding.service;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.auth.service.FinanceLinkService;
 import com.ssafy.backend.domain.group.entity.Group;
@@ -18,6 +19,7 @@ import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.service.StockMarketDataService;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
+import com.ssafy.backend.global.exception.NotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -30,115 +32,50 @@ import org.springframework.transaction.annotation.Transactional;
 public class HoldingService {
 
     private final HoldingRepository holdingRepository;
+    private final AppUserRepository appUserRepository;
     private final AppUserResolver appUserResolver;
     private final StockMarketDataService stockMarketDataService;
     private final FinanceLinkService financeLinkService;
     private final GroupMemberRepository groupMemberRepository;
     private final InvestmentAccountService investmentAccountService;
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<HoldingResponse> getHoldings(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         return getHoldingResponses(investmentAccount);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
+    public List<HoldingResponse> getPublicHoldings(Long appUserId) {
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        return getHoldingResponses(investmentAccount);
+    }
+
+    @Transactional(readOnly = true)
     public PortfolioSummaryResponse getPortfolioSummary(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
-        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
-        long totalEvaluationAmount = holdings.stream().mapToLong(HoldingResponse::getEvaluationAmount).sum();
-        long totalPurchaseAmount = holdings.stream().mapToLong(HoldingResponse::getPurchaseAmount).sum();
-        long totalProfitLoss = holdings.stream().mapToLong(HoldingResponse::getProfitLoss).sum();
-        double totalProfitRate = totalPurchaseAmount == 0L ? 0.0 : (totalProfitLoss * 100.0) / totalPurchaseAmount;
-        long availableCash = investmentAccount.getCashBalance();
-
-        return PortfolioSummaryResponse.builder()
-                .holdingCount(holdings.size())
-                .availableCash(availableCash)
-                .orderableCash(availableCash)
-                .totalEvaluationAmount(totalEvaluationAmount)
-                .totalPurchaseAmount(totalPurchaseAmount)
-                .totalAssetAmount(totalEvaluationAmount + availableCash)
-                .totalProfitLoss(totalProfitLoss)
-                .totalProfitRate(totalProfitRate)
-                .build();
+        return buildPortfolioSummary(investmentAccount);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
+    public PortfolioSummaryResponse getPublicPortfolioSummary(Long appUserId) {
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        return buildPortfolioSummary(investmentAccount);
+    }
+
+    @Transactional(readOnly = true)
     public PortfolioDashboardResponse getPortfolioDashboard(String userId) {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
-        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
-        PortfolioSummaryResponse summary = getPortfolioSummary(userId);
+        return buildPortfolioDashboard(investmentAccount, true);
+    }
 
-        long stockAmount = summary.getTotalEvaluationAmount();
-        long cashAmount = summary.getAvailableCash();
-        long etfAmount = holdings.stream()
-                .filter(holding -> holding.getStockName().toUpperCase().contains("ETF"))
-                .mapToLong(HoldingResponse::getEvaluationAmount)
-                .sum();
-        long totalAssetAmount = Math.max(summary.getTotalAssetAmount(), 1L);
-
-        List<PortfolioDashboardResponse.PortfolioAllocationItem> allocations = List.of(
-                toAllocation("STOCK", stockAmount, totalAssetAmount),
-                toAllocation("CASH", cashAmount, totalAssetAmount),
-                toAllocation("ETF", etfAmount, totalAssetAmount)
-        );
-
-        List<PortfolioDashboardResponse.PortfolioChartPoint> chartPoints = IntStream.range(0, 3)
-                .mapToObj(index -> {
-                    long amount = switch (index) {
-                        case 0 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 25));
-                        case 1 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 40));
-                        default -> summary.getTotalAssetAmount();
-                    };
-                    double profitRate = switch (index) {
-                        case 0 -> summary.getTotalProfitRate() - 0.8;
-                        case 1 -> summary.getTotalProfitRate() - 0.3;
-                        default -> summary.getTotalProfitRate();
-                    };
-                    String label = switch (index) {
-                        case 0 -> "1D";
-                        case 1 -> "1W";
-                        default -> "1M";
-                    };
-                    return PortfolioDashboardResponse.PortfolioChartPoint.builder()
-                            .label(label)
-                            .assetAmount(amount)
-                            .profitRate(profitRate)
-                            .build();
-                })
-                .toList();
-
-        List<PortfolioDashboardResponse.DashboardHoldingItem> topHoldings = holdings.stream()
-                .sorted((left, right) -> Long.compare(right.getEvaluationAmount(), left.getEvaluationAmount()))
-                .limit(4)
-                .map(holding -> PortfolioDashboardResponse.DashboardHoldingItem.builder()
-                        .stockCode(holding.getStockCode())
-                        .stockName(holding.getStockName())
-                        .quantity(holding.getQuantity())
-                        .evaluationAmount(holding.getEvaluationAmount())
-                        .profitRate(holding.getProfitRate())
-                        .changeDirection(holding.getChangeDirection())
-                        .build())
-                .toList();
-
-        String userKey = financeLinkService.getOrProvisionUserKey(appUser);
-        List<PortfolioDashboardResponse.GroupPortfolioCard> groupPortfolios = groupMemberRepository.findByUserKey(userKey).stream()
-                .map(groupMember -> groupMember.getGroup())
-                .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
-                .map(this::toGroupCard)
-                .toList();
-
-        return PortfolioDashboardResponse.builder()
-                .summary(summary)
-                .chartPoints(chartPoints)
-                .allocations(allocations)
-                .topHoldings(topHoldings)
-                .groupPortfolios(groupPortfolios)
-                .build();
+    @Transactional(readOnly = true)
+    public PortfolioDashboardResponse getPublicPortfolioDashboard(Long appUserId) {
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        return buildPortfolioDashboard(investmentAccount, false);
     }
 
     @Transactional(readOnly = true)
@@ -210,13 +147,107 @@ public class HoldingService {
         saveHolding(holding);
     }
 
+    private PortfolioSummaryResponse buildPortfolioSummary(InvestmentAccount investmentAccount) {
+        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
+        long totalEvaluationAmount = holdings.stream().mapToLong(HoldingResponse::getEvaluationAmount).sum();
+        long totalPurchaseAmount = holdings.stream().mapToLong(HoldingResponse::getPurchaseAmount).sum();
+        long totalProfitLoss = holdings.stream().mapToLong(HoldingResponse::getProfitLoss).sum();
+        double totalProfitRate = totalPurchaseAmount == 0L ? 0.0 : (totalProfitLoss * 100.0) / totalPurchaseAmount;
+        long availableCash = investmentAccount.getCashBalance();
+
+        return PortfolioSummaryResponse.builder()
+                .holdingCount(holdings.size())
+                .availableCash(availableCash)
+                .orderableCash(availableCash)
+                .totalEvaluationAmount(totalEvaluationAmount)
+                .totalPurchaseAmount(totalPurchaseAmount)
+                .totalAssetAmount(totalEvaluationAmount + availableCash)
+                .totalProfitLoss(totalProfitLoss)
+                .totalProfitRate(totalProfitRate)
+                .build();
+    }
+
+    private PortfolioDashboardResponse buildPortfolioDashboard(InvestmentAccount investmentAccount, boolean includeGroupPortfolios) {
+        List<HoldingResponse> holdings = getHoldingResponses(investmentAccount);
+        PortfolioSummaryResponse summary = buildPortfolioSummary(investmentAccount);
+
+        long stockAmount = summary.getTotalEvaluationAmount();
+        long cashAmount = summary.getAvailableCash();
+        long etfAmount = holdings.stream()
+                .filter(holding -> holding.getStockName().toUpperCase().contains("ETF"))
+                .mapToLong(HoldingResponse::getEvaluationAmount)
+                .sum();
+        long totalAssetAmount = Math.max(summary.getTotalAssetAmount(), 1L);
+
+        List<PortfolioDashboardResponse.PortfolioAllocationItem> allocations = List.of(
+                toAllocation("STOCK", stockAmount, totalAssetAmount),
+                toAllocation("CASH", cashAmount, totalAssetAmount),
+                toAllocation("ETF", etfAmount, totalAssetAmount)
+        );
+
+        List<PortfolioDashboardResponse.PortfolioChartPoint> chartPoints = IntStream.range(0, 3)
+                .mapToObj(index -> {
+                    long amount = switch (index) {
+                        case 0 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 25));
+                        case 1 -> Math.max(0L, summary.getTotalAssetAmount() - (summary.getTotalAssetAmount() / 40));
+                        default -> summary.getTotalAssetAmount();
+                    };
+                    double profitRate = switch (index) {
+                        case 0 -> summary.getTotalProfitRate() - 0.8;
+                        case 1 -> summary.getTotalProfitRate() - 0.3;
+                        default -> summary.getTotalProfitRate();
+                    };
+                    String label = switch (index) {
+                        case 0 -> "1D";
+                        case 1 -> "1W";
+                        default -> "1M";
+                    };
+                    return PortfolioDashboardResponse.PortfolioChartPoint.builder()
+                            .label(label)
+                            .assetAmount(amount)
+                            .profitRate(profitRate)
+                            .build();
+                })
+                .toList();
+
+        List<PortfolioDashboardResponse.DashboardHoldingItem> topHoldings = holdings.stream()
+                .sorted((left, right) -> Long.compare(right.getEvaluationAmount(), left.getEvaluationAmount()))
+                .limit(4)
+                .map(holding -> PortfolioDashboardResponse.DashboardHoldingItem.builder()
+                        .stockCode(holding.getStockCode())
+                        .stockName(holding.getStockName())
+                        .quantity(holding.getQuantity())
+                        .evaluationAmount(holding.getEvaluationAmount())
+                        .profitRate(holding.getProfitRate())
+                        .changeDirection(holding.getChangeDirection())
+                        .build())
+                .toList();
+
+        List<PortfolioDashboardResponse.GroupPortfolioCard> groupPortfolios = List.of();
+        if (includeGroupPortfolios) {
+            String userKey = financeLinkService.getOrProvisionUserKey(investmentAccount.getAppUser());
+            groupPortfolios = groupMemberRepository.findByUserKey(userKey).stream()
+                    .map(groupMember -> groupMember.getGroup())
+                    .filter(group -> group.getStatus() != GroupStatus.DISSOLVED)
+                    .map(this::toGroupCard)
+                    .toList();
+        }
+
+        return PortfolioDashboardResponse.builder()
+                .summary(summary)
+                .chartPoints(chartPoints)
+                .allocations(allocations)
+                .topHoldings(topHoldings)
+                .groupPortfolios(groupPortfolios)
+                .build();
+    }
+
     private List<Holding> getUserHoldings(InvestmentAccount investmentAccount) {
         List<Holding> holdings = holdingRepository.findAllByInvestmentAccountOrderByUpdatedAtDesc(investmentAccount);
         if (holdings.isEmpty()) {
             holdings = holdingRepository.findAllByAppUserOrderByUpdatedAtDesc(investmentAccount.getAppUser());
         }
-        return holdings
-                .stream()
+        return holdings.stream()
                 .filter(holding -> holding.getQuantity() > 0)
                 .toList();
     }
@@ -258,5 +289,12 @@ public class HoldingService {
                 .memberCount((int) groupMemberRepository.countByGroup(group))
                 .status(group.getStatus().name())
                 .build();
+    }
+
+    private InvestmentAccount getPublicInvestmentAccount(Long appUserId) {
+        AppUser targetUser = appUserRepository.findById(appUserId)
+                .orElseThrow(() -> new NotFoundException("User was not found."));
+        return investmentAccountService.findDefaultInvestmentAccount(targetUser)
+                .orElseThrow(() -> new NotFoundException("Investment account was not found."));
     }
 }
