@@ -52,7 +52,7 @@ public class InvestVoteService {
 
         long balance = group.getCashBalance();
         if (balance < amount) {
-            throw new IllegalStateException("그룹 예수금이 부족합니다. 현재 예수금: " + balance + "원");
+            throw new IllegalStateException("Not enough group cash balance. current balance: " + balance);
         }
 
         InvestVote vote = investVoteRepository.save(
@@ -91,13 +91,13 @@ public class InvestVoteService {
     public void vote(String userKey, Long voteId, boolean agreed) {
         InvestVote vote = getInvestVote(voteId);
         if (vote.getStatus() != VoteStatus.IN_PROGRESS) {
-            throw new IllegalStateException("이미 종료된 투자 제안입니다.");
+            throw new IllegalStateException("This vote is no longer in progress.");
         }
 
         Group group = vote.getGroup();
         validateGroupMember(group, userKey);
         if (investVoteRecordRepository.existsByInvestVoteAndUserKey(vote, userKey)) {
-            throw new IllegalStateException("이미 투표에 참여했습니다.");
+            throw new IllegalStateException("You have already voted on this proposal.");
         }
 
         investVoteRecordRepository.save(
@@ -108,14 +108,33 @@ public class InvestVoteService {
                         .build()
         );
 
+        log.info(
+                "group invest vote recorded: voteId={}, groupId={}, userKey={}, agreed={}, status={}",
+                vote.getId(),
+                group.getId(),
+                userKey,
+                agreed,
+                vote.getStatus()
+        );
+
         if (!agreed) {
-            rejectVote(vote, "한 명이라도 반대하면 투자 제안은 종료됩니다.");
+            rejectVote(vote, "A member rejected the proposal.");
             return;
         }
 
         long totalMembers = groupMemberRepository.countByGroup(group);
         long agreedCount = investVoteRecordRepository.countByInvestVoteAndAgreed(vote, true);
+        log.info(
+                "group invest vote agree path: voteId={}, groupId={}, totalMembers={}, agreedCount={}, status={}",
+                vote.getId(),
+                group.getId(),
+                totalMembers,
+                agreedCount,
+                vote.getStatus()
+        );
+
         if (agreedCount == totalMembers) {
+            log.info("group invest vote unanimous approval: voteId={}, groupId={}", vote.getId(), group.getId());
             markAwaitingExecutionConfirm(vote);
             return;
         }
@@ -139,10 +158,10 @@ public class InvestVoteService {
         Group group = vote.getGroup();
 
         if (!group.getLeaderUserKey().equals(userKey)) {
-            throw new IllegalStateException("그룹 리더만 최종 실행을 확정할 수 있습니다.");
+            throw new IllegalStateException("Only the group leader can confirm execution.");
         }
         if (vote.getStatus() != VoteStatus.AWAITING_EXECUTION_CONFIRM) {
-            throw new IllegalStateException("최종 확정 대기 상태의 제안만 실행할 수 있습니다.");
+            throw new IllegalStateException("This vote is not awaiting execution confirmation.");
         }
 
         if (!confirmed) {
@@ -157,7 +176,7 @@ public class InvestVoteService {
                             "voteId", vote.getId(),
                             "groupId", group.getId(),
                             "status", vote.getStatus().name(),
-                            "message", "리더가 최종 실행을 취소했습니다."
+                            "message", "The leader canceled the execution."
                     )
             );
             return;
@@ -169,7 +188,7 @@ public class InvestVoteService {
     @Transactional(readOnly = true)
     public List<GroupVoteSummaryResponse> getVotes(Long groupId) {
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Group not found."));
 
         int totalMembers = (int) groupMemberRepository.countByGroup(group);
         return investVoteRepository.findByGroupOrderByCreatedAtDesc(group).stream()
@@ -246,6 +265,13 @@ public class InvestVoteService {
         investVoteRepository.save(vote);
 
         long totalMembers = groupMemberRepository.countByGroup(vote.getGroup());
+        log.info(
+                "group invest vote awaiting execution confirm: voteId={}, groupId={}, totalMembers={}",
+                vote.getId(),
+                vote.getGroup().getId(),
+                totalMembers
+        );
+
         messagingTemplate.convertAndSend(
                 "/topic/group/" + vote.getGroup().getId() + "/invest-vote",
                 Map.of(
@@ -255,7 +281,7 @@ public class InvestVoteService {
                         "totalMembers", totalMembers,
                         "agreedCount", totalMembers,
                         "status", vote.getStatus().name(),
-                        "message", "전원 찬성이 완료되었습니다. 리더의 최종 실행 확정이 필요합니다."
+                        "message", "All members approved. Waiting for leader confirmation."
                 )
         );
     }
@@ -263,7 +289,7 @@ public class InvestVoteService {
     private void executeInvestment(InvestVote vote, Group group) {
         long balance = group.getCashBalance();
         if (balance < vote.getAmount()) {
-            throw new IllegalStateException("최종 실행 시점에 그룹 예수금이 부족합니다. 현재 예수금: " + balance + "원");
+            throw new IllegalStateException("Not enough group cash balance at execution time. current balance: " + balance);
         }
 
         group.setCashBalance(group.getCashBalance() - vote.getAmount());
@@ -284,28 +310,28 @@ public class InvestVoteService {
                         "amount", vote.getAmount(),
                         "cashBalance", group.getCashBalance(),
                         "status", vote.getStatus().name(),
-                        "message", "그룹 예수금 차감과 최종 실행이 완료되었습니다."
+                        "message", "The group investment was executed successfully."
                 )
         );
     }
 
     private InvestVote getInvestVote(Long voteId) {
         return investVoteRepository.findById(voteId)
-                .orElseThrow(() -> new IllegalArgumentException("투자 제안 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("Invest vote not found."));
     }
 
     private Group getActiveGroup(Long groupId) {
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new IllegalArgumentException("그룹을 찾을 수 없습니다: " + groupId));
+                .orElseThrow(() -> new IllegalArgumentException("Group not found: " + groupId));
         if (group.getStatus() == GroupStatus.DISSOLVED) {
-            throw new IllegalStateException("이미 해산된 그룹입니다.");
+            throw new IllegalStateException("This group has already been dissolved.");
         }
         return group;
     }
 
     private void validateGroupMember(Group group, String userKey) {
         if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
+            throw new IllegalStateException("You are not a member of this group.");
         }
     }
 
