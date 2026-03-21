@@ -1,19 +1,25 @@
-// src/features/feed/ui/FeedItem.tsx
-
-import { useState, useRef, useEffect, forwardRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/shared/ui/button";
-import { renderIcon } from "@/features/feed/lib/renderIcon";
 import {
-  FeedAiReportModal,
-  samsungFeedAiReportMock,
-} from "@/widgets/aiReport/feed-report";
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  getShortformAiReport,
+  type ShortformAiReportResponse,
+} from "@/shared/api/ai-report";
+import { renderIcon } from "@/features/feed/lib/renderIcon";
+import { buildFeedAiReportData, FeedAiReportModal } from "@/widgets/aiReport/feed-report";
+import { Button } from "@/shared/ui/button";
 import { toggleShortformLike } from "@/shared/api/shortform";
 
 interface FeedItemProps {
   id: string;
   stockName: string;
   stockCode: string;
+  reportStockName?: string;
   videoUrl?: string;
   thumbnailUrl?: string;
   userProfileUrl?: string;
@@ -26,13 +32,19 @@ interface FeedItemProps {
   sttSummary3?: string;
   sttStatus?: string;
   active?: boolean;
+  isMuted: boolean;
+  onMutedChange: (muted: boolean) => void;
 }
+
+const PLAY_ICON_PATH = "/src/shared/assets/icons/playing.svg";
+const PAUSE_ICON_PATH = "/src/shared/assets/icons/stop_playing.svg";
 
 const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   const {
     id,
     stockName,
     stockCode,
+    reportStockName,
     videoUrl,
     thumbnailUrl,
     userProfileUrl,
@@ -44,82 +56,141 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     sttSummary3,
     sttStatus,
     active = false,
+    isMuted: preferredMuted,
+    onMutedChange,
   } = props;
+
   const sttCompleted = sttStatus === "COMPLETED";
   const sttSummaries = [sttSummary1, sttSummary2, sttSummary3].filter(
-    (s): s is string => !!s,
+    (summary): summary is string => Boolean(summary),
   );
+  const [remoteAiReportData, setRemoteAiReportData] =
+    useState<ShortformAiReportResponse | null>(null);
+  const aiReportData = buildFeedAiReportData({
+    reportData: remoteAiReportData ?? undefined,
+    stockName: reportStockName ?? stockName,
+    stockCode,
+    videoSummaries: sttSummaries,
+    sttStatus,
+  });
   const navigate = useNavigate();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAiReportOpen, setIsAiReportOpen] = useState(false);
   const [isFollowed, setIsFollowed] = useState(isInitiallyFollowed);
   const [isLiked, setIsLiked] = useState(isLikedProp);
   const [likeCount, setLikeCount] = useState(likeCountProp);
-  const [isMuted, setIsMuted] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [playbackMuted, setPlaybackMuted] = useState(preferredMuted);
+  const [isPlaybackPaused, setIsPlaybackPaused] = useState(false);
+  const [playbackIndicator, setPlaybackIndicator] = useState<
+    "play" | "pause" | null
+  >(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [showPauseIcon, setShowPauseIcon] = useState(false);
-  const [showPlayIcon, setShowPlayIcon] = useState(false);
-  // 아이콘 표시를 위한 임시 상태 관리 (setState를 직접 호출하지 않도록 수정)
-  useEffect(() => {
-    let timeoutId: number | undefined;
-    if (paused) {
-      // setState를 바로 호출하지 않고, setTimeout에서만 호출
-      timeoutId = window.setTimeout(() => setShowPauseIcon(false), 500);
-      setShowPauseIcon(true);
-    } else {
-      timeoutId = window.setTimeout(() => setShowPlayIcon(false), 500);
-      setShowPlayIcon(true);
-    }
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [paused]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    if (active) {
-      video.muted = false;
-      if (!paused) {
-        video.play().catch(() => {
-          video.muted = true;
-          setIsMuted(true);
-          video.play().catch(() => {});
-        });
-      } else {
-        video.pause();
-      }
-    } else {
-      video.pause();
-      video.muted = false; // 비활성화될 때 음소거 해제
-      // setIsMuted(false);   // 상태도 해제 (setState 직접 호출 제거)
-      // setPaused(false);    // 비활성화될 때 항상 재생 상태로 초기화 (setState 직접 호출 제거)
-      video.currentTime = 0; // 비활성화될 때만 처음으로 리셋
-    }
-  }, [active, paused]);
+    if (!video || !videoUrl) return;
 
-  // active가 false가 될 때 상태를 리셋 (setState를 바로 호출하지 않고, unmount 시점에만 처리)
+    video.muted = playbackMuted;
+  }, [playbackMuted, videoUrl]);
+
   useEffect(() => {
-    if (!active) {
-      // 상태 리셋을 setTimeout으로 defer하여 effect 내 setState 경고 방지
-      setTimeout(() => {
-        setIsMuted(false);
-        setPaused(false);
-      }, 0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
-  // 조회수 state 및 setter 완전 제거
-  // 숏폼 재생 시 조회수 증가
-  // useEffect(() => {
-  //   increaseShortformView(id).then((res) => {
-  //     if (res.data?.viewCount !== undefined) setViewCount(res.data.viewCount);
-  //   });
-  //   // eslint-disable-next-line
-  // }, [id]);
+    setPlaybackMuted(preferredMuted);
+  }, [preferredMuted]);
 
-  // 아이콘 경로 설정
+  useEffect(() => {
+    if (active) return;
+
+    setIsPlaybackPaused(false);
+    setPlaybackIndicator(null);
+  }, [active]);
+
+  useEffect(() => {
+    if (!playbackIndicator) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setPlaybackIndicator(null);
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [playbackIndicator]);
+
+  useEffect(() => {
+    if (!isAiReportOpen || remoteAiReportData) return;
+
+    let cancelled = false;
+
+    getShortformAiReport(id)
+      .then((reportData) => {
+        if (!cancelled) {
+          setRemoteAiReportData(reportData);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load shortform AI report", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isAiReportOpen, remoteAiReportData]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !videoUrl) return;
+
+    if (!active) {
+      video.pause();
+      video.currentTime = 0;
+      return;
+    }
+
+    if (isPlaybackPaused) {
+      video.pause();
+      return;
+    }
+
+    video.muted = playbackMuted;
+
+    video.play().catch(() => {
+      if (!video.muted) {
+        video.muted = true;
+        setPlaybackMuted(true);
+      }
+
+      video.play().catch(() => {});
+    });
+  }, [active, isPlaybackPaused, playbackMuted, videoUrl]);
+
+  const stopClickPropagation = (event: MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+  };
+
+  const handleFeedClick = () => {
+    if (!videoRef.current || !videoUrl || !active) return;
+
+    setIsPlaybackPaused((current) => {
+      const nextPaused = !current;
+      setPlaybackIndicator(nextPaused ? "pause" : "play");
+      return nextPaused;
+    });
+  };
+
+  const handleMuteToggle = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+
+    const video = videoRef.current;
+    const nextMuted = !playbackMuted;
+
+    if (video) {
+      video.muted = nextMuted;
+    }
+
+    setPlaybackMuted(nextMuted);
+    onMutedChange(nextMuted);
+  };
+
   const icons = {
     toggle: "/src/features/feed/icons/toggle.svg",
     like: "/src/features/feed/icons/like.svg",
@@ -131,149 +202,101 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     star: "/src/features/feed/icons/star.svg",
   };
 
-  // 피드 클릭 시 영상 일시정지/재생 토글
-  const handleFeedClick = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (paused) {
-      setPaused(false);
-    } else {
-      setPaused(true);
-    }
-  };
-
   return (
     <div
       ref={ref}
+      data-feed-id={id}
       className="relative h-screen w-full bg-[#222222] snap-start overflow-hidden font-sans border-b border-white/5"
+      onClick={handleFeedClick}
     >
-      {/* 중앙 배경(영상) 클릭 시만 일시정지/재생 토글 */}
+      {videoUrl ? (
+        <video
+          ref={videoRef}
+          className="absolute inset-0 h-full w-full object-cover"
+          src={videoUrl}
+          poster={thumbnailUrl}
+          muted={playbackMuted}
+          loop
+          playsInline
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#333333]">
+          <span className="text-9xl font-black text-white/5">VIDEO {id}</span>
+        </div>
+      )}
+
+      {playbackIndicator && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          {renderIcon(
+            playbackIndicator === "pause" ? PAUSE_ICON_PATH : PLAY_ICON_PATH,
+            "text-white/80",
+            "h-14 w-14",
+          )}
+        </div>
+      )}
+
       <div
-        className="absolute inset-0 z-10 cursor-pointer"
-        style={{ pointerEvents: "auto" }}
-        onClick={handleFeedClick}
+        className="absolute bottom-24 left-0 right-0 z-10 space-y-3 p-4 pr-20 pointer-events-none"
+        onClick={stopClickPropagation}
       >
-        {(showPauseIcon || showPlayIcon) && (
-          <div className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none">
-            <span
-              className={`text-white text-7xl drop-shadow-lg transition-opacity duration-300 ${
-                showPauseIcon || showPlayIcon ? "opacity-100" : "opacity-0"
-              }`}
-            >
-              {showPauseIcon ? (
-                // stop_playing.svg (멈춤 아이콘)
-                <svg
-                  width="50"
-                  height="50"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{ opacity: 0.7 }}
-                >
-                  <path
-                    d="M7 0C5.93913 0 4.92172 0.421427 4.17157 1.17157C3.42143 1.92172 3 2.93913 3 4V20C3 21.0609 3.42143 22.0783 4.17157 22.8284C4.92172 23.5786 5.93913 24 7 24C8.06087 24 9.07828 23.5786 9.82843 22.8284C10.5786 22.0783 11 21.0609 11 20V4C11 2.93913 10.5786 1.92172 9.82843 1.17157C9.07828 0.421427 8.06087 0 7 0V0ZM8 20C8 20.2652 7.89464 20.5196 7.70711 20.7071C7.51957 20.8946 7.26522 21 7 21C6.73478 21 6.48043 20.8946 6.29289 20.7071C6.10536 20.5196 6 20.2652 6 20V4C6 3.73478 6.10536 3.48043 6.29289 3.29289C6.48043 3.10536 6.73478 3 7 3C7.26522 3 7.51957 3.10536 7.70711 3.29289C7.89464 3.48043 8 3.73478 8 4V20Z"
-                    fill="#d1d5db"
-                  />
-                  <path
-                    d="M16.9998 0C15.939 0 14.9216 0.421427 14.1714 1.17157C13.4213 1.92172 12.9998 2.93913 12.9998 4V20C12.9998 21.0609 13.4213 22.0783 14.1714 22.8284C14.9216 23.5786 15.939 24 16.9998 24C18.0607 24 19.0781 23.5786 19.8283 22.8284C20.5784 22.0783 20.9998 21.0609 20.9998 20V4C20.9998 2.93913 20.5784 1.92172 19.8283 1.17157C19.0781 0.421427 18.0607 0 16.9998 0V0ZM17.9998 20C17.9998 20.2652 17.8945 20.5196 17.7069 20.7071C17.5194 20.8946 17.2651 21 16.9998 21C16.7346 21 16.4803 20.8946 16.2927 20.7071C16.1052 20.5196 15.9998 20.2652 15.9998 20V4C15.9998 3.73478 16.1052 3.48043 16.2927 3.29289C16.4803 3.10536 16.7346 3 16.9998 3C17.2651 3 17.5194 3.10536 17.7069 3.29289C17.8945 3.48043 17.9998 3.73478 17.9998 4V20Z"
-                    fill="#d1d5db"
-                  />
-                </svg>
-              ) : (
-                // playing.svg (재생 아이콘)
-                <svg
-                  width="50"
-                  height="50"
-                  viewBox="0 0 20 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{ opacity: 0.7 }}
-                >
-                  <path
-                    d="M17.563 7.70761L8.46301 1.03061C7.6707 0.449094 6.73272 0.0985588 5.75323 0.0179268C4.77374 -0.0627052 3.79106 0.129722 2.91432 0.57384C2.03759 1.01796 1.3011 1.69639 0.786643 2.53379C0.272188 3.37119 -0.000102106 4.3348 9.92457e-06 5.31761V18.6716C-0.00189051 19.6548 0.269176 20.6193 0.78302 21.4575C1.29686 22.2958 2.03331 22.9749 2.91035 23.4193C3.78738 23.8638 4.77057 24.056 5.75041 23.9747C6.73025 23.8933 7.66827 23.5416 8.46001 22.9586L17.565 16.2816C18.2386 15.788 18.7863 15.1426 19.1639 14.3978C19.5415 13.653 19.7382 12.8297 19.7382 11.9946C19.7382 11.1596 19.5415 10.3362 19.1639 9.59142C18.7863 8.8466 18.2386 8.20123 17.565 7.70761H17.563ZM15.789 13.8626L6.68901 20.5396C6.34376 20.7933 5.93492 20.9463 5.50793 20.9816C5.08094 21.0169 4.65253 20.9331 4.27029 20.7396C3.88806 20.546 3.56698 20.2503 3.34273 19.8852C3.11848 19.5202 2.99985 19.1001 3.00001 18.6716V5.31761C2.99542 4.88854 3.11222 4.46692 3.33693 4.10137C3.56163 3.73582 3.8851 3.44124 4.27001 3.25161C4.5959 3.08428 4.95668 2.99623 5.32301 2.99461C5.81393 2.99703 6.2912 3.15647 6.68501 3.44961L15.785 10.1266C16.0785 10.3417 16.3172 10.6229 16.4817 10.9475C16.6462 11.272 16.7319 11.6307 16.7319 11.9946C16.7319 12.3585 16.6462 12.7172 16.4817 13.0418C16.3172 13.3663 16.0785 13.6475 15.785 13.8626H15.789Z"
-                    fill="#d1d5db"
-                  />
-                </svg>
-              )}
-            </span>
-          </div>
-        )}
-        {/* Layer 1: 배경 */}
-        {videoUrl ? (
-          <video
-            ref={videoRef}
-            className="absolute inset-0 w-full h-full object-cover"
-            src={videoUrl}
-            poster={thumbnailUrl}
-            muted
-            loop
-            playsInline
-          />
-        ) : (
-          <div className="absolute inset-0 bg-[#333333] flex items-center justify-center">
-            <span className="text-white/5 text-9xl font-black">VIDEO {id}</span>
-          </div>
-        )}
-      </div>
-      ; export default FeedItem;
-      <div className="absolute bottom-24 left-0 right-0 p-4 pr-20 space-y-3 z-10 pointer-events-none">
-        <div className="flex items-center w-full pointer-events-auto">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="bg-white/10 text-white px-2 py-1 rounded-[4px] text-[11px] font-medium backdrop-blur-md border border-white/10">
+        <div className="flex w-full items-center pointer-events-auto">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="rounded-[4px] border border-white/10 bg-white/10 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-md">
               {stockCode}
             </span>
-            <h2 className="text-white font-bold text-[20px] drop-shadow-md truncate">
+            <h2 className="truncate text-[20px] font-bold text-white drop-shadow-md">
               {stockName}
             </h2>
           </div>
 
           <button
-            onClick={() => setIsDetailOpen(!isDetailOpen)}
-            className="ml-auto w-6 h-6 flex items-center justify-center rounded-md backdrop-blur-md transition-all active:scale-90"
+            onClick={() => setIsDetailOpen((current) => !current)}
+            className="ml-auto flex h-6 w-6 items-center justify-center rounded-md backdrop-blur-md transition-all active:scale-90"
           >
-            {renderIcon(icons.toggle, "text-white", "w-5 h-5", {
+            {renderIcon(icons.toggle, "text-white", "h-5 w-5", {
               transform: isDetailOpen ? "rotate(0deg)" : "rotate(180deg)",
             })}
           </button>
         </div>
 
         {isDetailOpen && (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-3 pointer-events-auto">
-            <div className="bg-black/60 backdrop-blur-xl rounded-2xl p-4 border border-white/10 shadow-2xl">
+          <div className="pointer-events-auto space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="rounded-2xl border border-white/10 bg-black/60 p-4 shadow-2xl backdrop-blur-xl">
               {sttCompleted && sttSummaries.length > 0 && (
                 <>
-                  <div className="flex items-center gap-1.5 mb-2">
-                    {renderIcon(icons.star, "text-primary-3", "w-3 h-3")}
-                    <span className="text-primary-3 text-[11px] font-bold tracking-tight uppercase">
+                  <div className="mb-2 flex items-center gap-1.5">
+                    {renderIcon(icons.star, "text-primary-3", "h-3 w-3")}
+                    <span className="text-[11px] font-bold uppercase tracking-tight text-primary-3">
                       AI Insight
                     </span>
                   </div>
-                  <ul className="space-y-1.5 mb-4">
-                    {sttSummaries.map((summary, i) => (
+                  <ul className="mb-4 space-y-1.5">
+                    {sttSummaries.map((summary, index) => (
                       <li
-                        key={i}
-                        className="text-white/90 text-[13px] leading-relaxed flex gap-2"
+                        key={`${summary}-${index}`}
+                        className="flex gap-2 text-[13px] leading-relaxed text-white/90"
                       >
-                        <span className="text-primary-3 mt-0.5">•</span>
+                        <span className="mt-0.5 text-primary-3">•</span>
                         <span>{summary}</span>
                       </li>
                     ))}
                   </ul>
                 </>
               )}
+
               <button
                 type="button"
                 onClick={() => setIsAiReportOpen(true)}
-                className="w-full h-10 bg-white/10 rounded-lg text-white text-[13px] font-medium border border-white/10 active:bg-white/20 transition-colors"
+                className="h-10 w-full rounded-lg border border-white/10 bg-white/10 text-[13px] font-medium text-white transition-colors active:bg-white/20"
               >
                 AI 종목 리포트 보러가기
               </button>
             </div>
 
-            <div className="bg-[#EAB308]/10 backdrop-blur-md border border-[#EAB308]/30 rounded-xl p-3 flex items-center gap-2">
-              {renderIcon(icons.warning, "text-[#FACC15]", "w-4 h-4")}
-              <p className="text-[#FEF9C3] text-[12px] font-medium">
-                주의: 이번 주 높은 변동성이 예상됩니다.
+            <div className="flex items-center gap-2 rounded-xl border border-[#EAB308]/30 bg-[#EAB308]/10 p-3 backdrop-blur-md">
+              {renderIcon(icons.warning, "text-[#FACC15]", "h-4 w-4")}
+              <p className="text-[12px] font-medium text-[#FEF9C3]">
+                주의: 이번 주식은 변동성이 더 클 수 있습니다.
               </p>
             </div>
           </div>
@@ -283,48 +306,51 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
           <Button
             variant="primary"
             onClick={() => navigate(`/stock/${stockCode}`)}
-            className="-mb-3 !bg-primary w-full h-[42px] text-[17px] gap-3 shadow-lg"
+            className="-mb-3 !bg-primary h-[42px] w-full gap-3 text-[17px] shadow-lg"
           >
-            {renderIcon(icons.money, "text-white", "w-5 h-5", {})}
-            소액 투자하기
+            {renderIcon(icons.money, "text-white", "h-5 w-5")}
+            종목 사러가기
           </Button>
         </div>
       </div>
-      {/* Layer 3: 우측 액션 버튼 영역 */}
-      <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
+
+      <div
+        className="absolute right-4 bottom-24 z-20 flex flex-col items-center gap-6"
+        onClick={stopClickPropagation}
+      >
         <div className="relative mb-2">
           <div
-            className={`w-12 h-12 rounded-full border-2 overflow-hidden shadow-lg ${
+            className={`h-12 w-12 overflow-hidden rounded-full border-2 shadow-lg ${
               isFollowed ? "border-secondary" : "border-primary-2"
             }`}
           >
             {userProfileUrl ? (
               <img
                 src={userProfileUrl}
-                className="w-full h-full object-cover"
+                className="h-full w-full object-cover"
                 alt="profile"
               />
             ) : (
-              <div className="w-full h-full bg-[linear-gradient(135deg,#7D7BEF_0%,#A3D46F_100%)] flex items-center justify-center">
-                <div className="w-5 h-5 rounded-full border-[3px] border-white/70" />
+              <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#7D7BEF_0%,#A3D46F_100%)]">
+                <div className="h-5 w-5 rounded-full border-[3px] border-white/70" />
               </div>
             )}
           </div>
           <button
-            onClick={() => setIsFollowed(!isFollowed)}
+            onClick={() => setIsFollowed((current) => !current)}
             className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform active:scale-95"
           >
             <div
-              className={`w-6 h-6 flex items-center justify-center rounded-full border-2 ${
+              className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
                 isFollowed
-                  ? "bg-secondary border-secondary"
-                  : "bg-primary-1 border-primary-1"
+                  ? "border-secondary bg-secondary"
+                  : "border-primary-1 bg-primary-1"
               }`}
             >
               {renderIcon(
                 isFollowed ? icons.followingDone : icons.following,
                 "text-white",
-                "w-3.5 h-3.5",
+                "h-3.5 w-3.5",
               )}
             </div>
           </button>
@@ -339,42 +365,36 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
                 setLikeCount(res.data.likeCount);
               }
             }}
-            className="w-12 h-12 flex items-center justify-center transition-transform active:scale-150"
+            className="flex h-12 w-12 items-center justify-center transition-transform active:scale-150"
           >
             {renderIcon(
               icons.like,
               isLiked ? "text-red-500" : "text-white",
-              "w-7 h-7",
+              "h-7 w-7",
             )}
           </button>
-          <span className="text-white text-[13px] font-bold drop-shadow-md">
+          <span className="text-[13px] font-bold text-white drop-shadow-md">
             {likeCount}
           </span>
         </div>
 
-        <div className="flex flex-col items-center ">
-          <button className="w-12 h-12 flex items-center justify-center active:scale-90 transition-transform">
-            {renderIcon(icons.share, "text-white", "w-7 h-7", {
+        <div className="flex flex-col items-center">
+          <button className="flex h-12 w-12 items-center justify-center transition-transform active:scale-90">
+            {renderIcon(icons.share, "text-white", "h-7 w-7", {
               transform: "translateX(3.5px)",
             })}
           </button>
-          <span className="text-white text-[12px] font-bold tracking-tight drop-shadow-md">
+          <span className="text-[12px] font-bold tracking-tight text-white drop-shadow-md">
             공유하기
           </span>
         </div>
 
         <div className="flex flex-col items-center">
           <button
-            className="w-12 h-12 flex items-center justify-center active:scale-90 transition-transform text-white text-2xl"
-            onClick={() => {
-              const video = videoRef.current;
-              if (!video) return;
-              video.muted = !video.muted;
-              setIsMuted(video.muted);
-            }}
+            className="flex h-12 w-12 items-center justify-center text-2xl text-white transition-transform active:scale-90"
+            onClick={handleMuteToggle}
           >
-            {isMuted ? (
-              // Volume off (shared/assets/icons/Volume off.svg)
+            {playbackMuted ? (
               <svg
                 width="33"
                 height="33"
@@ -389,13 +409,12 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
                 <path
                   d="M22 5L7 20"
                   stroke="white"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
               </svg>
             ) : (
-              // Volume up (shared/assets/icons/Volume up.svg)
               <svg
                 width="30"
                 height="30"
@@ -406,28 +425,29 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
                 <path
                   d="M12.75 4.3706C12.75 2.65827 10.7384 1.73774 9.44256 2.85712L6.11317 5.73321C5.74988 6.04704 5.28583 6.21972 4.80576 6.21973L3.24998 6.21974C1.86928 6.21975 0.75 7.33903 0.75 8.71974V12.0127C0.75 13.3934 1.86929 14.5127 3.25 14.5127H4.8058C5.28587 14.5127 5.74993 14.6854 6.11322 14.9992L9.44256 17.8753C10.7384 18.9947 12.75 18.0741 12.75 16.3618V10.3662V4.3706Z"
                   stroke="white"
-                  stroke-width="1.5"
+                  strokeWidth="1.5"
                 />
                 <path
                   d="M15.75 13.3672C16.3779 12.5315 16.75 11.4928 16.75 10.3672C16.75 9.24158 16.3779 8.20285 15.75 7.36719"
                   stroke="white"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
                 />
                 <path
                   d="M17.75 16.3672C19.0058 14.6959 19.75 12.6184 19.75 10.3672C19.75 8.11598 19.0058 6.03851 17.75 4.36719"
                   stroke="white"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
                 />
               </svg>
             )}
           </button>
         </div>
       </div>
+
       <FeedAiReportModal
         open={isAiReportOpen}
-        data={samsungFeedAiReportMock}
+        data={aiReportData}
         onClose={() => setIsAiReportOpen(false)}
         onInvestClick={() => {
           setIsAiReportOpen(false);
@@ -437,4 +457,5 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     </div>
   );
 });
+
 export default FeedItem;
