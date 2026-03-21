@@ -1,102 +1,72 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-
-type AccountItem = {
-  id: string;
-  name: string;
-  accountNumber: string;
-  balanceKRW: number;
-};
-
-type TransferRecipient = {
-  id: string;
-  name: string;
-  bank: string;
-  accountNumber: string;
-  avatarUrl: string;
-};
-
-const accountItems: AccountItem[] = [
-  {
-    id: "primary-z",
-    name: "Z맘대로",
-    accountNumber: "110-1234-5678",
-    balanceKRW: 1500000,
-  },
-];
-
-const transferRecipients: TransferRecipient[] = [
-  {
-    id: "r1",
-    name: "김투자",
-    bank: "신한",
-    accountNumber: "111-2345-6789",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-  },
-  {
-    id: "r2",
-    name: "이뱅크",
-    bank: "카카오뱅크",
-    accountNumber: "333-110-776655",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-  },
-  {
-    id: "r3",
-    name: "박페이",
-    bank: "토스뱅크",
-    accountNumber: "100-998-445566",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
-  },
-];
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useTransferSetup } from "@/pages/transfer/shared/useTransferSetup";
+import {
+  buildTransferSearchParams,
+  formatAccountNo,
+  formatKRW,
+  formatNumber,
+  readTransferFlowQuery,
+} from "@/pages/transfer/shared/transferUtils";
 
 function parseSafe(value: string) {
   const num = Number(value);
-  if (Number.isNaN(num) || num < 0) return 0;
+
+  if (Number.isNaN(num) || num < 0) {
+    return 0;
+  }
+
   return Math.floor(num);
-}
-
-function formatKRW(value: number) {
-  return new Intl.NumberFormat("ko-KR").format(value);
-}
-
-function formatAccountKRW(value: number) {
-  return new Intl.NumberFormat("ko-KR", {
-    style: "currency",
-    currency: "KRW",
-    maximumFractionDigits: 0,
-  }).format(value);
 }
 
 const TransferAmountPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const accountId = searchParams.get("account") ?? "primary-z";
-  const recipientId = searchParams.get("recipient") ?? transferRecipients[0].id;
-  const account =
-    accountItems.find((item) => item.id === accountId) ?? accountItems[0];
-  const recipient =
-    transferRecipients.find((item) => item.id === recipientId) ??
-    transferRecipients[0];
-  const [amount, setAmount] = useState(0);
+  const {
+    transferSetup,
+    transferSetupLoading,
+    transferSetupError,
+    reloadTransferSetup,
+  } = useTransferSetup();
+  const query = readTransferFlowQuery(searchParams);
+  const [amount, setAmount] = useState(query.amount);
 
-  const canSubmit = amount > 0 && amount <= account.balanceKRW;
+  const account = useMemo(() => {
+    const accounts = transferSetup?.accounts ?? [];
+
+    if (accounts.length === 0) {
+      return null;
+    }
+
+    return accounts.find((item) => item.accountNo === query.accountNo) ?? null;
+  }, [query.accountNo, transferSetup?.accounts]);
+
+  const hasRecipient =
+    Boolean(query.recipientAccountNo) &&
+    Boolean(query.recipientBankName) &&
+    Boolean(query.recipientName);
+
+  const canSubmit =
+    Boolean(account) && amount > 0 && amount <= (account?.balance ?? 0);
   const formattedInput = useMemo(
-    () => (amount > 0 ? formatKRW(amount) : ""),
+    () => (amount > 0 ? formatNumber(amount) : ""),
     [amount],
   );
 
   const appendDigit = (token: string) => {
     setAmount((prev) => {
+      const maxAmount = account?.balance ?? Number.MAX_SAFE_INTEGER;
       const next = parseSafe(`${prev}${token}`);
-      return Math.min(next, account.balanceKRW);
+
+      return Math.min(next, maxAmount);
     });
   };
 
   const handleQuickAdd = (step: number) => {
-    setAmount((prev) => Math.min(account.balanceKRW, prev + step));
+    setAmount((prev) => {
+      const maxAmount = account?.balance ?? Number.MAX_SAFE_INTEGER;
+      return Math.min(maxAmount, prev + step);
+    });
   };
 
   const handleBackspace = () => {
@@ -104,21 +74,84 @@ const TransferAmountPage = () => {
   };
 
   const handleNext = () => {
-    if (!canSubmit) return;
+    if (!account || !hasRecipient || !canSubmit) {
+      return;
+    }
+
     navigate(
-      `/transfer/confirm?account=${account.id}&recipient=${recipient.id}&amount=${amount}`,
+      `/transfer/confirm?${buildTransferSearchParams({
+        accountNo: account.accountNo,
+        accountName: account.accountName,
+        recipientAccountNo: query.recipientAccountNo,
+        recipientBankName: query.recipientBankName,
+        recipientName: query.recipientName,
+        amount,
+      })}`,
     );
   };
+
+  if (transferSetupLoading) {
+    return (
+      <section className="flex h-[calc(100vh-56px)] flex-col bg-white px-5 pb-4 pt-6">
+        <div className="h-28 animate-pulse rounded-[24px] bg-[#F4F6FA]" />
+        <div className="mt-8 h-24 animate-pulse rounded-[24px] bg-[#F4F6FA]" />
+        <div className="mt-auto h-14 animate-pulse rounded-[24px] bg-[#F4F6FA]" />
+      </section>
+    );
+  }
+
+  if (transferSetupError) {
+    return (
+      <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white px-5 py-8">
+        <div className="rounded-[24px] border border-[#F2D7D7] bg-[#FFF7F7] px-5 py-5">
+          <p className="text-[16px] font-semibold text-[#B34A4A]">
+            이체 정보를 불러오지 못했습니다.
+          </p>
+          <p className="mt-2 text-[13px] leading-6 text-[#8C6060]">
+            {transferSetupError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void reloadTransferSetup()}
+            className="mt-4 rounded-full bg-white px-4 py-2 text-[12px] font-bold text-[#B34A4A]"
+          >
+            다시 시도
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!account || !hasRecipient) {
+    return (
+      <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white px-5 py-8">
+        <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
+          <p className="text-[16px] font-semibold text-[#252B3B]">
+            이체 대상 정보가 없습니다.
+          </p>
+          <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
+            수취인 계좌를 다시 선택해주세요.
+          </p>
+          <Link
+            to="/transfer/select"
+            className="mt-4 inline-flex rounded-full bg-secondary px-4 py-2 text-[13px] font-bold text-white"
+          >
+            이체 화면으로 돌아가기
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="flex h-[calc(100vh-56px)] flex-col overflow-hidden bg-white">
       <div className="px-10 pt-3">
-        <div className="rounded-[24px] border border-[#E5E8F0] bg-secondary/10 px-5 py-3 text-center">
+        <div className="rounded-[24px] border border-[#E5E8F0] bg-secondary/10 px-5 py-4 text-center">
           <p className="text-[22px] font-bold tracking-[-0.04em] text-[#232638]">
-            {recipient.name}
+            {query.recipientName}
           </p>
           <p className="mt-3 text-[13px] font-semibold text-[#97A0B5]">
-            {recipient.bank} {recipient.accountNumber}
+            {query.recipientBankName} {formatAccountNo(query.recipientAccountNo)}
           </p>
         </div>
       </div>
@@ -132,18 +165,23 @@ const TransferAmountPage = () => {
                   amount > 0 ? "text-[#232638]" : "text-[#C4CBD9]"
                 }`}
               >
-                {amount > 0 ? `₩${formattedInput}` : "₩ 보낼 금액"}
+                {amount > 0 ? `${formattedInput}원` : "보낼 금액"}
               </p>
             </div>
           </div>
 
           <div className="mt-10 rounded-[22px] border border-[#E8EBF1] bg-white px-4 py-4 shadow-[0_4px_12px_rgba(32,36,53,0.03)]">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[15px] font-medium text-[#2C3040]">
-                {account.name}
-              </p>
+              <div>
+                <p className="text-[15px] font-medium text-[#2C3040]">
+                  {account.accountName}
+                </p>
+                <p className="mt-1 text-[12px] text-[#8D94A7]">
+                  {formatAccountNo(account.accountNo)}
+                </p>
+              </div>
               <p className="text-[15px] font-medium tracking-[-0.03em] text-[#232638]">
-                {formatAccountKRW(account.balanceKRW)}
+                {formatKRW(account.balance)}
               </p>
             </div>
           </div>
@@ -151,28 +189,28 @@ const TransferAmountPage = () => {
           <div className="mt-4 grid grid-cols-4 gap-3">
             <button
               type="button"
-              onClick={() => handleQuickAdd(10000)}
+              onClick={() => handleQuickAdd(10_000)}
               className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80]"
             >
               +1만
             </button>
             <button
               type="button"
-              onClick={() => handleQuickAdd(50000)}
+              onClick={() => handleQuickAdd(50_000)}
               className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80]"
             >
               +5만
             </button>
             <button
               type="button"
-              onClick={() => handleQuickAdd(100000)}
+              onClick={() => handleQuickAdd(100_000)}
               className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80]"
             >
               +10만
             </button>
             <button
               type="button"
-              onClick={() => setAmount(account.balanceKRW)}
+              onClick={() => setAmount(account.balance)}
               className="h-8 rounded-full bg-secondary/30 text-[13px] font-bold text-secondary"
             >
               전액

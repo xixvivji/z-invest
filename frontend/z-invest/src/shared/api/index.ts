@@ -11,3 +11,4 @@ export * from "./recent";
 export * from "./group_account";
 export * from "./shortform";
 export * from "./shortform-upload";
+export * from "./transfers";
