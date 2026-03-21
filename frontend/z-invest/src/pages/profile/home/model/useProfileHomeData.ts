@@ -186,8 +186,7 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
     appUserId: profile.appUserId,
     name: profile.name,
     handle: profile.userId ? `@${profile.userId}` : "@-",
-    // TODO: Swagger profile response does not currently expose a profile image field.
-    profileImageUrl: null,
+    profileImageUrl: profile.profileImageUrl ?? null,
     followerCountText: formatCount(profile.followerCount),
     followingCountText: formatCount(profile.followingCount),
     financialLinked,
