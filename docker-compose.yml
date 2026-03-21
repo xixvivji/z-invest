@@ -118,7 +118,7 @@ services:
           - ai
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/metrics || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s
       retries: 5
 
@@ -131,7 +131,7 @@ services:
           - ai
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/metrics || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s
       retries: 5
 
