@@ -14,10 +14,15 @@ import {
 import type {
   GroupAccountsPersonalAccount,
   GroupAccountSummary,
+  GroupFundResponse,
   GroupHomeProposal,
   GroupHomeResponse,
 } from "@/shared/api/group_account";
-import { getGroupAccounts, getGroupHome } from "@/shared/api/group_account";
+import {
+  fundGroupAccount,
+  getGroupAccounts,
+  getGroupHome,
+} from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
 import portfolioIcon from "@/shared/assets/icons/portfolio.svg";
@@ -58,7 +63,10 @@ const GroupAccountHomePage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [fundModalOpen, setFundModalOpen] = useState(false);
   const [invitedIds, setInvitedIds] = useState<string[]>([]);
+  const [fundAmount, setFundAmount] = useState("");
+  const [isFunding, setIsFunding] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isListLoading, setIsListLoading] = useState(true);
@@ -239,6 +247,62 @@ const GroupAccountHomePage = () => {
         ? prev.filter((id) => id !== friendId)
         : [...prev, friendId],
     );
+  };
+
+  const closeFundModal = () => {
+    if (isFunding) {
+      return;
+    }
+    setFundModalOpen(false);
+    setFundAmount("");
+  };
+
+  const refreshGroupData = async (
+    nextUserKey: string,
+    targetGroupId: number | null,
+  ) => {
+    const accounts = await getGroupAccounts(nextUserKey);
+    setPersonalAccount(accounts.personal ?? null);
+    setGroups(accounts.groups ?? []);
+
+    if (targetGroupId) {
+      const detail = await getGroupHome(targetGroupId, nextUserKey);
+      setCurrentGroupDetail(detail);
+    }
+  };
+
+  const handleFundSubmit = async () => {
+    if (!currentGroup || !userKey || isFunding) {
+      return;
+    }
+
+    const amount = Number(fundAmount.replaceAll(",", "").trim());
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setErrorMessage("충전 금액을 올바르게 입력해주세요.");
+      return;
+    }
+
+    try {
+      setIsFunding(true);
+      setErrorMessage("");
+
+      const response: GroupFundResponse = await fundGroupAccount(
+        currentGroup.groupId,
+        {
+          userKey,
+          amount,
+        },
+      );
+
+      await refreshGroupData(userKey, response.groupId);
+      setFundModalOpen(false);
+      setFundAmount("");
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("그룹 충전에 실패했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setIsFunding(false);
+    }
   };
 
   return (
@@ -568,6 +632,14 @@ const GroupAccountHomePage = () => {
                 <Button
                   type="button"
                   width="fit"
+                  onClick={() => setFundModalOpen(true)}
+                  className="mr-3 h-[46px] w-[174px] rounded-full bg-secondary px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(123,198,112,0.28)]"
+                >
+                  그룹 충전
+                </Button>
+                <Button
+                  type="button"
+                  width="fit"
                   onClick={() =>
                     navigate(`/group-account/vote?groupId=${currentGroup.groupId}`)
                   }
@@ -594,6 +666,78 @@ const GroupAccountHomePage = () => {
         onToggleInvite={toggleInvite}
         onClose={() => setInviteModalOpen(false)}
       />
+      {fundModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-4 pb-6 pt-20 sm:items-center">
+          <div className="w-full max-w-[420px] rounded-[28px] bg-white px-6 py-6 shadow-[0_24px_48px_rgba(22,26,38,0.24)]">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#20253A]">
+                  그룹 충전
+                </h2>
+                <p className="mt-2 text-[14px] font-medium text-[#8B90A0]">
+                  {currentGroup?.groupName ?? "그룹"} 계좌로 충전할 금액을 입력하세요.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeFundModal}
+                className="text-[14px] font-semibold text-[#8B90A0] disabled:opacity-40"
+                disabled={isFunding}
+              >
+                닫기
+              </button>
+            </div>
+
+            <div className="mt-5 rounded-[20px] bg-[#F7F8FB] px-4 py-4">
+              <p className="text-[12px] font-medium text-[#9AA1B4]">
+                현재 그룹 잔액
+              </p>
+              <p className="mt-2 text-[22px] font-extrabold tracking-[-0.03em] text-[#171C31]">
+                {formatKRW(currentGroup?.cashBalance ?? 0)}
+              </p>
+            </div>
+
+            <label className="mt-5 block">
+              <span className="text-[13px] font-semibold text-[#53596D]">
+                충전 금액
+              </span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={fundAmount}
+                onChange={(event) => setFundAmount(event.target.value)}
+                placeholder="예: 100000"
+                className="mt-2 h-[52px] w-full rounded-[18px] border border-[#E3E7F0] px-4 text-[16px] font-semibold text-[#171C31] outline-none transition focus:border-secondary"
+                disabled={isFunding}
+              />
+            </label>
+
+            <div className="mt-6 flex gap-3">
+              <Button
+                type="button"
+                width="full"
+                variant="secondary"
+                onClick={closeFundModal}
+                className="h-[48px] rounded-full"
+                disabled={isFunding}
+              >
+                취소
+              </Button>
+              <Button
+                type="button"
+                width="full"
+                onClick={() => void handleFundSubmit()}
+                className="h-[48px] rounded-full"
+                disabled={isFunding || !fundAmount.trim()}
+              >
+                {isFunding ? "충전 중..." : "충전하기"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };
