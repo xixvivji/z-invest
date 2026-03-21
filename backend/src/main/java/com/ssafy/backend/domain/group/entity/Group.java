@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -49,6 +50,17 @@ public class Group {
 
     @Column(nullable = false)
     private String stockAccountName;
+
+    @Column(name = "group_image_key")
+    private String groupImageKey;
+
+    private String category;
+
+    private Long targetAmount;
+
+    private Long memberContribution;
+
+    private LocalDate endDate;
 
     @Column(nullable = false)
     @Builder.Default

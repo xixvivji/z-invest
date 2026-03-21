@@ -47,7 +47,10 @@ const getHeaderTheme = (pathname: string): HeaderTheme => {
   };
 };
 
-const getHeaderTitle = (pathname: string): ReactNode => {
+const getHeaderTitle = (pathname: string, search: string): ReactNode => {
+  const searchParams = new URLSearchParams(search);
+  const isDepositMode = searchParams.get("mode") === "deposit";
+
   if (pathname.startsWith("/account/manage")) {
     return (
       <span className="text-[17px] font-bold text-gray-900">계좌 관리</span>
@@ -96,7 +99,9 @@ const getHeaderTitle = (pathname: string): ReactNode => {
       <span className="text-[17px] font-bold text-gray-900">설정</span>
     ),
     "/transfer/amount": (
-      <span className="text-[17px] font-bold text-gray-900">이체</span>
+      <span className="text-[17px] font-bold text-gray-900">
+        {isDepositMode ? "예수금 충전" : "이체"}
+      </span>
     ),
     "/transfer/select": (
       <span className="text-[17px] font-bold text-gray-900">이체</span>
@@ -107,19 +112,24 @@ const getHeaderTitle = (pathname: string): ReactNode => {
 };
 
 const HeaderLayout = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const isStockRoute = pathname.startsWith("/stock");
   const isAccountOpenRoute = pathname.startsWith("/account-open/");
   const isInvestmentTestRoute = pathname.startsWith("/investment-test");
   const headerTheme = getHeaderTheme(pathname);
+  const isDepositMode = new URLSearchParams(search).get("mode") === "deposit";
   const transferCompleteLeftContent =
     pathname === "/transfer/complete" ? (
       <button
         type="button"
-        onClick={() => navigate("/transfer/history")}
+        onClick={() =>
+          navigate(isDepositMode ? "/invest/balance" : "/transfer/history")
+        }
         className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
-        aria-label="이체 내역으로 이동"
+        aria-label={
+          isDepositMode ? "투자 잔고로 이동" : "이체 내역으로 이동"
+        }
       >
         <span
           className="h-5 w-5 bg-current"
@@ -135,7 +145,7 @@ const HeaderLayout = () => {
   return (
     <div className={headerTheme.wrapperClassName}>
       <Header
-        title={getHeaderTitle(pathname)}
+        title={getHeaderTitle(pathname, search)}
         backgroundClass={headerTheme.backgroundClass}
         borderColor={headerTheme.borderColor}
         leftContent={transferCompleteLeftContent}

@@ -12,3 +12,5 @@ export * from "./group_account";
 export * from "./shortform";
 export * from "./shortform-upload";
 export * from "./transfers";
+export * from "./invest-account";
+export * from "./ai-report";

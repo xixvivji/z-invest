@@ -1,17 +1,31 @@
-// src/pages/feed/ui/FeedHomePage.tsx
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
-import { fetchShortformFeed } from "@/shared/api/shortform";
 import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
-import { useNavigate } from "react-router-dom";
+import { fetchShortformFeed } from "@/shared/api/shortform";
+
+const FEED_MUTE_PREFERENCE_KEY = "feed-muted-preference";
+
+function readFeedMutePreference() {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  return window.localStorage.getItem(FEED_MUTE_PREFERENCE_KEY) !== "unmuted";
+}
 
 const FeedHomePage = () => {
   type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
+
   const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
   const [feeds, setFeeds] = useState<ShortformFeedItemResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeFeedId, setActiveFeedId] = useState<string | null>(null);
+  const [isMuted, setIsMuted] = useState(readFeedMutePreference);
+  const feedContainerRef = useRef<HTMLElement | null>(null);
+  const feedItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const visibilityRatiosRef = useRef<Record<string, number>>({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,6 +36,68 @@ const FeedHomePage = () => {
       })
       .finally(() => setLoading(false));
   }, [activeTab]);
+
+  useEffect(() => {
+    visibilityRatiosRef.current = {};
+
+    if (feeds.length === 0) {
+      setActiveFeedId(null);
+      return;
+    }
+
+    setActiveFeedId(feeds[0].shortformId);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const feedId = entry.target.getAttribute("data-feed-id");
+          if (!feedId) return;
+
+          visibilityRatiosRef.current[feedId] = entry.isIntersecting
+            ? entry.intersectionRatio
+            : 0;
+        });
+
+        const nextActiveFeedId =
+          Object.entries(visibilityRatiosRef.current).sort(
+            (a, b) => b[1] - a[1],
+          )[0]?.[0] ?? feeds[0]?.shortformId;
+
+        if (nextActiveFeedId) {
+          setActiveFeedId((current) =>
+            current === nextActiveFeedId ? current : nextActiveFeedId,
+          );
+        }
+      },
+      {
+        root: feedContainerRef.current,
+        threshold: [0.35, 0.6, 0.85],
+      },
+    );
+
+    feeds.forEach((feed) => {
+      const target = feedItemRefs.current[feed.shortformId];
+      if (target) {
+        visibilityRatiosRef.current[feed.shortformId] = 0;
+        observer.observe(target);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, [feeds]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    window.localStorage.setItem(
+      FEED_MUTE_PREFERENCE_KEY,
+      isMuted ? "muted" : "unmuted",
+    );
+  }, [isMuted]);
+
+  const setFeedItemRef = (feedId: string) => (node: HTMLDivElement | null) => {
+    feedItemRefs.current[feedId] = node;
+  };
 
   const tabs: { label: string; value: TabType }[] = [
     { label: "추천", value: "RECOMMEND" },
@@ -35,8 +111,10 @@ const FeedHomePage = () => {
   };
 
   return (
-    <main className="relative h-screen w-full overflow-y-scroll snap-y snap-mandatory bg-black scrollbar-hide">
-      {/* --- 상단 바 --- */}
+    <main
+      ref={feedContainerRef}
+      className="relative h-screen w-full overflow-y-scroll snap-y snap-mandatory bg-black scrollbar-hide"
+    >
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 pt-12 pb-4 bg-gradient-to-b from-black/60 to-transparent">
         <nav className="flex items-center gap-8">
           {tabs.map((tab) => (
@@ -65,7 +143,6 @@ const FeedHomePage = () => {
           {renderIcon(searchIconPath, "text-white", "w-6 h-6")}
         </button>
       </header>
-      {/* ---------------------------------- */}
 
       {loading ? (
         <div className="text-white text-center mt-32">로딩 중...</div>
@@ -73,11 +150,16 @@ const FeedHomePage = () => {
         feeds.map((feed) => (
           <FeedItem
             key={feed.shortformId}
+            ref={setFeedItemRef(feed.shortformId)}
             id={feed.shortformId}
             stockName={feed.title}
             stockCode={feed.stockTags?.[0]?.stockTicker || ""}
+            reportStockName={feed.stockTags?.[0]?.stockName || feed.title}
             videoUrl={feed.videoUrl}
             thumbnailUrl={feed.thumbnailUrl}
+            userProfileUrl={feed.uploaderInfo?.profileImageUrl}
+            isMuted={isMuted}
+            onMutedChange={setIsMuted}
             isLiked={feed.liked}
             likeCount={feed.likeCount}
             viewCount={feed.viewCount}
@@ -91,6 +173,7 @@ const FeedHomePage = () => {
               feed.sttSummary3 ?? feed.aiSummary3 ?? feed.ai_summary_3
             }
             sttStatus={feed.sttStatus}
+            active={feed.shortformId === activeFeedId}
           />
         ))
       )}

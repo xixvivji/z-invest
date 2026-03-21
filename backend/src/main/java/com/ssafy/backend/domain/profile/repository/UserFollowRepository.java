@@ -17,4 +17,6 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
     Optional<UserFollow> findByFollowerAndFollowee(AppUser follower, AppUser followee);
 
     List<UserFollow> findAllByFollower(AppUser follower);
+
+    List<UserFollow> findAllByFollowee(AppUser followee);
 }

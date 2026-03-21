@@ -11,4 +11,6 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
     List<Group> findByLeaderUserKey(String leaderUserKey);
 
     long countByLeaderUserKeyAndStatusNot(String leaderUserKey, GroupStatus status);
+
+    boolean existsByStockAccountNumber(String stockAccountNumber);
 }

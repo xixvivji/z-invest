@@ -132,6 +132,18 @@ export interface GroupVoteConfirmRequest {
   confirmed: boolean;
 }
 
+export interface GroupFundRequest {
+  userKey: string;
+  amount: number;
+}
+
+export interface GroupFundResponse {
+  groupId: number;
+  stockAccountNumber: string;
+  fundedAmount: number;
+  cashBalance: number;
+}
+
 export async function getGroupAccounts(
   userKey: string,
 ): Promise<GroupAccountsResponse> {
@@ -195,6 +207,17 @@ export async function confirmGroupInvestVote(
 ): Promise<{ message: string }> {
   const { data } = await base.post<{ message: string }>(
     `group/invest-vote/${voteId}/confirm`,
+    payload,
+  );
+  return data;
+}
+
+export async function fundGroupAccount(
+  groupId: number,
+  payload: GroupFundRequest,
+): Promise<GroupFundResponse> {
+  const { data } = await base.post<GroupFundResponse>(
+    `group/${groupId}/fund`,
     payload,
   );
   return data;

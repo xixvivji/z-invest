@@ -12,7 +12,7 @@ export interface AiIndicatorCard {
 
 export interface AiRiskNewsItem {
   score: number;
-  label: "영향력" | "리스크";
+  label: string;
   title: string;
   source: string;
   publishedAt: string;

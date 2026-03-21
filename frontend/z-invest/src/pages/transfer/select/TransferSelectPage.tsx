@@ -183,6 +183,7 @@ const TransferSelectPage = () => {
 
     navigate(
       `/transfer/amount?${buildTransferSearchParams({
+        mode: "transfer",
         accountNo: selectedAccount.accountNo,
         accountName: selectedAccount.accountName,
         recipientAccountNo: recipient.accountNo,
@@ -268,6 +269,26 @@ const TransferSelectPage = () => {
               );
             })}
           </div>
+        ) : null}
+
+        {!transferSetupLoading && !transferSetupError ? (
+          <button
+            type="button"
+            onClick={() => navigate("/transfer/amount?mode=deposit")}
+            className="mt-4 flex w-full items-start justify-between rounded-[24px] border border-[#DDE7FF] bg-[#F5F8FF] px-5 py-5 text-left shadow-[0_10px_22px_rgba(80,100,248,0.08)] transition active:scale-[0.99]"
+          >
+            <div>
+              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
+                예수금 충전
+              </p>
+              <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
+                연결된 입출금계좌에서 투자계좌 예수금으로 바로 충전합니다.
+              </p>
+            </div>
+            <span className="mt-1 text-[18px] font-semibold text-[#6A7CFF]">
+              ›
+            </span>
+          </button>
         ) : null}
       </div>
 
