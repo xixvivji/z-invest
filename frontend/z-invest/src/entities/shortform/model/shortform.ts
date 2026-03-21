@@ -14,6 +14,12 @@ export interface ShortformFeedStockTag {
   stockTicker: string;
 }
 
+export interface ShortformUploaderInfo {
+  id: number;
+  nickname: string;
+  profileImageUrl?: string;
+}
+
 export interface ShortformFeedItemResponse {
   shortformId: string;
   title: string;
@@ -27,6 +33,7 @@ export interface ShortformFeedItemResponse {
   sttSummary2?: string;
   sttSummary3?: string;
   sttStatus?: string;
+  uploaderInfo?: ShortformUploaderInfo;
 }
 
 export type ShortformFeedCursorResponse =
