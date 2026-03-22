@@ -5,7 +5,11 @@ import imageUploadIcon from "@/shared/assets/icons/iamage_upload.svg";
 import xIcon from "@/shared/assets/icons/X.svg";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
 import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
-import { createGroup } from "@/shared/api/group_account";
+import {
+  createGroup,
+  getGroupImagePresignedUrl,
+  getGroupInviteCandidates,
+} from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import { cn } from "@/shared/lib/utils/cn";
 import { Header } from "@/widgets/header/Header";
@@ -28,8 +32,6 @@ const categoryOptions: CategoryOption[] = [
 
 const today = new Date().toISOString().slice(0, 10);
 const MAX_INVITE_COUNT = 5;
-const availableInviteFriends: InviteFriendItem[] = [];
-
 const selfInviteMember: InviteFriendItem = {
   id: "self",
   name: "나",
@@ -72,7 +74,11 @@ const GroupAccountCreatePage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const copiedTimeoutRef = useRef<number | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [availableInviteFriends, setAvailableInviteFriends] = useState<
+    InviteFriendItem[]
+  >([]);
   const [groupName, setGroupName] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryKey>("travel");
@@ -80,6 +86,7 @@ const GroupAccountCreatePage = () => {
   const [memberContribution, setMemberContribution] = useState(10_000);
   const [endDate, setEndDate] = useState("");
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
   const [invitedIds, setInvitedIds] = useState<string[]>([]);
   const [isSelfInvited, setIsSelfInvited] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -106,9 +113,20 @@ const GroupAccountCreatePage = () => {
 
     const loadProfile = async () => {
       try {
-        const profileResponse = await getMyProfile();
+        const [profileResponse, inviteCandidates] = await Promise.all([
+          getMyProfile(),
+          getGroupInviteCandidates(),
+        ]);
         if (isMounted) {
           setUserKey(profileResponse.data.userKey ?? null);
+          setAvailableInviteFriends(
+            inviteCandidates.map((candidate) => ({
+              id: candidate.userId,
+              name: candidate.name,
+              handle: candidate.handle,
+              avatarUrl: candidate.avatarUrl,
+            })),
+          );
         }
       } catch (error) {
         console.error(error);
@@ -121,6 +139,36 @@ const GroupAccountCreatePage = () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!inviteModalOpen) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const inviteCandidates = await getGroupInviteCandidates(
+            inviteSearchQuery.trim() || undefined,
+          );
+          setAvailableInviteFriends(
+            inviteCandidates.map((candidate) => ({
+              id: candidate.userId,
+              name: candidate.name,
+              handle: candidate.handle,
+              avatarUrl: candidate.avatarUrl,
+            })),
+          );
+        } catch (error) {
+          console.error(error);
+        }
+      })();
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [inviteModalOpen, inviteSearchQuery]);
 
   useEffect(() => {
     return () => {
@@ -149,6 +197,7 @@ const GroupAccountCreatePage = () => {
       URL.revokeObjectURL(coverPreview);
     }
 
+    setCoverFile(file);
     setCoverPreview(URL.createObjectURL(file));
   };
 
@@ -199,9 +248,39 @@ const GroupAccountCreatePage = () => {
       setIsSubmitting(true);
       setErrorMessage("");
 
+      let imageKey: string | null = null;
+      if (coverFile) {
+        const presigned = await getGroupImagePresignedUrl(
+          coverFile.name,
+          coverFile.type || "image/jpeg",
+        );
+
+        const uploadResponse = await fetch(presigned.presignedPutUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": coverFile.type || "image/jpeg",
+          },
+          body: coverFile,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error("그룹 이미지를 업로드하지 못했습니다.");
+        }
+
+        imageKey = presigned.s3Key;
+      }
+
       const createdGroup = await createGroup({
         leaderUserKey: userKey,
         groupName: groupName.trim(),
+        category: selectedCategory,
+        targetAmount,
+        memberContribution,
+        endDate,
+        imageKey,
+        inviteeUserIds: invitedMembers
+          .map((friend) => friend.handle.replace(/^@/, ""))
+          .filter((userId) => userId && userId !== "me"),
       });
 
       navigate(`/group-account?groupId=${createdGroup.id}`);
@@ -522,6 +601,7 @@ const GroupAccountCreatePage = () => {
         friends={availableInviteFriends}
         invitedIds={invitedIds}
         onToggleInvite={toggleInvite}
+        onSearchChange={setInviteSearchQuery}
         onClose={() => setInviteModalOpen(false)}
       />
     </div>

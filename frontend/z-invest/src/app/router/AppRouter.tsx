@@ -52,6 +52,7 @@ import BalancePage from "@/pages/invest/balance/BalancePage";
 import ProfileHomePage from "@/pages/profile/home/ProfileHomePage";
 import ProfileEditPage from "@/pages/profile/edit/ProfileEditPage";
 import ProfileSettingsPage from "@/pages/profile/settings/ProfileSettingsPage";
+import FollowListPage from "@/pages/profile/follows/FollowListPage";
 import UserProfilePage from "@/pages/profile/user/UserProfilePage";
 
 // account manage
@@ -134,6 +135,7 @@ export function AppRouter() {
           {/* profile */}
           <Route path="/profile/edit" element={<ProfileEditPage />} />
           <Route path="/profile/settings" element={<ProfileSettingsPage />} />
+          <Route path="/profile/follows" element={<FollowListPage />} />
           <Route path="/profile/user" element={<UserProfilePage />} />
 
           {/* account manage */}
