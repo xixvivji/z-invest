@@ -28,6 +28,7 @@ export interface GroupHomeMember {
   userId: string;
   name: string;
   role: string;
+  avatarUrl?: string | null;
 }
 
 export interface GroupHomeProposal {
@@ -179,6 +180,24 @@ export interface GroupInviteRequest {
   inviteeUserId: string;
 }
 
+export interface GroupInvitationGroup {
+  id: number;
+  groupName: string;
+  stockAccountNumber: string;
+}
+
+export interface GroupInvitationResponse {
+  id: number;
+  inviteeUserId: string;
+  status: string;
+  createdAt: string;
+  group: GroupInvitationGroup;
+}
+
+export interface GroupInvitationActionRequest {
+  userKey: string;
+}
+
 export async function getGroupAccounts(
   userKey: string,
 ): Promise<GroupAccountsResponse> {
@@ -287,6 +306,40 @@ export async function inviteGroupMember(
 ): Promise<{ result?: string }> {
   const { data } = await base.post<{ result?: string }>(
     `group/${groupId}/invite`,
+    payload,
+  );
+  return data;
+}
+
+export async function getGroupInvitations(
+  userId: string,
+): Promise<GroupInvitationResponse[]> {
+  const { data } = await base.get<GroupInvitationResponse[]>(
+    "group/invitations",
+    {
+      params: { userId },
+    },
+  );
+  return data;
+}
+
+export async function acceptGroupInvitation(
+  invitationId: number,
+  payload: GroupInvitationActionRequest,
+): Promise<{ result?: string }> {
+  const { data } = await base.post<{ result?: string }>(
+    `group/invitations/${invitationId}/accept`,
+    payload,
+  );
+  return data;
+}
+
+export async function rejectGroupInvitation(
+  invitationId: number,
+  payload: GroupInvitationActionRequest,
+): Promise<{ result?: string }> {
+  const { data } = await base.post<{ result?: string }>(
+    `group/invitations/${invitationId}/reject`,
     payload,
   );
   return data;

@@ -1,13 +1,22 @@
 import { useEffect, useState } from "react";
+import { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 import {
   formatDate,
   formatKRW,
-  getInitials,
   getGroupStatusLabel,
+  getInitials,
 } from "@/pages/group-account/shared/groupAccountUtils";
-import type { GroupAccountSummary } from "@/shared/api/group_account";
-import { getGroupAccounts } from "@/shared/api/group_account";
+import type {
+  GroupAccountSummary,
+  GroupInvitationResponse,
+} from "@/shared/api/group_account";
+import {
+  acceptGroupInvitation,
+  getGroupAccounts,
+  getGroupInvitations,
+  rejectGroupInvitation,
+} from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import { Header } from "@/widgets/header/Header";
 
@@ -69,7 +78,7 @@ function GroupCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-[#F0EEFF] px-2 py-1 text-[10px] font-medium text-[#8D84F4]">
-              {isLeader ? "방장" : "멤버"}
+              {isLeader ? "리더" : "멤버"}
             </span>
             <span className="rounded-full bg-[#EEF1F6] px-2 py-1 text-[10px] font-medium text-[#6A7083]">
               {getGroupStatusLabel(group.status)}
@@ -85,8 +94,7 @@ function GroupCard({
           </p>
 
           <p className="mt-2 text-[12px] font-medium text-[#6A7083]">
-            예수금 ₩{formatKRW(group.cashBalance)} · 개설일{" "}
-            {formatDate(group.createdAt)}
+            예치금 {formatKRW(group.cashBalance)} · 생성일 {formatDate(group.createdAt)}
           </p>
         </div>
 
@@ -98,39 +106,99 @@ function GroupCard({
   );
 }
 
+function InvitationCard({
+  invitation,
+  isSubmitting,
+  onAccept,
+  onReject,
+}: {
+  invitation: GroupInvitationResponse;
+  isSubmitting: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-4 py-4 shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-[#2B3040]">
+            {invitation.group.groupName}
+          </p>
+          <p className="mt-1 text-[12px] font-medium text-[#8B92A3]">
+            {invitation.group.stockAccountNumber}
+          </p>
+          <p className="mt-2 text-[12px] font-medium text-[#6A7083]">
+            초대일 {formatDate(invitation.createdAt)}
+          </p>
+        </div>
+        <span className="rounded-full bg-[#F4F5F8] px-3 py-1 text-[11px] font-semibold text-[#6A7083]">
+          대기중
+        </span>
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={onReject}
+          disabled={isSubmitting}
+          className="flex h-10 flex-1 items-center justify-center rounded-full border border-[#DFE0E5] bg-[#F7F8FB] text-[14px] font-semibold text-[#5E6475] disabled:opacity-50"
+        >
+          거절
+        </button>
+        <button
+          type="button"
+          onClick={onAccept}
+          disabled={isSubmitting}
+          className="flex h-10 flex-1 items-center justify-center rounded-full bg-primary text-[14px] font-semibold text-white disabled:opacity-50"
+        >
+          수락
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const GroupAccountListPage = () => {
   const navigate = useNavigate();
   const [profileName, setProfileName] = useState("사용자");
   const [profileUserId, setProfileUserId] = useState("");
   const [userKey, setUserKey] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
+  const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [submittingInvitationId, setSubmittingInvitationId] = useState<
+    number | null
+  >(null);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const loadData = async () => {
+    const profileResponse = await getMyProfile();
+    const profile = profileResponse.data;
+
+    if (!profile.userKey) {
+      throw new Error("금융 userKey가 없습니다.");
+    }
+
+    const [accounts, invitationList] = await Promise.all([
+      getGroupAccounts(profile.userKey),
+      getGroupInvitations(profile.userId),
+    ]);
+
+    setProfileName(profile.name || "사용자");
+    setProfileUserId(profile.userId || "");
+    setUserKey(profile.userKey);
+    setGroups(accounts.groups ?? []);
+    setInvitations(invitationList ?? []);
+  };
 
   useEffect(() => {
     let isMounted = true;
 
-    const loadData = async () => {
+    const initialize = async () => {
       try {
         setIsLoading(true);
         setErrorMessage("");
-
-        const profileResponse = await getMyProfile();
-        const profile = profileResponse.data;
-
-        if (!profile.userKey) {
-          throw new Error("금융 userKey가 없습니다.");
-        }
-
-        const accounts = await getGroupAccounts(profile.userKey);
-        if (!isMounted) {
-          return;
-        }
-
-        setProfileName(profile.name || "사용자");
-        setProfileUserId(profile.userId || "");
-        setUserKey(profile.userKey);
-        setGroups(accounts.groups ?? []);
+        await loadData();
       } catch (error) {
         if (!isMounted) {
           return;
@@ -139,6 +207,7 @@ const GroupAccountListPage = () => {
         console.error(error);
         setErrorMessage("모임 목록을 불러오지 못했습니다.");
         setGroups([]);
+        setInvitations([]);
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -146,12 +215,46 @@ const GroupAccountListPage = () => {
       }
     };
 
-    void loadData();
+    void initialize();
 
     return () => {
       isMounted = false;
     };
   }, []);
+
+  const handleInvitationAction = async (
+    invitationId: number,
+    action: "accept" | "reject",
+  ) => {
+    if (!userKey || submittingInvitationId !== null) {
+      return;
+    }
+
+    try {
+      setSubmittingInvitationId(invitationId);
+      setErrorMessage("");
+
+      if (action === "accept") {
+        await acceptGroupInvitation(invitationId, { userKey });
+      } else {
+        await rejectGroupInvitation(invitationId, { userKey });
+      }
+
+      await loadData();
+    } catch (error) {
+      console.error(error);
+
+      if (error instanceof AxiosError) {
+        setErrorMessage(
+          error.response?.data?.message ?? "초대 처리 중 오류가 발생했습니다.",
+        );
+      } else {
+        setErrorMessage("초대 처리 중 오류가 발생했습니다.");
+      }
+    } finally {
+      setSubmittingInvitationId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -187,37 +290,76 @@ const GroupAccountListPage = () => {
         ) : null}
 
         <section className="mt-4 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]">
-              내 모임 리스트
-            </h2>
-            <span className="text-[12px] font-medium text-[#8B92A3]">
-              총 {groups.length}개
-            </span>
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]">
+                받은 초대
+              </h2>
+              <span className="text-[12px] font-medium text-[#8B92A3]">
+                총 {invitations.length}건
+              </span>
+            </div>
+
+            {isLoading ? (
+              <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+                초대 목록을 불러오는 중입니다.
+              </div>
+            ) : invitations.length ? (
+              <div className="space-y-3">
+                {invitations.map((invitation) => (
+                  <InvitationCard
+                    key={invitation.id}
+                    invitation={invitation}
+                    isSubmitting={submittingInvitationId === invitation.id}
+                    onAccept={() => {
+                      void handleInvitationAction(invitation.id, "accept");
+                    }}
+                    onReject={() => {
+                      void handleInvitationAction(invitation.id, "reject");
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                대기 중인 초대가 없습니다.
+              </div>
+            )}
           </div>
 
-          {isLoading ? (
-            <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
-              모임 목록을 불러오는 중입니다.
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]">
+                내 모임 계좌
+              </h2>
+              <span className="text-[12px] font-medium text-[#8B92A3]">
+                총 {groups.length}개
+              </span>
             </div>
-          ) : groups.length ? (
-            <div className="space-y-4">
-              {groups.map((group) => (
-                <GroupCard
-                  key={group.groupId}
-                  group={group}
-                  isLeader={group.leaderUserKey === userKey}
-                  onClick={() =>
-                    navigate(`/group-account?groupId=${group.groupId}`)
-                  }
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
-              표시할 모임이 없습니다.
-            </div>
-          )}
+
+            {isLoading ? (
+              <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+                모임 목록을 불러오는 중입니다.
+              </div>
+            ) : groups.length ? (
+              <div className="space-y-4">
+                {groups.map((group) => (
+                  <GroupCard
+                    key={group.groupId}
+                    group={group}
+                    isLeader={group.leaderUserKey === userKey}
+                    onClick={() =>
+                      navigate(`/group-account?groupId=${group.groupId}`)
+                    }
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                아직 참여 중인 모임이 없습니다.
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
