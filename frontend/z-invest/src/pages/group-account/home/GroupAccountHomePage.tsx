@@ -1,4 +1,4 @@
-import { useEffect, useState, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type TouchEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
 import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
@@ -22,8 +22,10 @@ import {
   fundGroupAccount,
   getGroupAccounts,
   getGroupHome,
+  getGroupImagePresignedUrl,
   getGroupInviteCandidates,
   inviteGroupMember,
+  updateGroupImage,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
@@ -70,6 +72,7 @@ const GroupAccountHomePage = () => {
   );
   const [inviteSearchQuery, setInviteSearchQuery] = useState("");
   const [isInviting, setIsInviting] = useState(false);
+  const [isUpdatingImage, setIsUpdatingImage] = useState(false);
   const [fundAmount, setFundAmount] = useState("");
   const [isFunding, setIsFunding] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -84,6 +87,7 @@ const GroupAccountHomePage = () => {
   const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
   const [currentGroupDetail, setCurrentGroupDetail] =
     useState<GroupHomeResponse | null>(null);
+  const groupImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const requestedGroupId = parseGroupId(searchParams.get("groupId"));
   const currentGroup =
@@ -385,6 +389,54 @@ const GroupAccountHomePage = () => {
     }
   };
 
+  const handleGroupImageChange = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file || !currentGroup || !userKey || isUpdatingImage) {
+      event.target.value = "";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setErrorMessage("Please select an image file.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      setIsUpdatingImage(true);
+      setErrorMessage("");
+
+      const presigned = await getGroupImagePresignedUrl(file.name, file.type);
+      const uploadResponse = await fetch(presigned.presignedPutUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": file.type,
+        },
+        body: file,
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload group image.");
+      }
+
+      await updateGroupImage(currentGroup.groupId, {
+        leaderUserKey: userKey,
+        imageKey: presigned.s3Key,
+      });
+
+      await refreshGroupData(userKey, currentGroup.groupId);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("Failed to update the group image.");
+    } finally {
+      setIsUpdatingImage(false);
+      event.target.value = "";
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white/80 pb-1">
       <div
@@ -480,6 +532,18 @@ const GroupAccountHomePage = () => {
                           : "참여 중"}
                       </span>
                     </div>
+                    {currentGroup.leaderUserKey === userKey ? (
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => groupImageInputRef.current?.click()}
+                          disabled={isUpdatingImage}
+                          className="rounded-full bg-white/18 px-3 py-1 text-[12px] font-semibold text-white/90 disabled:opacity-50"
+                        >
+                          {isUpdatingImage ? "Uploading..." : "Edit image"}
+                        </button>
+                      </div>
+                    ) : null}
 
                     <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
                       Group Account
@@ -496,6 +560,14 @@ const GroupAccountHomePage = () => {
                   </div>
                 </div>
               </section>
+
+              <input
+                ref={groupImageInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleGroupImageChange}
+              />
 
               <div className="mt-4 flex justify-center gap-2">
                 {groups.map((group, index) => (
