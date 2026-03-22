@@ -244,6 +244,11 @@ public class GroupController {
         return groupService.proposeDissolution(request.leaderUserKey(), groupId, request.deadlineDays());
     }
 
+    @GetMapping("/{groupId}/dissolution-vote")
+    public Object getDissolutionVoteDetail(@PathVariable Long groupId, @RequestParam String userKey) {
+        return groupService.getLatestDissolutionVoteDetail(userKey, groupId);
+    }
+
     @Operation(
             summary = "그룹 해산 투표",
             description = """

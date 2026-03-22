@@ -12,4 +12,6 @@ public interface DissolutionVoteRepository extends JpaRepository<DissolutionVote
     Optional<DissolutionVote> findByGroupAndStatus(Group group, VoteStatus status);
 
     boolean existsByGroupAndStatus(Group group, VoteStatus status);
+
+    Optional<DissolutionVote> findTopByGroupOrderByCreatedAtDesc(Group group);
 }
