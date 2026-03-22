@@ -7,6 +7,7 @@ interface InviteMembersModalProps {
   open: boolean;
   friends: InviteFriendItem[];
   invitedIds: string[];
+  memberIds?: string[];
   onToggleInvite: (friendId: string) => void;
   onSearchChange?: (query: string) => void;
   onClose: () => void;
@@ -43,6 +44,7 @@ export function InviteMembersModal({
   open,
   friends,
   invitedIds,
+  memberIds = [],
   onToggleInvite,
   onSearchChange,
   onClose,
@@ -94,13 +96,13 @@ export function InviteMembersModal({
             id={titleId}
             className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]"
           >
-            친구 초대하기
+            Invite members
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F6FA] text-[#9AA2B2] transition-colors hover:bg-[#ECEFF5]"
-            aria-label="닫기"
+            aria-label="Close"
           >
             <span className="material-symbols-outlined block text-[21px]">
               close
@@ -124,22 +126,29 @@ export function InviteMembersModal({
                 onSearchChange?.(nextValue);
               }}
               className="h-full w-full bg-transparent text-[14px] text-[#374151] outline-none placeholder:text-[14px] placeholder:text-[#A9B1C0]"
-              placeholder="이름이나 아이디로 검색"
+              placeholder="Search by name or id"
             />
           </div>
 
           <div className="min-h-[500px] pb-1 pt-4">
             <h3 className="px-0.5 pb-3 text-[12px] font-medium tracking-[-0.01em] text-[#B0B7C3]">
-              친구 목록
+              Candidates
             </h3>
 
             {friends.length === 0 ? (
               <div className="flex h-24 items-center justify-center text-[14px] text-[#B0B7C3]">
-                검색 결과가 없습니다.
+                No matching users found.
               </div>
             ) : (
               friends.map((friend) => {
-                const invited = invitedIds.includes(friend.id);
+                const isMember = memberIds.includes(friend.id);
+                const isInvited = invitedIds.includes(friend.id);
+                const disabled = isMember || isInvited;
+                const label = isMember
+                  ? "Member"
+                  : isInvited
+                    ? "Invited"
+                    : "Invite";
 
                 return (
                   <div
@@ -164,15 +173,16 @@ export function InviteMembersModal({
 
                     <button
                       type="button"
-                      onClick={() => onToggleInvite(friend.id)}
+                      onClick={() => !disabled && onToggleInvite(friend.id)}
+                      disabled={disabled}
                       className={cn(
-                        "flex h-[28px] min-w-[58px] items-center justify-center rounded-full px-4 text-[13px] font-semibold leading-none transition-all",
-                        invited
-                          ? "min-w-0 bg-transparent px-0 text-[#B0B7C3] hover:text-[#9AA2B2]"
+                        "flex h-[28px] min-w-[64px] items-center justify-center rounded-full px-4 text-[13px] font-semibold leading-none transition-all",
+                        disabled
+                          ? "cursor-not-allowed bg-[#EEF1F6] text-[#9AA2B2]"
                           : "bg-primary text-white shadow-[0_6px_14px_rgba(123,115,232,0.26)] hover:bg-[#7168DF]",
                       )}
                     >
-                      {invited ? "초대됨" : "초대"}
+                      {label}
                     </button>
                   </div>
                 );
