@@ -174,6 +174,11 @@ export interface GroupInviteCandidateResponse {
   avatarUrl: string | null;
 }
 
+export interface GroupInviteRequest {
+  leaderUserKey: string;
+  inviteeUserId: string;
+}
+
 export async function getGroupAccounts(
   userKey: string,
 ): Promise<GroupAccountsResponse> {
@@ -272,6 +277,17 @@ export async function getGroupInviteCandidates(
     {
       params: query ? { query } : undefined,
     },
+  );
+  return data;
+}
+
+export async function inviteGroupMember(
+  groupId: number,
+  payload: GroupInviteRequest,
+): Promise<{ result?: string }> {
+  const { data } = await base.post<{ result?: string }>(
+    `group/${groupId}/invite`,
+    payload,
   );
   return data;
 }

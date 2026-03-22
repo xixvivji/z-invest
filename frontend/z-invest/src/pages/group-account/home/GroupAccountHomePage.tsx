@@ -22,6 +22,8 @@ import {
   fundGroupAccount,
   getGroupAccounts,
   getGroupHome,
+  getGroupInviteCandidates,
+  inviteGroupMember,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import investSuggestIcon from "@/shared/assets/icons/invest_suggest.svg";
@@ -31,8 +33,6 @@ import { cn } from "@/shared/lib/utils/cn";
 import { Button } from "@/shared/ui/button/Button";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
-
-const EMPTY_INVITE_FRIENDS: InviteFriendItem[] = [];
 
 function getProposalStatusClassName(status: string) {
   switch (status) {
@@ -65,6 +65,11 @@ const GroupAccountHomePage = () => {
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [fundModalOpen, setFundModalOpen] = useState(false);
   const [invitedIds, setInvitedIds] = useState<string[]>([]);
+  const [inviteCandidates, setInviteCandidates] = useState<InviteFriendItem[]>(
+    [],
+  );
+  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
+  const [isInviting, setIsInviting] = useState(false);
   const [fundAmount, setFundAmount] = useState("");
   const [isFunding, setIsFunding] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -212,6 +217,50 @@ const GroupAccountHomePage = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!inviteModalOpen) {
+      setInviteSearchQuery("");
+      setInviteCandidates([]);
+      return;
+    }
+
+    let isMounted = true;
+    const timeoutId = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const candidates = await getGroupInviteCandidates(
+            inviteSearchQuery.trim() || undefined,
+          );
+
+          if (!isMounted) {
+            return;
+          }
+
+          setInviteCandidates(
+            candidates.map((candidate) => ({
+              id: candidate.userId,
+              name: candidate.name || candidate.userId,
+              handle: candidate.handle || `@${candidate.userId}`,
+              avatarUrl: candidate.avatarUrl,
+            })),
+          );
+        } catch (error) {
+          if (!isMounted) {
+            return;
+          }
+
+          console.error(error);
+          setInviteCandidates([]);
+        }
+      })();
+    }, 300);
+
+    return () => {
+      isMounted = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [inviteModalOpen, inviteSearchQuery]);
+
   const changeGroup = (groupId: number) => {
     setCurrentGroupId(groupId);
     setSearchParams({ groupId: String(groupId) }, { replace: true });
@@ -241,12 +290,43 @@ const GroupAccountHomePage = () => {
     setTouchStartX(null);
   };
 
-  const toggleInvite = (friendId: string) => {
-    setInvitedIds((prev) =>
-      prev.includes(friendId)
-        ? prev.filter((id) => id !== friendId)
-        : [...prev, friendId],
-    );
+  const toggleInvite = async (friendId: string) => {
+    if (!currentGroup || !userKey || isInviting) {
+      return;
+    }
+
+    if (invitedIds.includes(friendId)) {
+      return;
+    }
+
+    try {
+      setIsInviting(true);
+      setErrorMessage("");
+
+      await inviteGroupMember(currentGroup.groupId, {
+        leaderUserKey: userKey,
+        inviteeUserId: friendId,
+      });
+
+      setInvitedIds((prev) => [...prev, friendId]);
+    } catch (error: unknown) {
+      console.error(error);
+
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: unknown }).response === "object" &&
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message
+          ? (error as { response: { data: { message: string } } }).response.data
+              .message
+          : "초대 요청에 실패했습니다. 잠시 후 다시 시도해주세요.";
+
+      setErrorMessage(message);
+    } finally {
+      setIsInviting(false);
+    }
   };
 
   const closeFundModal = () => {
@@ -661,10 +741,19 @@ const GroupAccountHomePage = () => {
 
       <InviteMembersModal
         open={inviteModalOpen}
-        friends={EMPTY_INVITE_FRIENDS}
+        friends={inviteCandidates}
         invitedIds={invitedIds}
-        onToggleInvite={toggleInvite}
-        onClose={() => setInviteModalOpen(false)}
+        onToggleInvite={(friendId) => {
+          void toggleInvite(friendId);
+        }}
+        onSearchChange={setInviteSearchQuery}
+        onClose={() => {
+          if (isInviting) {
+            return;
+          }
+
+          setInviteModalOpen(false);
+        }}
       />
       {fundModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-4 pb-6 pt-20 sm:items-center">

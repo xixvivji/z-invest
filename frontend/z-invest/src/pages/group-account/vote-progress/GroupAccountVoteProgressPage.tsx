@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AxiosError } from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   formatDateTime,
@@ -67,7 +68,7 @@ const GroupAccountVoteProgressPage = () => {
 
     const loadVote = async () => {
       if (!voteId) {
-        setErrorMessage("투표 정보를 확인할 수 없습니다.");
+        setErrorMessage("유효한 투표 정보가 없습니다.");
         setIsLoading(false);
         return;
       }
@@ -93,7 +94,7 @@ const GroupAccountVoteProgressPage = () => {
         }
 
         console.error(error);
-        setErrorMessage("투표 상세 정보를 불러오지 못했습니다.");
+        setErrorMessage("투표 정보를 불러오지 못했습니다.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -134,7 +135,15 @@ const GroupAccountVoteProgressPage = () => {
       }
     } catch (error) {
       console.error(error);
-      setErrorMessage("투표를 처리하지 못했습니다.");
+
+      if (error instanceof AxiosError) {
+        setErrorMessage(
+          error.response?.data?.message ?? "투표 처리 중 오류가 발생했습니다.",
+        );
+        return;
+      }
+
+      setErrorMessage("투표 처리 중 오류가 발생했습니다.");
     } finally {
       setIsSubmitting(false);
     }
@@ -156,7 +165,7 @@ const GroupAccountVoteProgressPage = () => {
 
         {isLoading || !voteDetail ? (
           <section className="rounded-[20px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
-            투표 상세 정보를 불러오는 중입니다.
+            투표 정보를 불러오는 중입니다.
           </section>
         ) : (
           <>
@@ -186,7 +195,7 @@ const GroupAccountVoteProgressPage = () => {
 
             <section className="rounded-[20px] bg-gray-100 px-4 py-5">
               <p className="text-[14px] font-semibold leading-7 text-[#4F5057]">
-                {voteDetail.reason || "제안 사유가 등록되지 않았습니다."}
+                {voteDetail.reason || "제안 사유가 아직 등록되지 않았습니다."}
               </p>
             </section>
 
