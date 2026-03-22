@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AxiosError } from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   formatKRW,
@@ -34,13 +35,18 @@ const GroupAccountConfirmInvestPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const voteId = parseVoteId(searchParams.get("voteId"));
+  const canConfirm =
+    !!voteDetail &&
+    !!userKey &&
+    voteDetail.proposerUserKey !== "" &&
+    voteDetail.status === "AWAITING_EXECUTION_CONFIRM";
 
   useEffect(() => {
     let isMounted = true;
 
     const loadDetail = async () => {
       if (!voteId) {
-        setErrorMessage("투표 정보를 확인할 수 없습니다.");
+        setErrorMessage("Vote id is missing.");
         setIsLoading(false);
         return;
       }
@@ -66,7 +72,15 @@ const GroupAccountConfirmInvestPage = () => {
         }
 
         console.error(error);
-        setErrorMessage("최종 확정 정보를 불러오지 못했습니다.");
+        if (error instanceof AxiosError) {
+          setErrorMessage(
+            error.response?.data?.message ??
+              "Failed to load the investment confirmation detail.",
+          );
+          return;
+        }
+
+        setErrorMessage("Failed to load the investment confirmation detail.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -82,8 +96,8 @@ const GroupAccountConfirmInvestPage = () => {
   }, [voteId]);
 
   const handleConfirm = async (confirmed: boolean) => {
-    if (!voteId || !userKey) {
-      setErrorMessage("사용자 정보를 확인할 수 없습니다.");
+    if (!voteId || !userKey || !voteDetail) {
+      setErrorMessage("Missing vote information.");
       return;
     }
 
@@ -96,11 +110,27 @@ const GroupAccountConfirmInvestPage = () => {
         confirmed,
       });
 
-      navigate(confirmed ? "/portfolio/group" : "/group-account");
+      navigate(
+        confirmed
+          ? `/portfolio/group?groupId=${voteDetail.groupId}`
+          : `/group-account?groupId=${voteDetail.groupId}`,
+      );
     } catch (error) {
       console.error(error);
+      if (error instanceof AxiosError) {
+        setErrorMessage(
+          error.response?.data?.message ??
+            (confirmed
+              ? "Failed to execute the group investment."
+              : "Failed to cancel the group investment."),
+        );
+        return;
+      }
+
       setErrorMessage(
-        confirmed ? "최종 확정에 실패했습니다." : "최종 확정을 취소하지 못했습니다.",
+        confirmed
+          ? "Failed to execute the group investment."
+          : "Failed to cancel the group investment.",
       );
     } finally {
       setIsSubmitting(false);
@@ -127,16 +157,16 @@ const GroupAccountConfirmInvestPage = () => {
           </div>
 
           <h1 className="text-[26px] font-medium tracking-[-0.04em] text-[#20253A]">
-            최종 매수 확정
+            Final leader approval
           </h1>
           <h1 className="text-[26px] font-medium tracking-[-0.04em] text-[#20253A]">
-            진행 화면입니다
+            for this group order
           </h1>
         </section>
 
         {isLoading || !voteDetail ? (
           <section className="mt-8 rounded-[24px] border border-[#EEF0F4] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_10px_30px_rgba(125,123,239,0.10)]">
-            최종 확정 대상을 불러오는 중입니다.
+            Loading confirmation detail...
           </section>
         ) : (
           <>
@@ -163,13 +193,14 @@ const GroupAccountConfirmInvestPage = () => {
 
             <section className="px-2 pb-1 pt-20 text-center">
               <p className="text-[14px] font-normal leading-[1.5] tracking-[-0.03em] text-[#20253A]">
-                {voteDetail.stockName} 종목에 대해
+                The group is about to execute an order for {voteDetail.stockName}.
               </p>
               <h2 className="mt-2 text-[20px] font-semibold leading-[1.25] tracking-[-0.03em] text-primary">
-                ₩{formatKRW(voteDetail.amount)}
+                {formatKRW(voteDetail.amount)}
               </h2>
               <p className="mt-3 text-[14px] font-normal leading-[1.5] tracking-[-0.03em] text-[#20253A]">
-                위 금액으로 모임 예수금을 차감하고 최종 매수를 확정하시겠습니까?
+                Once confirmed, the group cash balance will be reduced by this amount
+                and the vote status will change to executed.
               </p>
             </section>
 
@@ -179,21 +210,27 @@ const GroupAccountConfirmInvestPage = () => {
                   info
                 </span>
                 <p className="text-[13px] font-normal leading-5 text-[#946F14]">
-                  최종 확정은 모임 방장만 진행할 수 있으며, 확정 후에는 예수금이
-                  즉시 차감됩니다.
+                  Only the group leader can complete this step, and it only works
+                  while the proposal is waiting for execution confirmation.
                 </p>
               </div>
             </section>
+
+            {!canConfirm ? (
+              <section className="mt-4 rounded-[22px] border border-[#DDE3F0] bg-[#F8FAFD] px-4 py-3 text-[13px] font-medium text-[#667085]">
+                This proposal is not currently in a confirmable state.
+              </section>
+            ) : null}
 
             <div className="mt-6 flex flex-col gap-2.5">
               <Button
                 type="button"
                 width="full"
                 onClick={() => void handleConfirm(true)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !canConfirm}
                 className="h-12 rounded-[18px] text-[17px] font-normal shadow-[0_12px_24px_rgba(125,123,239,0.22)]"
               >
-                {isSubmitting ? "처리 중..." : "매수 진행하기"}
+                {isSubmitting ? "Submitting..." : "Execute investment"}
               </Button>
 
               <Button
@@ -201,10 +238,10 @@ const GroupAccountConfirmInvestPage = () => {
                 variant="ghost"
                 width="full"
                 onClick={() => void handleConfirm(false)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !canConfirm}
                 className="h-12 rounded-[18px] !bg-[#ECEAF3] text-[17px] font-normal !text-[#8A84F0] active:!bg-[#E3E0EC]"
               >
-                취소하기
+                Cancel execution
               </Button>
             </div>
           </>

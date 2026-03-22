@@ -166,6 +166,17 @@ export interface GroupImagePresignResponse {
   s3Key: string;
 }
 
+export interface GroupImageUpdateRequest {
+  leaderUserKey: string;
+  imageKey: string;
+}
+
+export interface GroupImageUpdateResponse {
+  groupId: number;
+  groupImageKey: string;
+  groupImageUrl: string | null;
+}
+
 export interface GroupInviteCandidateResponse {
   appUserId: number;
   userKey: string;
@@ -317,6 +328,17 @@ export async function getGroupImagePresignedUrl(
   const { data } = await base.post<GroupImagePresignResponse>(
     "group/me/image/presigned",
     { fileName, contentType },
+  );
+  return data;
+}
+
+export async function updateGroupImage(
+  groupId: number,
+  payload: GroupImageUpdateRequest,
+): Promise<GroupImageUpdateResponse> {
+  const { data } = await base.post<GroupImageUpdateResponse>(
+    `group/${groupId}/image`,
+    payload,
   );
   return data;
 }
