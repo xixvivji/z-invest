@@ -16,6 +16,7 @@ import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignResponse;
 import com.ssafy.backend.domain.group.dto.GroupInviteCandidateResponse;
+import com.ssafy.backend.domain.group.dto.GroupVoteMemberStatusResponse;
 import com.ssafy.backend.domain.group.entity.DissolutionVote;
 import com.ssafy.backend.domain.group.entity.DissolutionVoteRecord;
 import com.ssafy.backend.domain.group.entity.Group;
@@ -46,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -685,6 +687,13 @@ public class GroupService {
         return memberRepository.findByUserKey(member.getUserKey())
                 .map(found -> found.getUserName() != null ? found.getUserName() : found.getUserId())
                 .orElse(member.getUserId());
+    }
+
+    private String resolveVoteStatus(Map<String, Boolean> voteMap, String userKey) {
+        if (!voteMap.containsKey(userKey)) {
+            return "PENDING";
+        }
+        return Boolean.TRUE.equals(voteMap.get(userKey)) ? "APPROVED" : "REJECTED";
     }
 
     private GroupHomeMemberResponse toGroupHomeMemberResponse(Group group, GroupMember member) {
