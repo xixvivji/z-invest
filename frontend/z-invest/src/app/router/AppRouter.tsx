@@ -32,6 +32,7 @@ import GroupAccountVoteSuccessPage from "@/pages/group-account/vote-success/Grou
 import GroupAccountVoteFailPage from "@/pages/group-account/vote-fail/GroupAccountVoteFailPage";
 import GroupAccountConfirmInvestPage from "@/pages/group-account/confirm-invest/GroupAccountConfirmInvestPage";
 import GroupAccountListPage from "@/pages/group-account/list/GroupAccountListPage";
+import GroupAccountDissolutionVotePage from "@/pages/group-account/dissolution-vote/GroupAccountDissolutionVotePage";
 
 // portfolio
 import PortfolioHomePage from "@/pages/portfolio/home/PortfolioHomePage";
@@ -198,6 +199,10 @@ export function AppRouter() {
           <Route
             path="/group-account/list"
             element={<GroupAccountListPage />}
+          />
+          <Route
+            path="/group-account/dissolution-vote"
+            element={<GroupAccountDissolutionVotePage />}
           />
 
           <Route path="/portfolio/group" element={<GroupPortfolioPage />} />

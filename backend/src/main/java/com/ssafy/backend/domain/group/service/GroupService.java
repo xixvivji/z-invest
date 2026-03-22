@@ -9,6 +9,7 @@ import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.group.dto.GroupCreateRequest;
 import com.ssafy.backend.domain.group.dto.GroupCreateResponse;
+import com.ssafy.backend.domain.group.dto.GroupDissolutionVoteDetailResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeMemberResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeProposalResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
@@ -494,6 +495,52 @@ public class GroupService {
                         "status", vote.getStatus().name()
                 )
         );
+    }
+
+    @Transactional(readOnly = true)
+    public GroupDissolutionVoteDetailResponse getLatestDissolutionVoteDetail(String userKey, Long groupId) {
+        Group group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new IllegalArgumentException("Group was not found: " + groupId));
+        validateGroupMember(group, userKey);
+
+        DissolutionVote vote = voteRepository.findTopByGroupOrderByCreatedAtDesc(group)
+                .orElseThrow(() -> new IllegalArgumentException("Dissolution vote was not found."));
+
+        List<GroupMember> members = groupMemberRepository.findByGroup(group);
+        List<DissolutionVoteRecord> records = voteRecordRepository.findByVote(vote);
+
+        Map<String, Boolean> voteMap = records.stream()
+                .collect(Collectors.toMap(DissolutionVoteRecord::getUserKey, DissolutionVoteRecord::getAgreed));
+
+        int totalMembers = members.size();
+        int agreedCount = (int) records.stream().filter(DissolutionVoteRecord::getAgreed).count();
+        int rejectedCount = (int) records.stream().filter(record -> !record.getAgreed()).count();
+        int pendingCount = Math.max(totalMembers - agreedCount - rejectedCount, 0);
+
+        List<GroupVoteMemberStatusResponse> memberStatuses = members.stream()
+                .map(member -> GroupVoteMemberStatusResponse.builder()
+                        .userKey(member.getUserKey())
+                        .userId(member.getUserId())
+                        .name(resolveMemberName(member))
+                        .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
+                        .voteStatus(resolveVoteStatus(voteMap, member.getUserKey()))
+                        .build())
+                .toList();
+
+        return GroupDissolutionVoteDetailResponse.builder()
+                .voteId(vote.getId())
+                .groupId(group.getId())
+                .groupName(group.getGroupName())
+                .status(vote.getStatus().name())
+                .deadline(vote.getDeadline())
+                .totalMembers(totalMembers)
+                .agreedCount(agreedCount)
+                .rejectedCount(rejectedCount)
+                .pendingCount(pendingCount)
+                .createdAt(vote.getCreatedAt())
+                .completedAt(vote.getCompletedAt())
+                .members(memberStatuses)
+                .build();
     }
 
     @Transactional
