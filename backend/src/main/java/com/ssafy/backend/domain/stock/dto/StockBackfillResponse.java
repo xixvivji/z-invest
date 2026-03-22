@@ -7,26 +7,36 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "차트 백필 실행 결과")
+@Schema(description = "Stock backfill execution result")
 public class StockBackfillResponse {
-    @Schema(description = "대상 시장", example = "KOSPI")
+
+    @Schema(description = "Target market", example = "KOSPI")
     private String market;
 
-    @Schema(description = "백필 interval", example = "DAILY")
+    @Schema(description = "Backfill interval", example = "DAILY")
     private String interval;
 
-    @Schema(description = "특정 종목 대상이면 종목 코드", example = "005930")
+    @Schema(description = "Requested stock code when a single stock was targeted", example = "005930")
     private String requestedStockCode;
 
-    @Schema(description = "대상 종목 수", example = "1")
+    @Schema(description = "Number of stocks included in this run", example = "20")
     private int stockCount;
 
-    @Schema(description = "종목당 요청 개수", example = "600")
+    @Schema(description = "Requested candle count per stock", example = "120")
     private int requestedCount;
 
-    @Schema(description = "저장 또는 갱신된 캔들 수", example = "600")
+    @Schema(description = "Number of candles inserted or updated", example = "2400")
     private int savedCount;
 
-    @Schema(description = "실행 시각", example = "2026-03-14T18:45:00")
+    @Schema(description = "Number of stocks processed in this batch", example = "20")
+    private int processedStockCount;
+
+    @Schema(description = "Last processed stock code for the next batch cursor", example = "005930")
+    private String nextStockCode;
+
+    @Schema(description = "Whether more stocks remain after this batch", example = "true")
+    private boolean hasMore;
+
+    @Schema(description = "Execution timestamp", example = "2026-03-23T00:30:00")
     private LocalDateTime executedAt;
 }
