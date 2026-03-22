@@ -198,6 +198,39 @@ export interface GroupInvitationActionRequest {
   userKey: string;
 }
 
+export interface GroupDissolutionVoteMember {
+  userKey: string;
+  userId: string;
+  name: string;
+  role: string;
+  voteStatus: string;
+}
+
+export interface GroupDissolutionVoteDetailResponse {
+  voteId: number;
+  groupId: number;
+  groupName: string;
+  status: string;
+  deadline: string;
+  totalMembers: number;
+  agreedCount: number;
+  rejectedCount: number;
+  pendingCount: number;
+  createdAt: string;
+  completedAt: string | null;
+  members: GroupDissolutionVoteMember[];
+}
+
+export interface GroupDissolutionRequest {
+  leaderUserKey: string;
+  deadlineDays: number;
+}
+
+export interface GroupDissolutionVoteRequest {
+  userKey: string;
+  agreed: boolean;
+}
+
 export async function getGroupAccounts(
   userKey: string,
 ): Promise<GroupAccountsResponse> {
@@ -340,6 +373,41 @@ export async function rejectGroupInvitation(
 ): Promise<{ result?: string }> {
   const { data } = await base.post<{ result?: string }>(
     `group/invitations/${invitationId}/reject`,
+    payload,
+  );
+  return data;
+}
+
+export async function proposeGroupDissolution(
+  groupId: number,
+  payload: GroupDissolutionRequest,
+): Promise<{ id?: number }> {
+  const { data } = await base.post<{ id?: number }>(
+    `group/${groupId}/dissolve`,
+    payload,
+  );
+  return data;
+}
+
+export async function getGroupDissolutionVoteDetail(
+  groupId: number,
+  userKey: string,
+): Promise<GroupDissolutionVoteDetailResponse> {
+  const { data } = await base.get<GroupDissolutionVoteDetailResponse>(
+    `group/${groupId}/dissolution-vote`,
+    {
+      params: { userKey },
+    },
+  );
+  return data;
+}
+
+export async function voteGroupDissolution(
+  voteId: number,
+  payload: GroupDissolutionVoteRequest,
+): Promise<{ result?: string }> {
+  const { data } = await base.post<{ result?: string }>(
+    `group/vote/${voteId}`,
     payload,
   );
   return data;

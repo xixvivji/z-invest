@@ -750,6 +750,25 @@ const GroupAccountHomePage = () => {
                   투자 제안하기
                 </Button>
               </section>
+              <section className="px-6 pt-3">
+                <Button
+                  type="button"
+                  width="full"
+                  variant="secondary"
+                  onClick={() =>
+                    navigate(
+                      `/group-account/dissolution-vote?groupId=${currentGroup.groupId}`,
+                    )
+                  }
+                  className="h-[46px] rounded-full"
+                >
+                  {currentGroup.status === "DISSOLVING"
+                    ? "해산 투표 보기"
+                    : currentGroup.leaderUserKey === userKey
+                      ? "그룹 해산 제안"
+                      : "그룹 해산 투표"}
+                </Button>
+              </section>
             </>
           ) : null}
         </main>
