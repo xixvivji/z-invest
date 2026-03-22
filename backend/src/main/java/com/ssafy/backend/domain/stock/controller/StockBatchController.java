@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "주식 배치", description = "종목 마스터 적재와 차트 백필을 수행하는 운영용 API입니다.")
+@Tag(name = "Stock Admin", description = "Administrative endpoints for stock sync and backfill jobs")
 @RestController
 @RequestMapping("/api/v1/stocks/admin")
 @RequiredArgsConstructor
@@ -29,62 +29,76 @@ public class StockBatchController {
     private final StockBackfillService stockBackfillService;
     private final StockFundamentalSyncService stockFundamentalSyncService;
 
-    @Operation(summary = "코스피 종목 마스터 적재", description = "코스피 종목 메타 정보를 읽어 신규 추가, 변경 반영, 비활성화를 수행합니다.")
+    @Operation(summary = "Import stock master", description = "Imports the KOSPI stock master source into the local database.")
     @PostMapping("/master/import")
     public ResponseEntity<ApiResponse<StockMasterImportResponse>> importKospiMaster() {
         return ApiResponses.ok(stockMasterImportService.importKospiMaster());
     }
 
-    @Operation(summary = "일봉 백필 실행", description = "특정 종목 또는 전체 활성 종목의 일봉 데이터를 백필합니다.")
+    @Operation(summary = "Backfill daily candles", description = "Runs a safer daily candle backfill in small stock batches.")
     @PostMapping("/backfill/daily")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillDaily(
-            @Parameter(description = "특정 종목만 백필할 경우 종목코드", example = "005930")
+            @Parameter(description = "Target stock code for a single-stock backfill", example = "005930")
             @RequestParam(required = false) String stockCode,
-            @Parameter(description = "종목당 조회 개수", example = "600")
-            @RequestParam(defaultValue = "600") int count
+            @Parameter(description = "Requested candle count per stock", example = "120")
+            @RequestParam(defaultValue = "120") int count,
+            @Parameter(description = "Last processed stock code from the previous batch", example = "005930")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "How many stocks to process in this batch", example = "20")
+            @RequestParam(defaultValue = "20") int stockLimit,
+            @Parameter(description = "Delay between stock API calls in milliseconds", example = "250")
+            @RequestParam(defaultValue = "250") long delayMillis
     ) {
-        return ApiResponses.ok(stockBackfillService.backfillDaily(stockCode, count));
+        return ApiResponses.ok(stockBackfillService.backfillDaily(stockCode, count, cursor, stockLimit, delayMillis));
     }
 
-    @Operation(summary = "분봉 백필 실행", description = "특정 종목 또는 전체 활성 종목의 분봉 데이터를 백필합니다.")
+    @Operation(summary = "Backfill minute candles", description = "Runs a safer minute candle backfill in small stock batches.")
     @PostMapping("/backfill/minute")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillMinute(
-            @Parameter(description = "특정 종목만 백필할 경우 종목코드", example = "005930")
+            @Parameter(description = "Target stock code for a single-stock backfill", example = "005930")
             @RequestParam(required = false) String stockCode,
-            @Parameter(description = "종목당 조회 개수", example = "390")
-            @RequestParam(defaultValue = "390") int count
+            @Parameter(description = "Requested candle count per stock", example = "120")
+            @RequestParam(defaultValue = "120") int count,
+            @Parameter(description = "Last processed stock code from the previous batch", example = "005930")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "How many stocks to process in this batch", example = "10")
+            @RequestParam(defaultValue = "10") int stockLimit,
+            @Parameter(description = "Delay between stock API calls in milliseconds", example = "400")
+            @RequestParam(defaultValue = "400") long delayMillis
     ) {
-        return ApiResponses.ok(stockBackfillService.backfillMinute(stockCode, count));
+        return ApiResponses.ok(stockBackfillService.backfillMinute(stockCode, count, cursor, stockLimit, delayMillis));
     }
 
-    @Operation(summary = "특정 종목 일봉 백필", description = "단일 종목의 일봉 데이터만 빠르게 백필합니다.")
+    @Operation(summary = "Backfill daily candles for one stock", description = "Runs a daily backfill for a single stock code.")
     @PostMapping("/{stockCode}/backfill/daily")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillDailyByStock(
-            @Parameter(description = "종목코드", example = "005930")
             @PathVariable String stockCode,
-            @Parameter(description = "조회 개수", example = "600")
-            @RequestParam(defaultValue = "600") int count
+            @RequestParam(defaultValue = "120") int count
     ) {
-        return ApiResponses.ok(stockBackfillService.backfillDaily(stockCode, count));
+        return ApiResponses.ok(stockBackfillService.backfillDaily(stockCode, count, null, 1, 0L));
     }
 
-    @Operation(summary = "특정 종목 분봉 백필", description = "단일 종목의 분봉 데이터만 빠르게 백필합니다.")
+    @Operation(summary = "Backfill minute candles for one stock", description = "Runs a minute backfill for a single stock code.")
     @PostMapping("/{stockCode}/backfill/minute")
     public ResponseEntity<ApiResponse<StockBackfillResponse>> backfillMinuteByStock(
-            @Parameter(description = "종목코드", example = "005930")
             @PathVariable String stockCode,
-            @Parameter(description = "조회 개수", example = "390")
-            @RequestParam(defaultValue = "390") int count
+            @RequestParam(defaultValue = "120") int count
     ) {
-        return ApiResponses.ok(stockBackfillService.backfillMinute(stockCode, count));
+        return ApiResponses.ok(stockBackfillService.backfillMinute(stockCode, count, null, 1, 0L));
     }
 
-    @Operation(summary = "펀더멘털 지표 동기화", description = "KIS 52주 고저가와 DART 영업이익률을 계산해 DB에 저장합니다.")
+    @Operation(summary = "Sync fundamentals", description = "Runs a safer fundamentals sync in small stock batches.")
     @PostMapping("/fundamentals/sync")
     public ResponseEntity<ApiResponse<StockFundamentalSyncResponse>> syncFundamentals(
-            @Parameter(description = "특정 종목만 동기화할 경우 종목코드", example = "005930")
-            @RequestParam(required = false) String stockCode
+            @Parameter(description = "Target stock code for a single-stock sync", example = "005930")
+            @RequestParam(required = false) String stockCode,
+            @Parameter(description = "Last processed stock code from the previous batch", example = "005930")
+            @RequestParam(required = false) String cursor,
+            @Parameter(description = "How many stocks to process in this batch", example = "20")
+            @RequestParam(defaultValue = "20") int stockLimit,
+            @Parameter(description = "Delay between stock API calls in milliseconds", example = "300")
+            @RequestParam(defaultValue = "300") long delayMillis
     ) {
-        return ApiResponses.ok(stockFundamentalSyncService.sync(stockCode));
+        return ApiResponses.ok(stockFundamentalSyncService.sync(stockCode, cursor, stockLimit, delayMillis));
     }
 }

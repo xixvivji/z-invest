@@ -21,6 +21,12 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
 
     List<Stock> findAllByMarketAndActiveTrueOrderByCodeAsc(MarketType market);
 
+    List<Stock> findByMarketAndActiveTrueAndCodeGreaterThanOrderByCodeAsc(
+            MarketType market,
+            String code,
+            Pageable pageable
+    );
+
     @Query("""
             select s
             from Stock s
