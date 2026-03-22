@@ -138,6 +138,24 @@ public class GroupService {
         return new GroupImagePresignResponse(presignedPutUrl, s3Key);
     }
 
+    @Transactional
+    public Map<String, Object> updateGroupImage(String leaderUserKey, Long groupId, String imageKey) {
+        Group group = getActiveGroup(groupId);
+        if (!group.getLeaderUserKey().equals(leaderUserKey)) {
+            throw new IllegalStateException("Only the group leader can update the group image.");
+        }
+
+        s3Uploader.validateObjectExists(imageKey);
+        group.setGroupImageKey(imageKey);
+        groupRepository.save(group);
+
+        return Map.of(
+                "groupId", group.getId(),
+                "groupImageKey", group.getGroupImageKey(),
+                "groupImageUrl", buildGroupImageUrl(group)
+        );
+    }
+
     @Transactional(readOnly = true)
     public List<GroupInviteCandidateResponse> getInviteCandidates(String userId, String query) {
         AppUser appUser = appUserResolver.resolve(userId);
