@@ -46,6 +46,7 @@ const GroupAccountDissolutionVotePage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [groupNameFallback, setGroupNameFallback] = useState("Group");
 
   const groupId = parseGroupId(searchParams.get("groupId"));
   const myMember = voteDetail?.members.find((member) => member.userKey === userKey);
@@ -64,6 +65,7 @@ const GroupAccountDissolutionVotePage = () => {
   const loadDetail = async (nextUserKey: string, nextGroupId: number) => {
     const detail = await getGroupDissolutionVoteDetail(nextGroupId, nextUserKey);
     setVoteDetail(detail);
+    setGroupNameFallback(detail.groupName);
   };
 
   useEffect(() => {
@@ -71,7 +73,7 @@ const GroupAccountDissolutionVotePage = () => {
 
     const initialize = async () => {
       if (!groupId) {
-        setErrorMessage("유효한 그룹 정보가 없습니다.");
+        setErrorMessage("Group id is missing.");
         setIsLoading(false);
         return;
       }
@@ -82,9 +84,10 @@ const GroupAccountDissolutionVotePage = () => {
 
         const profileResponse = await getMyProfile();
         const nextUserKey = profileResponse.data.userKey;
+        const nextGroupName = profileResponse.data.name ?? "Group";
 
         if (!nextUserKey) {
-          throw new Error("금융 userKey가 없습니다.");
+          throw new Error("userKey is missing.");
         }
 
         if (!isMounted) {
@@ -92,6 +95,7 @@ const GroupAccountDissolutionVotePage = () => {
         }
 
         setUserKey(nextUserKey);
+        setGroupNameFallback(nextGroupName);
         await loadDetail(nextUserKey, groupId);
       } catch (error) {
         if (!isMounted) {
@@ -100,11 +104,12 @@ const GroupAccountDissolutionVotePage = () => {
 
         if (error instanceof AxiosError && error.response?.status === 400) {
           setVoteDetail(null);
+          setErrorMessage("");
           return;
         }
 
         console.error(error);
-        setErrorMessage("해산 투표 정보를 불러오지 못했습니다.");
+        setErrorMessage("Failed to load the dissolution vote.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -136,11 +141,12 @@ const GroupAccountDissolutionVotePage = () => {
       console.error(error);
       if (error instanceof AxiosError) {
         setErrorMessage(
-          error.response?.data?.message ?? "해산 투표 시작에 실패했습니다.",
+          error.response?.data?.message ??
+            "Failed to start the dissolution vote.",
         );
         return;
       }
-      setErrorMessage("해산 투표 시작에 실패했습니다.");
+      setErrorMessage("Failed to start the dissolution vote.");
     } finally {
       setIsSubmitting(false);
     }
@@ -160,11 +166,11 @@ const GroupAccountDissolutionVotePage = () => {
       console.error(error);
       if (error instanceof AxiosError) {
         setErrorMessage(
-          error.response?.data?.message ?? "해산 투표 처리에 실패했습니다.",
+          error.response?.data?.message ?? "Failed to submit the vote.",
         );
         return;
       }
-      setErrorMessage("해산 투표 처리에 실패했습니다.");
+      setErrorMessage("Failed to submit the vote.");
     } finally {
       setIsSubmitting(false);
     }
@@ -173,7 +179,7 @@ const GroupAccountDissolutionVotePage = () => {
   return (
     <div className="bg-white">
       <Header
-        title="그룹 해산"
+        title="Group dissolution"
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
       />
 
@@ -186,37 +192,35 @@ const GroupAccountDissolutionVotePage = () => {
 
         {isLoading ? (
           <section className="rounded-[20px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
-            해산 투표 정보를 불러오는 중입니다.
+            Loading dissolution status...
           </section>
         ) : !voteDetail ? (
           <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-6 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
             <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#20253A]">
-              그룹 해산 투표
+              Group dissolution vote
             </h1>
             <p className="mt-3 text-[14px] font-medium leading-6 text-[#8B90A0]">
-              해산 투표가 아직 시작되지 않았습니다. 리더가 제안하면 모든 멤버가 찬성해야
-              그룹이 해산되고, 남은 예치금은 각 멤버 계좌로 균등 분배됩니다.
+              No dissolution vote is in progress for this group yet. The leader can
+              start one, and all members must agree before the group is dissolved.
             </p>
 
             <div className="mt-6 flex gap-3">
-              {isLeader ? (
-                <button
-                  type="button"
-                  onClick={() => void handlePropose()}
-                  disabled={isSubmitting}
-                  className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#D15D5D] text-[15px] font-semibold text-white disabled:opacity-50"
-                >
-                  해산 투표 시작
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigate(-1)}
-                  className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#ECEAF3] text-[15px] font-semibold text-[#5E6475]"
-                >
-                  돌아가기
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={isLeader ? () => void handlePropose() : () => navigate(-1)}
+                disabled={isSubmitting}
+                className={`flex h-12 flex-1 items-center justify-center rounded-full text-[15px] font-semibold ${
+                  isLeader
+                    ? "bg-[#D15D5D] text-white disabled:opacity-50"
+                    : "bg-[#ECEAF3] text-[#5E6475]"
+                }`}
+              >
+                {isLeader
+                  ? isSubmitting
+                    ? "Starting..."
+                    : "Start dissolution vote"
+                  : "Go back"}
+              </button>
             </div>
           </section>
         ) : (
@@ -224,9 +228,9 @@ const GroupAccountDissolutionVotePage = () => {
             <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[13px] font-medium text-[#98A2B3]">그룹 이름</p>
+                  <p className="text-[13px] font-medium text-[#98A2B3]">Group</p>
                   <h1 className="mt-1 text-[24px] font-bold tracking-[-0.03em] text-[#20253A]">
-                    {voteDetail.groupName}
+                    {voteDetail.groupName || groupNameFallback}
                   </h1>
                 </div>
                 <span className="rounded-full bg-[#FFF1F0] px-3 py-1 text-[12px] font-semibold text-[#D15D5D]">
@@ -236,15 +240,15 @@ const GroupAccountDissolutionVotePage = () => {
 
               <div className="mt-5 grid grid-cols-2 gap-3 text-[13px]">
                 <div className="rounded-[16px] bg-[#F8F9FC] px-4 py-4">
-                  <p className="font-medium text-[#98A2B3]">마감 시각</p>
+                  <p className="font-medium text-[#98A2B3]">Deadline</p>
                   <p className="mt-2 font-semibold text-[#20253A]">
                     {formatDateTime(voteDetail.deadline)}
                   </p>
                 </div>
                 <div className="rounded-[16px] bg-[#F8F9FC] px-4 py-4">
-                  <p className="font-medium text-[#98A2B3]">현재 현황</p>
+                  <p className="font-medium text-[#98A2B3]">Votes</p>
                   <p className="mt-2 font-semibold text-[#20253A]">
-                    찬성 {voteDetail.agreedCount} / 반대 {voteDetail.rejectedCount}
+                    Approve {voteDetail.agreedCount} / Reject {voteDetail.rejectedCount}
                   </p>
                 </div>
               </div>
@@ -253,19 +257,19 @@ const GroupAccountDissolutionVotePage = () => {
             <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-extrabold text-[#2A2E3D]">
-                  해산 투표 현황
+                  Member votes
                 </h2>
                 <span className="rounded-full bg-[#F4F5F8] px-3 py-1 text-[12px] font-semibold text-[#6A7083]">
-                  총 {voteDetail.totalMembers}명
+                  Total {voteDetail.totalMembers}
                 </span>
               </div>
 
               <div className="mt-6 flex items-center justify-between text-[14px] font-bold">
                 <span className="text-secondary">
-                  {voteDetail.agreedCount}명 찬성
+                  {voteDetail.agreedCount} approved
                 </span>
                 <span className="text-[#B0B3BD]">
-                  {voteDetail.pendingCount}명 대기
+                  {voteDetail.pendingCount} pending
                 </span>
               </div>
 
@@ -307,7 +311,7 @@ const GroupAccountDissolutionVotePage = () => {
 
               {myVoteStatus !== "PENDING" ? (
                 <p className="mt-5 text-center text-[13px] font-medium text-[#8B90A0]">
-                  내 투표: {getVoteStatusLabel(myVoteStatus)}
+                  Your vote: {getVoteStatusLabel(myVoteStatus)}
                 </p>
               ) : null}
 
@@ -318,7 +322,7 @@ const GroupAccountDissolutionVotePage = () => {
                   disabled={!canVote}
                   className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="text-[16px] font-extrabold">찬성</span>
+                  <span className="text-[16px] font-extrabold">Approve</span>
                 </button>
 
                 <button
@@ -327,7 +331,7 @@ const GroupAccountDissolutionVotePage = () => {
                   disabled={!canVote}
                   className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] border border-[#DFE0E5] bg-[#E8E8EB] text-[#111111] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="text-[16px] font-extrabold">반대</span>
+                  <span className="text-[16px] font-extrabold">Reject</span>
                 </button>
               </div>
             </section>

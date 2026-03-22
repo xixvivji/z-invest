@@ -46,6 +46,21 @@ export interface GroupHomeProposal {
   completedAt: string | null;
 }
 
+export interface GroupInvestVoteSummary {
+  voteId: number;
+  title: string;
+  stockCode: string;
+  stockName: string;
+  amount: number;
+  status: string;
+  proposerUserKey: string;
+  agreedCount: number;
+  pendingCount: number;
+  totalMembers: number;
+  createdAt: string;
+  completedAt: string | null;
+}
+
 export interface GroupHomeResponse {
   groupId: number;
   groupName: string;
@@ -284,6 +299,15 @@ export async function getGroupVoteDetail(
 ): Promise<GroupVoteDetailResponse> {
   const { data } = await base.get<GroupVoteDetailResponse>(
     `group/invest-vote/${voteId}`,
+  );
+  return data;
+}
+
+export async function getGroupInvestVotes(
+  groupId: number,
+): Promise<GroupInvestVoteSummary[]> {
+  const { data } = await base.get<GroupInvestVoteSummary[]>(
+    `group/${groupId}/invest-votes`,
   );
   return data;
 }

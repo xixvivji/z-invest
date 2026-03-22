@@ -80,6 +80,7 @@ const GroupAccountHomePage = () => {
   const [isListLoading, setIsListLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [userKey, setUserKey] = useState<string | null>(null);
   const [personalAccount, setPersonalAccount] =
     useState<Partial<GroupAccountsPersonalAccount> | null>(null);
@@ -306,6 +307,7 @@ const GroupAccountHomePage = () => {
     try {
       setIsInviting(true);
       setErrorMessage("");
+      setSuccessMessage("");
 
       await inviteGroupMember(currentGroup.groupId, {
         leaderUserKey: userKey,
@@ -313,6 +315,7 @@ const GroupAccountHomePage = () => {
       });
 
       setInvitedIds((prev) => [...prev, friendId]);
+      setSuccessMessage("Invitation sent successfully.");
     } catch (error: unknown) {
       console.error(error);
 
@@ -369,6 +372,7 @@ const GroupAccountHomePage = () => {
     try {
       setIsFunding(true);
       setErrorMessage("");
+      setSuccessMessage("");
 
       const response: GroupFundResponse = await fundGroupAccount(
         currentGroup.groupId,
@@ -381,6 +385,7 @@ const GroupAccountHomePage = () => {
       await refreshGroupData(userKey, response.groupId);
       setFundModalOpen(false);
       setFundAmount("");
+      setSuccessMessage("Group cash funded successfully.");
     } catch (error) {
       console.error(error);
       setErrorMessage("그룹 충전에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -408,6 +413,7 @@ const GroupAccountHomePage = () => {
     try {
       setIsUpdatingImage(true);
       setErrorMessage("");
+      setSuccessMessage("");
 
       const presigned = await getGroupImagePresignedUrl(file.name, file.type);
       const uploadResponse = await fetch(presigned.presignedPutUrl, {
@@ -428,6 +434,7 @@ const GroupAccountHomePage = () => {
       });
 
       await refreshGroupData(userKey, currentGroup.groupId);
+      setSuccessMessage("Group image updated successfully.");
     } catch (error) {
       console.error(error);
       setErrorMessage("Failed to update the group image.");
@@ -474,6 +481,11 @@ const GroupAccountHomePage = () => {
           {errorMessage ? (
             <div className="mb-4 rounded-[20px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
               {errorMessage}
+            </div>
+          ) : null}
+          {successMessage ? (
+            <div className="mb-4 rounded-[20px] border border-[#D6ECD6] bg-[#F5FFF5] px-4 py-3 text-[13px] font-medium text-[#4B8F55]">
+              {successMessage}
             </div>
           ) : null}
 
@@ -850,6 +862,7 @@ const GroupAccountHomePage = () => {
         open={inviteModalOpen}
         friends={inviteCandidates}
         invitedIds={invitedIds}
+        memberIds={currentGroupDetail?.members.map((member) => member.userId) ?? []}
         onToggleInvite={(friendId) => {
           void toggleInvite(friendId);
         }}
