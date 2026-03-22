@@ -127,7 +127,7 @@ public class ShortformSearchService {
                 .likeCount(s.getLikeCount())
                 .viewCount(s.getViewCount())
                 .isLiked(likedSet.contains(s.getId()))
-                .uploaderInfo(uploader != null ? UploaderInfoResponse.from(uploader, uploaderProfileImageUrl) : null)
+                .uploaderInfo(uploader != null ? UploaderInfoResponse.from(uploader, uploaderProfileImageUrl, false) : null)
                 .build();
     }
 
