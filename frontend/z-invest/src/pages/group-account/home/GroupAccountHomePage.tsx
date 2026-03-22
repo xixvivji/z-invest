@@ -460,6 +460,14 @@ const GroupAccountHomePage = () => {
                 onTouchEnd={handleTouchEnd}
               >
                 <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
+                  {currentGroupDetail?.groupImageUrl ? (
+                    <img
+                      src={currentGroupDetail.groupImageUrl}
+                      alt={currentGroup.groupName}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.86)_0%,rgba(95,108,200,0.72)_52%,rgba(143,136,241,0.72)_100%)]" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
                   <div className="relative z-10">
                     <div className="flex items-center justify-between gap-3">
@@ -549,7 +557,7 @@ const GroupAccountHomePage = () => {
 
               <section className="mt-5 flex justify-end gap-2">
                 <Link
-                  to="/portfolio/group"
+                  to={`/portfolio/group?groupId=${currentGroup.groupId}`}
                   className="flex h-7 items-center gap-1 rounded-full bg-[#F3F1FF] px-3 text-xs font-medium text-primary"
                 >
                   <img
@@ -615,12 +623,20 @@ const GroupAccountHomePage = () => {
                         >
                           <div
                             className={cn(
-                              "relative flex h-16 w-16 items-center justify-center rounded-full bg-[#EEF1FF] text-[16px] font-bold text-primary",
+                              "relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#EEF1FF] text-[16px] font-bold text-primary",
                               isLeader &&
                                 "ring-[3px] ring-primary/80 ring-offset-2 ring-offset-white",
                             )}
                           >
-                            {getInitials(member.name)}
+                            {member.avatarUrl ? (
+                              <img
+                                src={member.avatarUrl}
+                                alt={member.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              getInitials(member.name)
+                            )}
                             {isLeader ? (
                               <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
                                 방장

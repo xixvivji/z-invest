@@ -14,6 +14,7 @@ import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { buildFeedAiReportData, FeedAiReportModal } from "@/widgets/aiReport/feed-report";
 import { Button } from "@/shared/ui/button";
 import { toggleShortformLike } from "@/shared/api/shortform";
+import { followUser, unfollowUser } from "@/shared/api/profile";
 
 interface FeedItemProps {
   id: string;
@@ -23,6 +24,7 @@ interface FeedItemProps {
   videoUrl?: string;
   thumbnailUrl?: string;
   userProfileUrl?: string;
+  uploaderAppUserId?: number;
   isInitiallyFollowed?: boolean;
   isLiked?: boolean;
   likeCount?: number;
@@ -48,6 +50,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     videoUrl,
     thumbnailUrl,
     userProfileUrl,
+    uploaderAppUserId,
     isInitiallyFollowed = false,
     isLiked: isLikedProp = false,
     likeCount: likeCountProp = 0,
@@ -81,6 +84,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   const [likeCount, setLikeCount] = useState(likeCountProp);
   const [playbackMuted, setPlaybackMuted] = useState(preferredMuted);
   const [isPlaybackPaused, setIsPlaybackPaused] = useState(false);
+  const [isFollowSubmitting, setIsFollowSubmitting] = useState(false);
   const [playbackIndicator, setPlaybackIndicator] = useState<
     "play" | "pause" | null
   >(null);
@@ -96,6 +100,10 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   useEffect(() => {
     setPlaybackMuted(preferredMuted);
   }, [preferredMuted]);
+
+  useEffect(() => {
+    setIsFollowed(isInitiallyFollowed);
+  }, [isInitiallyFollowed]);
 
   useEffect(() => {
     if (active) return;
@@ -189,6 +197,30 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
 
     setPlaybackMuted(nextMuted);
     onMutedChange(nextMuted);
+  };
+
+  const handleFollowToggle = async (event: MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+
+    if (!uploaderAppUserId || isFollowSubmitting) {
+      return;
+    }
+
+    try {
+      setIsFollowSubmitting(true);
+      if (isFollowed) {
+        await unfollowUser(uploaderAppUserId);
+        setIsFollowed(false);
+        return;
+      }
+
+      await followUser(uploaderAppUserId);
+      setIsFollowed(true);
+    } catch (error) {
+      console.error("Failed to toggle follow", error);
+    } finally {
+      setIsFollowSubmitting(false);
+    }
   };
 
   const icons = {
@@ -319,7 +351,9 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
         onClick={stopClickPropagation}
       >
         <div className="relative mb-2">
-          <div
+          <button
+            type="button"
+            onClick={handleFollowToggle}
             className={`h-12 w-12 overflow-hidden rounded-full border-2 shadow-lg ${
               isFollowed ? "border-secondary" : "border-primary-2"
             }`}
@@ -335,9 +369,10 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
                 <div className="h-5 w-5 rounded-full border-[3px] border-white/70" />
               </div>
             )}
-          </div>
+          </button>
           <button
-            onClick={() => setIsFollowed((current) => !current)}
+            onClick={handleFollowToggle}
+            disabled={isFollowSubmitting}
             className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform active:scale-95"
           >
             <div

@@ -7,6 +7,7 @@ public record GroupHomeMemberResponse(
         String userKey,
         String userId,
         String name,
-        String role
+        String role,
+        String avatarUrl
 ) {
 }

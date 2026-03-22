@@ -184,12 +184,7 @@ public class GroupService {
         int totalMembers = members.size();
 
         List<GroupHomeMemberResponse> memberResponses = members.stream()
-                .map(member -> GroupHomeMemberResponse.builder()
-                        .userKey(member.getUserKey())
-                        .userId(member.getUserId())
-                        .name(resolveMemberName(member))
-                        .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
-                        .build())
+                .map(member -> toGroupHomeMemberResponse(group, member))
                 .toList();
 
         List<GroupHomeProposalResponse> recentProposals = investVoteRepository.findTop5ByGroupOrderByCreatedAtDesc(group).stream()
@@ -643,6 +638,27 @@ public class GroupService {
         return memberRepository.findByUserKey(member.getUserKey())
                 .map(found -> found.getUserName() != null ? found.getUserName() : found.getUserId())
                 .orElse(member.getUserId());
+    }
+
+    private GroupHomeMemberResponse toGroupHomeMemberResponse(Group group, GroupMember member) {
+        Member foundMember = memberRepository.findByUserKey(member.getUserKey()).orElse(null);
+        AppUser appUser = foundMember != null ? foundMember.getAppUser() : null;
+        String avatarUrl = appUser == null || !StringUtils.hasText(appUser.getProfileImageKey())
+                ? null
+                : s3Uploader.generatePresignedGetUrl(
+                appUser.getProfileImageKey(),
+                GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS
+        );
+
+        return GroupHomeMemberResponse.builder()
+                .userKey(member.getUserKey())
+                .userId(member.getUserId())
+                .name(foundMember != null && foundMember.getUserName() != null
+                        ? foundMember.getUserName()
+                        : member.getUserId())
+                .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
+                .avatarUrl(avatarUrl)
+                .build();
     }
 
     private String generateStockAccountNumber() {

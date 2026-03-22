@@ -1,310 +1,223 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  formatDate,
+  formatKRW,
+  getProposalStatusLabel,
+} from "@/pages/group-account/shared/groupAccountUtils";
+import type { GroupHomeResponse } from "@/shared/api/group_account";
+import { getGroupHome } from "@/shared/api/group_account";
+import { getMyProfile } from "@/shared/api/profile";
 import { Header } from "@/widgets/header/Header";
 
-type PortfolioAsset = {
-  id: string;
-  name: string;
-  holdingText: string;
-  amount: number;
-  changeText: string;
-  changeClassName: string;
-  iconToneClassName: string;
-  icon: "plane" | "apple" | "cash";
-};
-
-const summary = {
-  dday: "D-45",
-  subtitle: "여행 자금 모으기",
-  title: "제주도 푸른밤 여행 🍊",
-  totalValue: 1_578_000,
-  totalRate: "+5.2%",
-  principal: 1_500_000,
-  profit: 78_000,
-};
-
-const assets: PortfolioAsset[] = [
-  {
-    id: "korean-air",
-    name: "대한항공",
-    holdingText: "24주 보유",
-    amount: 524_000,
-    changeText: "+12.4% (₩58,000)",
-    changeClassName: "text-[#F06767]",
-    iconToneClassName: "bg-[#EEF5FF] text-[#72A9FF]",
-    icon: "plane",
-  },
-  {
-    id: "apple",
-    name: "애플 (Apple)",
-    holdingText: "3주 보유",
-    amount: 685_000,
-    changeText: "-2.1% (₩14,000)",
-    changeClassName: "text-[#5D8DFF]",
-    iconToneClassName: "bg-[#F3F5F8] text-[#98A2B3]",
-    icon: "apple",
-  },
-  {
-    id: "cash",
-    name: "현금 (CMA)",
-    holdingText: "연 3.5% 수익률",
-    amount: 369_000,
-    changeText: "+₩1,240",
-    changeClassName: "text-[#F06767]",
-    iconToneClassName: "bg-[#F0FAF4] text-[#78C49A]",
-    icon: "cash",
-  },
-];
-
-const cardShadowClass = "shadow-[0_4px_15px_rgba(0,0,0,0.05)]";
-
-function formatKRW(value: number) {
-  return `₩${new Intl.NumberFormat("ko-KR").format(value)}`;
-}
-
-function PlaneIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="h-6 w-6"
-      aria-hidden="true"
-    >
-      <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
-    </svg>
-  );
-}
-
-function AppleIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="h-6 w-6"
-      aria-hidden="true"
-    >
-      <path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4ZM4 6h16v10H4V6Z" />
-    </svg>
-  );
-}
-
-function CashIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="h-6 w-6"
-      aria-hidden="true"
-    >
-      <path d="M21 18H3c-1.1 0-2-.9-2-2V8c0-1.1.9-2 2-2h18c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2ZM3 8v8h18V8H3Zm11 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2Z" />
-    </svg>
-  );
-}
-
-function RefreshIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9M9 9H4m16 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2M15 15h4.419" />
-    </svg>
-  );
-}
-
-function AddIcon() {
-  return (
-    <span className="text-[18px] leading-none" aria-hidden="true">
-      ⊕
-    </span>
-  );
-}
-
-function AssetIcon({ icon }: { icon: PortfolioAsset["icon"] }) {
-  if (icon === "plane") {
-    return <PlaneIcon />;
+function parseGroupId(value: string | null) {
+  if (!value) {
+    return null;
   }
 
-  if (icon === "apple") {
-    return <AppleIcon />;
-  }
-
-  return <CashIcon />;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 const GroupPortfolioPage = () => {
+  const [searchParams] = useSearchParams();
+  const [groupDetail, setGroupDetail] = useState<GroupHomeResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const groupId = parseGroupId(searchParams.get("groupId"));
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadGroupPortfolio = async () => {
+      if (!groupId) {
+        setErrorMessage("유효한 그룹 정보가 없습니다.");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        const profileResponse = await getMyProfile();
+        const userKey = profileResponse.data.userKey;
+
+        if (!userKey) {
+          throw new Error("금융 userKey가 없습니다.");
+        }
+
+        const detail = await getGroupHome(groupId, userKey);
+        if (!isMounted) {
+          return;
+        }
+
+        setGroupDetail(detail);
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+
+        console.error(error);
+        setErrorMessage("그룹 자산 정보를 불러오지 못했습니다.");
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadGroupPortfolio();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [groupId]);
+
   return (
     <>
       <Header
-        title="포트폴리오 상세"
+        title="그룹 포트폴리오"
         borderColor="border-[#E3E7EF]"
         backgroundClass="bg-[rgba(244,246,249,0.82)] backdrop-blur-md"
       />
 
       <div className="min-h-screen bg-[#F4F6F9] pb-[calc(env(safe-area-inset-bottom,0px)+88px)]">
         <main className="mx-auto w-full max-w-[480px] px-5 pb-8 pt-[65px]">
-          <section className="px-1 pb-4">
-            <div className="mb-1 flex items-center gap-2">
-              <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[12px] font-bold text-[#6674F4]">
-                {summary.dday}
-              </span>
-              <span className="text-[14px] font-medium text-[#A0A8B8]">
-                {summary.subtitle}
-              </span>
+          {errorMessage ? (
+            <div className="rounded-[20px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
+              {errorMessage}
             </div>
+          ) : null}
 
-            <h2 className="text-[28px] font-normal tracking-[-0.04em] text-[#242B3D]">
-              {summary.title}
-            </h2>
-          </section>
-
-          <section className="mb-8">
-            <article
-              className={`rounded-[24px] bg-white p-6 ${cardShadowClass}`}
-              aria-label="포트폴리오 요약"
-            >
-              <div>
-                <p className="mb-1 text-[14px] font-medium text-[#A0A8B8]">
-                  총 자산 평가액
-                </p>
-
-                <div className="flex items-end gap-2">
-                  <span className="text-[32px] font-semibold tracking-[-0.04em] text-[#111827]">
-                    {formatKRW(summary.totalValue)}
-                  </span>
-                  <span className="mb-1 inline-flex items-center rounded-full bg-[#FFF1F1] px-2 py-0.5 text-[13px] font-normal text-[#F06767]">
-                    {summary.totalRate}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mb-4 mt-4 space-y-2 border-t border-[#F0F2F5] pt-4">
-                <div className="flex items-center justify-between text-[14px]">
-                  <span className="text-[#A0A8B8]">투자 원금</span>
-                  <span className="font-bold text-[#242B3D]">
-                    {formatKRW(summary.principal)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[14px]">
-                  <span className="text-[#A0A8B8]">총 평가손익</span>
-                  <span className="font-bold text-[#F06767]">
-                    +{formatKRW(summary.profit)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-6 h-[80px]">
-                <svg
-                  className="h-full w-full text-secondary"
-                  viewBox="0 0 300 80"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M0,70 Q40,75 75,50 T150,60 T225,30 T300,40 L300,80 L0,80 Z"
-                    fill="currentColor"
-                    opacity="0.14"
-                  />
-                  <path
-                    d="M0,70 Q40,75 75,50 T150,60 T225,30 T300,40"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="300" cy="40" r="4" fill="currentColor" />
-                </svg>
-              </div>
-            </article>
-          </section>
-
-          <section className="mb-8">
-            <div className="mb-4 flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <h3 className="text-[18px] font-bold text-[#242B3D]">
-                  보유 자산
-                </h3>
-                <span className="text-[18px] font-bold text-[#7C78E8]">
-                  {assets.length}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className="flex items-center text-[14px] font-medium text-[#A0A8B8]"
-                aria-label="자산 추가"
-              >
-                자산 추가
-                <span className="ml-1">
-                  <AddIcon />
-                </span>
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {assets.map((asset) => (
-                <article
-                  key={asset.id}
-                  className={`flex items-center rounded-[24px] bg-white px-4 py-3 ${cardShadowClass}`}
-                >
-                  <div
-                    className={`mr-4 flex h-12 w-12 items-center justify-center rounded-full ${asset.iconToneClassName}`}
-                  >
-                    <AssetIcon icon={asset.icon} />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-normal text-[#242B3D]">
-                      {asset.name}
+          {isLoading || !groupDetail ? (
+            <section className="rounded-[24px] border border-[#ECECF1] bg-white px-6 py-8 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+              <p className="text-[15px] font-medium text-[#8B90A0]">
+                그룹 자산 정보를 불러오는 중입니다.
+              </p>
+            </section>
+          ) : (
+            <>
+              <section className="overflow-hidden rounded-[28px] border border-[#E7EBF3] bg-white shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+                <div className="relative h-[176px] overflow-hidden bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white">
+                  {groupDetail.groupImageUrl ? (
+                    <img
+                      src={groupDetail.groupImageUrl}
+                      alt={groupDetail.groupName}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.88)_0%,rgba(95,108,200,0.74)_52%,rgba(143,136,241,0.74)_100%)]" />
+                  <div className="relative z-10">
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                      Group Portfolio
                     </p>
-                    <p className="mt-0.01 text-[12px] text-[#A0A8B8]">
-                      {asset.holdingText}
+                    <h2 className="mt-2 text-[26px] font-bold tracking-[-0.03em] text-white">
+                      {groupDetail.groupName}
+                    </h2>
+                    <p className="mt-2 text-[13px] font-medium text-white/80">
+                      {groupDetail.stockAccountNumber}
+                    </p>
+                    <p className="mt-5 text-[13px] font-medium text-white/70">
+                      현재 그룹 예치금
+                    </p>
+                    <p className="mt-1 text-[30px] font-extrabold tracking-[-0.04em] text-white">
+                      {formatKRW(groupDetail.cashBalance)}원
                     </p>
                   </div>
+                </div>
+              </section>
 
-                  <div className="ml-4 text-right">
-                    <p className="text-[16px] font-bold text-[#242B3D]">
-                      {formatKRW(asset.amount)}
-                    </p>
-                    <p
-                      className={`mt-0.001 text-[12px] ${asset.changeClassName}`}
-                    >
-                      {asset.changeText}
-                    </p>
-                  </div>
+              <section className="mt-5 grid grid-cols-2 gap-3">
+                <article className="rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
+                  <p className="text-[13px] font-medium text-[#98A2B3]">목표 금액</p>
+                  <p className="mt-2 text-[21px] font-bold tracking-[-0.03em] text-[#20253A]">
+                    {groupDetail.targetAmount
+                      ? `${formatKRW(groupDetail.targetAmount)}원`
+                      : "-"}
+                  </p>
                 </article>
-              ))}
-            </div>
-          </section>
+                <article className="rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
+                  <p className="text-[13px] font-medium text-[#98A2B3]">1인 분담금</p>
+                  <p className="mt-2 text-[21px] font-bold tracking-[-0.03em] text-[#20253A]">
+                    {groupDetail.memberContribution
+                      ? `${formatKRW(groupDetail.memberContribution)}원`
+                      : "-"}
+                  </p>
+                </article>
+              </section>
 
-          <section>
-            <h3 className="mb-3 px-1 text-[14px] font-medium text-[#A0A8B8]">
-              최근 포트폴리오 변동
-            </h3>
+              <section className="mt-5 rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
+                <div className="flex items-center justify-between gap-3 text-[14px]">
+                  <span className="font-medium text-[#98A2B3]">카테고리</span>
+                  <span className="font-semibold text-[#20253A]">
+                    {groupDetail.category || "-"}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
+                  <span className="font-medium text-[#98A2B3]">종료일</span>
+                  <span className="font-semibold text-[#20253A]">
+                    {formatDate(groupDetail.endDate ?? null)}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
+                  <span className="font-medium text-[#98A2B3]">멤버 수</span>
+                  <span className="font-semibold text-[#20253A]">
+                    {groupDetail.memberCount}명
+                  </span>
+                </div>
+              </section>
 
-            <article
-              className={`flex items-center rounded-[24px] bg-white px-5 py-2 ${cardShadowClass}`}
-            >
-              <div className="mr-3 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#F4F6F9] text-[#A0A8B8]">
-                <RefreshIcon />
-              </div>
+              <section className="mt-6">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-[18px] font-bold text-[#20253A]">
+                    최근 투자 제안
+                  </h3>
+                  <span className="text-[12px] font-medium text-[#98A2B3]">
+                    총 {groupDetail.recentProposals.length}건
+                  </span>
+                </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-[14px] leading-relaxed text-[#667085]">
-                  민수님이{" "}
-                  <span className="font-bold text-[#242B3D]">대한항공</span>{" "}
-                  2주를 추가 매수했습니다.
-                </p>
-              </div>
-
-              <span className="ml-2 whitespace-nowrap text-[12px] text-[#D0D5DD]">
-                2시간 전
-              </span>
-            </article>
-          </section>
+                {groupDetail.recentProposals.length ? (
+                  <div className="space-y-3">
+                    {groupDetail.recentProposals.map((proposal) => (
+                      <article
+                        key={proposal.voteId}
+                        className="rounded-[20px] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(31,34,53,0.04)]"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-bold text-[#20253A]">
+                              {proposal.stockName}
+                            </p>
+                            <p className="mt-1 text-[12px] font-medium text-[#98A2B3]">
+                              {proposal.title}
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-[#F4F5F8] px-3 py-1 text-[11px] font-semibold text-[#6A7083]">
+                            {getProposalStatusLabel(proposal.status)}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between text-[13px]">
+                          <span className="font-medium text-[#98A2B3]">
+                            제안 금액
+                          </span>
+                          <span className="font-semibold text-[#20253A]">
+                            {formatKRW(proposal.amount)}원
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-[22px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                    아직 표시할 투자 제안이 없습니다.
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </main>
       </div>
     </>

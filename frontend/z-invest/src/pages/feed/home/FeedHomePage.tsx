@@ -158,6 +158,8 @@ const FeedHomePage = () => {
             videoUrl={feed.videoUrl}
             thumbnailUrl={feed.thumbnailUrl}
             userProfileUrl={feed.uploaderInfo?.profileImageUrl}
+            uploaderAppUserId={feed.uploaderInfo?.id}
+            isInitiallyFollowed={feed.uploaderInfo?.followedByMe}
             isMuted={isMuted}
             onMutedChange={setIsMuted}
             isLiked={feed.liked}
