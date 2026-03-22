@@ -17,6 +17,12 @@ public class StockScheduleProperties {
     private String zone = "Asia/Seoul";
     private int dailyCount = 600;
     private int minuteCount = 390;
+    private int dailyStockLimit = 20;
+    private int minuteStockLimit = 10;
+    private int fundamentalsStockLimit = 20;
+    private long dailyDelayMillis = 250L;
+    private long minuteDelayMillis = 400L;
+    private long fundamentalsDelayMillis = 300L;
 
     public boolean isMasterEnabled() {
         return masterEnabled;
@@ -104,5 +110,53 @@ public class StockScheduleProperties {
 
     public void setMinuteCount(int minuteCount) {
         this.minuteCount = minuteCount;
+    }
+
+    public int getDailyStockLimit() {
+        return dailyStockLimit;
+    }
+
+    public void setDailyStockLimit(int dailyStockLimit) {
+        this.dailyStockLimit = dailyStockLimit;
+    }
+
+    public int getMinuteStockLimit() {
+        return minuteStockLimit;
+    }
+
+    public void setMinuteStockLimit(int minuteStockLimit) {
+        this.minuteStockLimit = minuteStockLimit;
+    }
+
+    public int getFundamentalsStockLimit() {
+        return fundamentalsStockLimit;
+    }
+
+    public void setFundamentalsStockLimit(int fundamentalsStockLimit) {
+        this.fundamentalsStockLimit = fundamentalsStockLimit;
+    }
+
+    public long getDailyDelayMillis() {
+        return dailyDelayMillis;
+    }
+
+    public void setDailyDelayMillis(long dailyDelayMillis) {
+        this.dailyDelayMillis = dailyDelayMillis;
+    }
+
+    public long getMinuteDelayMillis() {
+        return minuteDelayMillis;
+    }
+
+    public void setMinuteDelayMillis(long minuteDelayMillis) {
+        this.minuteDelayMillis = minuteDelayMillis;
+    }
+
+    public long getFundamentalsDelayMillis() {
+        return fundamentalsDelayMillis;
+    }
+
+    public void setFundamentalsDelayMillis(long fundamentalsDelayMillis) {
+        this.fundamentalsDelayMillis = fundamentalsDelayMillis;
     }
 }
