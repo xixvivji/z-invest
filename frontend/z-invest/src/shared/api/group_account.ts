@@ -51,6 +51,11 @@ export interface GroupHomeResponse {
   leaderUserKey: string;
   stockAccountNumber: string;
   stockAccountName: string;
+  groupImageUrl?: string | null;
+  category?: string | null;
+  targetAmount?: number | null;
+  memberContribution?: number | null;
+  endDate?: string | null;
   cashBalance: number;
   memberCount: number;
   leader: boolean;
@@ -63,6 +68,12 @@ export interface GroupHomeResponse {
 export interface CreateGroupRequest {
   leaderUserKey: string;
   groupName: string;
+  category?: string;
+  targetAmount?: number;
+  memberContribution?: number;
+  endDate?: string;
+  imageKey?: string | null;
+  inviteeUserIds?: string[];
 }
 
 export interface CreateGroupResponse {
@@ -71,6 +82,11 @@ export interface CreateGroupResponse {
   leaderUserKey: string;
   stockAccountNumber: string;
   stockAccountName: string;
+  groupImageUrl?: string | null;
+  category?: string | null;
+  targetAmount?: number | null;
+  memberContribution?: number | null;
+  endDate?: string | null;
   cashBalance: number;
   status: string;
   createdAt: string;
@@ -142,6 +158,20 @@ export interface GroupFundResponse {
   stockAccountNumber: string;
   fundedAmount: number;
   cashBalance: number;
+}
+
+export interface GroupImagePresignResponse {
+  presignedPutUrl: string;
+  s3Key: string;
+}
+
+export interface GroupInviteCandidateResponse {
+  appUserId: number;
+  userKey: string;
+  userId: string;
+  name: string;
+  handle: string;
+  avatarUrl: string | null;
 }
 
 export async function getGroupAccounts(
@@ -219,6 +249,29 @@ export async function fundGroupAccount(
   const { data } = await base.post<GroupFundResponse>(
     `group/${groupId}/fund`,
     payload,
+  );
+  return data;
+}
+
+export async function getGroupImagePresignedUrl(
+  fileName: string,
+  contentType: string,
+): Promise<GroupImagePresignResponse> {
+  const { data } = await base.post<GroupImagePresignResponse>(
+    "group/me/image/presigned",
+    { fileName, contentType },
+  );
+  return data;
+}
+
+export async function getGroupInviteCandidates(
+  query?: string,
+): Promise<GroupInviteCandidateResponse[]> {
+  const { data } = await base.get<GroupInviteCandidateResponse[]>(
+    "group/invite-candidates",
+    {
+      params: query ? { query } : undefined,
+    },
   );
   return data;
 }
