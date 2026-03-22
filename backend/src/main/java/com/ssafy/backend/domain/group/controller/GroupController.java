@@ -5,6 +5,7 @@ import com.ssafy.backend.domain.group.dto.GroupDissolutionRequest;
 import com.ssafy.backend.domain.group.dto.GroupDissolutionVoteRequest;
 import com.ssafy.backend.domain.group.dto.GroupFundRequest;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
+import com.ssafy.backend.domain.group.dto.GroupImageUpdateRequest;
 import com.ssafy.backend.domain.group.dto.GroupInvitationActionRequest;
 import com.ssafy.backend.domain.group.dto.GroupInviteRequest;
 import com.ssafy.backend.domain.group.service.GroupService;
@@ -119,6 +120,18 @@ public class GroupController {
             @Valid @RequestBody GroupImagePresignRequest request
     ) {
         return groupService.generateGroupImagePresignedUrl(userId, request);
+    }
+
+    @Operation(
+            summary = "그룹 이미지 수정",
+            description = "그룹 리더가 업로드된 S3 key를 사용해 그룹 커버 이미지를 변경합니다."
+    )
+    @PostMapping("/{groupId}/image")
+    public Object updateGroupImage(
+            @PathVariable Long groupId,
+            @Valid @RequestBody GroupImageUpdateRequest request
+    ) {
+        return groupService.updateGroupImage(request.leaderUserKey(), groupId, request.imageKey());
     }
 
     @Operation(
