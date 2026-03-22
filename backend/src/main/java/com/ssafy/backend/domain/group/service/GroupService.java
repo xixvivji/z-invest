@@ -3,6 +3,7 @@ package com.ssafy.backend.domain.group.service;
 import com.ssafy.backend.domain.account.entity.Account;
 import com.ssafy.backend.domain.account.entity.enums.AccountType;
 import com.ssafy.backend.domain.account.repository.AccountRepository;
+import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.account.service.DemandDepositService;
 import com.ssafy.backend.domain.auth.entity.AppUser;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
@@ -71,6 +72,7 @@ public class GroupService {
     private final InvestVoteRepository investVoteRepository;
     private final InvestVoteRecordRepository investVoteRecordRepository;
     private final AccountRepository accountRepository;
+    private final AppUserRepository appUserRepository;
     private final MemberRepository memberRepository;
     private final UserFollowRepository userFollowRepository;
     private final DemandDepositService depositService;
@@ -138,11 +140,26 @@ public class GroupService {
         AppUser appUser = appUserResolver.resolve(userId);
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
 
-        return userFollowRepository.findAllByFollower(appUser).stream()
-                .map(UserFollow::getFollowee)
-                .distinct()
-                .map(followee -> memberRepository.findByAppUser(followee)
-                        .map(member -> toInviteCandidateResponse(followee, member))
+        if (!StringUtils.hasText(normalizedQuery)) {
+            return userFollowRepository.findAllByFollower(appUser).stream()
+                    .map(UserFollow::getFollowee)
+                    .distinct()
+                    .map(followee -> memberRepository.findByAppUser(followee)
+                            .map(member -> toInviteCandidateResponse(followee, member))
+                            .orElse(null))
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+
+        return appUserRepository
+                .findTop20ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByIdDesc(
+                        normalizedQuery,
+                        normalizedQuery
+                )
+                .stream()
+                .filter(candidateUser -> !candidateUser.getId().equals(appUser.getId()))
+                .map(candidateUser -> memberRepository.findByAppUser(candidateUser)
+                        .map(member -> toInviteCandidateResponse(candidateUser, member))
                         .orElse(null))
                 .filter(Objects::nonNull)
                 .filter(candidate -> matchesInviteCandidate(candidate, normalizedQuery))

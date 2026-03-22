@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import searchIcon from "@/shared/assets/icons/search.svg";
 import { cn } from "@/shared/lib/utils/cn";
 import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
@@ -8,6 +8,7 @@ interface InviteMembersModalProps {
   friends: InviteFriendItem[];
   invitedIds: string[];
   onToggleInvite: (friendId: string) => void;
+  onSearchChange?: (query: string) => void;
   onClose: () => void;
 }
 
@@ -43,6 +44,7 @@ export function InviteMembersModal({
   friends,
   invitedIds,
   onToggleInvite,
+  onSearchChange,
   onClose,
 }: InviteMembersModalProps) {
   const titleId = useId();
@@ -51,6 +53,7 @@ export function InviteMembersModal({
   useEffect(() => {
     if (!open) {
       setTimeout(() => setSearchText(""), 0);
+      onSearchChange?.("");
       return;
     }
 
@@ -68,21 +71,7 @@ export function InviteMembersModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onClose]);
-
-  const filteredFriends = useMemo(() => {
-    const normalized = searchText.trim().toLowerCase();
-
-    if (!normalized) {
-      return friends;
-    }
-
-    return friends.filter(
-      (friend) =>
-        friend.name.toLowerCase().includes(normalized) ||
-        friend.handle.toLowerCase().includes(normalized),
-    );
-  }, [friends, searchText]);
+  }, [open, onClose, onSearchChange]);
 
   if (!open) {
     return null;
@@ -105,7 +94,7 @@ export function InviteMembersModal({
             id={titleId}
             className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]"
           >
-            멤버 초대하기
+            친구 초대하기
           </h2>
           <button
             type="button"
@@ -129,23 +118,27 @@ export function InviteMembersModal({
             <input
               type="text"
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setSearchText(nextValue);
+                onSearchChange?.(nextValue);
+              }}
               className="h-full w-full bg-transparent text-[14px] text-[#374151] outline-none placeholder:text-[14px] placeholder:text-[#A9B1C0]"
-              placeholder="친구 검색 (이름, 아이디)"
+              placeholder="이름이나 아이디로 검색"
             />
           </div>
 
-          <div className="pb-1 pt-4 min-h-[500px]">
+          <div className="min-h-[500px] pb-1 pt-4">
             <h3 className="px-0.5 pb-3 text-[12px] font-medium tracking-[-0.01em] text-[#B0B7C3]">
-              팔로잉
+              친구 목록
             </h3>
 
-            {filteredFriends.length === 0 ? (
+            {friends.length === 0 ? (
               <div className="flex h-24 items-center justify-center text-[14px] text-[#B0B7C3]">
-                검색 결과가 없어요.
+                검색 결과가 없습니다.
               </div>
             ) : (
-              filteredFriends.map((friend) => {
+              friends.map((friend) => {
                 const invited = invitedIds.includes(friend.id);
 
                 return (

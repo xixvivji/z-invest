@@ -1,95 +1,211 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  followUser,
+  getPublicProfile,
+  unfollowUser,
+  type ProfileResponse,
+} from "@/shared/api/profile";
+import {
+  getPublicPortfolioDashboard,
+  getPublicPortfolioSummary,
+  type PortfolioDashboardResponse,
+  type PortfolioSummaryResponse,
+} from "@/shared/api/portfolio";
 
 type TabId = "feed" | "portfolio";
 
-const tabButtonClassName =
-  "group flex flex-1 items-center justify-center gap-2 py-3 text-[13px] font-bold";
-
-function FeedIcon({ isActive }: { isActive: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`h-[18px] w-[18px] ${isActive ? "text-primary" : "text-[#9da4b7]"}`}
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="8" height="8" rx="1" />
-      <rect x="13" y="3" width="8" height="8" rx="1" />
-      <rect x="3" y="13" width="8" height="8" rx="1" />
-      <rect x="13" y="13" width="8" height="8" rx="1" />
-    </svg>
-  );
-}
-
-function ChartIcon({ isActive }: { isActive: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`h-[18px] w-[18px] ${isActive ? "text-primary" : "text-[#9da4b7]"}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M4 21V10h4v11" />
-      <path d="M10 21V4h4v17" />
-      <path d="M16 21v-7h4v7" />
-    </svg>
-  );
+function parseAppUserId(value: string | null): number | null {
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 const UserProfilePage = () => {
-  const [activeTab, setActiveTab] = useState<TabId>("feed");
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<TabId>("portfolio");
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [summary, setSummary] = useState<PortfolioSummaryResponse | null>(null);
+  const [dashboard, setDashboard] = useState<PortfolioDashboardResponse | null>(
+    null,
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFollowSubmitting, setIsFollowSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const appUserId = parseAppUserId(searchParams.get("appUserId"));
+
+  useEffect(() => {
+    let mounted = true;
+
+    const load = async () => {
+      if (!appUserId) {
+        setErrorMessage("사용자 정보를 찾을 수 없습니다.");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        const [profileResponse, summaryResponse, dashboardResponse] =
+          await Promise.all([
+            getPublicProfile(appUserId),
+            getPublicPortfolioSummary(appUserId),
+            getPublicPortfolioDashboard(appUserId),
+          ]);
+
+        if (!mounted) return;
+        setProfile(profileResponse.data);
+        setSummary(summaryResponse);
+        setDashboard(dashboardResponse);
+      } catch (error) {
+        console.error(error);
+        if (!mounted) return;
+        setErrorMessage("프로필을 불러오지 못했습니다.");
+      } finally {
+        if (mounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      mounted = false;
+    };
+  }, [appUserId]);
+
+  const topHoldingNames = useMemo(
+    () => dashboard?.topHoldings.slice(0, 3).map((item) => item.stockName) ?? [],
+    [dashboard],
+  );
+
+  const handleFollowToggle = async () => {
+    if (!profile || isFollowSubmitting) return;
+
+    try {
+      setIsFollowSubmitting(true);
+      const response = profile.followedByMe
+        ? await unfollowUser(profile.appUserId)
+        : await followUser(profile.appUserId);
+
+      setProfile((current) =>
+        current
+          ? {
+              ...current,
+              followedByMe: response.data.following,
+              followerCount: Math.max(
+                0,
+                current.followerCount + (response.data.following ? 1 : -1),
+              ),
+            }
+          : current,
+      );
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("팔로우 상태를 변경하지 못했습니다.");
+    } finally {
+      setIsFollowSubmitting(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <section className="min-h-[calc(100vh-56px)] bg-white px-4 py-8">
+        <div className="mx-auto max-w-[420px] rounded-[20px] bg-[#F7F8FB] px-4 py-8 text-center text-[14px] text-[#7d8293]">
+          프로필을 불러오는 중입니다.
+        </div>
+      </section>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <section className="min-h-[calc(100vh-56px)] bg-white px-4 py-8">
+        <div className="mx-auto max-w-[420px] rounded-[20px] bg-[#FFF7F7] px-4 py-8 text-center text-[14px] text-[#C15D5D]">
+          {errorMessage || "프로필을 찾을 수 없습니다."}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="min-h-[calc(100vh-56px)] bg-white pb-10">
       <div className="mx-auto max-w-[420px] px-4 pb-6 pt-8">
+        {errorMessage ? (
+          <div className="mb-4 rounded-[16px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
+            {errorMessage}
+          </div>
+        ) : null}
+
         <section className="bg-white px-1 pb-8 pt-2">
           <div className="flex flex-col items-center">
-            <div className="relative">
-              <div className="h-28 w-28 rounded-full border-[5px] border-[#e8e9f7] bg-[radial-gradient(circle_at_35%_35%,#f4f4f7_10%,#d8dbe4_60%,#c3c8d2_100%)]" />
-              <button
-                type="button"
-                className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-primary text-white"
-                aria-label="프로필 설정"
-              >
-                <span className="text-[11px]">✪</span>
-              </button>
+            <div className="h-28 w-28 overflow-hidden rounded-full border-[5px] border-[#e8e9f7] bg-[#F1F3F8]">
+              {profile.profileImageUrl ? (
+                <img
+                  src={profile.profileImageUrl}
+                  alt={profile.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[#9AA2B2]">
+                  <span className="material-symbols-outlined text-[32px]">
+                    person
+                  </span>
+                </div>
+              )}
             </div>
 
             <h2 className="mt-4 text-[26px] font-semibold tracking-[-0.04em] text-[#1d2033]">
-              사용자 프로필
+              {profile.name}
             </h2>
             <p className="mt-0 text-[15px] font-medium text-[#7d8293]">
-              @-
+              @{profile.userId}
             </p>
 
             <button
               type="button"
-              className="mt-5 h-12 w-full rounded-full bg-primary text-[13px] font-bold text-white shadow-[0_10px_20px_rgba(76,71,238,0.24)]"
+              onClick={() => void handleFollowToggle()}
+              disabled={isFollowSubmitting}
+              className="mt-5 h-12 w-full rounded-full bg-primary text-[13px] font-bold text-white shadow-[0_10px_20px_rgba(76,71,238,0.24)] disabled:opacity-60"
             >
-              팔로우
+              {profile.followedByMe ? "언팔로우" : "팔로우"}
             </button>
           </div>
 
           <section className="mt-8 grid grid-cols-3 rounded-[20px] bg-gray-50 px-3 py-3">
-            {[
-              { value: "-", label: "팔로워" },
-              { value: "-", label: "팔로잉" },
-              { value: "-", label: "게시물" },
-            ].map((item, index) => (
-              <div
-                key={item.label}
-                className={`text-center ${index < 2 ? "border-r border-[#dfe3ef]" : ""}`}
-              >
-                <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1f2534]">
-                  {item.value}
-                </p>
-                <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
-                  {item.label}
-                </p>
-              </div>
-            ))}
+            <Link
+              to={`/profile/follows?tab=followers&appUserId=${profile.appUserId}`}
+              className="text-center"
+            >
+              <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1f2534]">
+                {profile.followerCount}
+              </p>
+              <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
+                팔로워
+              </p>
+            </Link>
+            <Link
+              to={`/profile/follows?tab=followings&appUserId=${profile.appUserId}`}
+              className="border-x border-[#dfe3ef] text-center"
+            >
+              <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1f2534]">
+                {profile.followingCount}
+              </p>
+              <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
+                팔로잉
+              </p>
+            </Link>
+            <div className="text-center">
+              <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1f2534]">
+                {summary?.holdingCount ?? 0}
+              </p>
+              <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
+                보유종목
+              </p>
+            </div>
           </section>
 
           <section className="mt-9 border-b border-[#ebedf4]">
@@ -97,22 +213,20 @@ const UserProfilePage = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("feed")}
-                className={`${tabButtonClassName} ${
+                className={`flex flex-1 items-center justify-center gap-2 py-3 text-[13px] font-bold ${
                   activeTab === "feed" ? "text-primary" : "text-[#9da4b7]"
                 }`}
               >
-                <FeedIcon isActive={activeTab === "feed"} />
-                숏폼 피드
+                피드
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("portfolio")}
-                className={`${tabButtonClassName} ${
+                className={`flex flex-1 items-center justify-center gap-2 py-3 text-[13px] font-bold ${
                   activeTab === "portfolio" ? "text-primary" : "text-[#9da4b7]"
                 }`}
               >
-                <ChartIcon isActive={activeTab === "portfolio"} />
                 포트폴리오
               </button>
             </div>
@@ -127,21 +241,40 @@ const UserProfilePage = () => {
           {activeTab === "feed" ? (
             <section className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50 px-5 py-10 text-center">
               <h3 className="text-[16px] font-semibold text-slate-900">
-                표시할 숏폼이 없습니다
+                피드 화면은 추후 연결 예정입니다
               </h3>
               <p className="mt-2 text-[13px] leading-6 text-slate-500">
-                프로필 피드용 더미 데이터를 제거했습니다.
+                공개 프로필과 포트폴리오 API는 연결되어 있고, 피드는 다음 단계에서 이어붙이면 됩니다.
               </p>
             </section>
           ) : (
             <section className="space-y-4 pt-5">
-              <article className="rounded-[28px] border border-slate-200 bg-slate-50 px-5 py-8 text-center shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
+              <article className="rounded-[28px] border border-slate-200 bg-slate-50 px-5 py-6 shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
                 <h3 className="text-[18px] font-semibold text-slate-900">
-                  포트폴리오 데이터 없음
+                  포트폴리오 요약
                 </h3>
-                <p className="mt-2 text-[13px] leading-6 text-slate-500">
-                  자산 구성, 수익률, 보유 자산 더미 데이터를 모두 제거했습니다.
-                </p>
+                <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
+                  <div className="rounded-[18px] bg-white px-4 py-4">
+                    <p className="text-slate-500">총 자산</p>
+                    <p className="mt-2 text-[18px] font-bold text-slate-900">
+                      {summary?.totalAssetAmount?.toLocaleString() ?? "0"}원
+                    </p>
+                  </div>
+                  <div className="rounded-[18px] bg-white px-4 py-4">
+                    <p className="text-slate-500">수익률</p>
+                    <p className="mt-2 text-[18px] font-bold text-slate-900">
+                      {summary?.totalProfitRate?.toFixed(2) ?? "0.00"}%
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 rounded-[18px] bg-white px-4 py-4">
+                  <p className="text-[13px] text-slate-500">상위 보유 종목</p>
+                  <p className="mt-2 text-[15px] font-semibold text-slate-900">
+                    {topHoldingNames.length > 0
+                      ? topHoldingNames.join(", ")
+                      : "보유 종목이 없습니다."}
+                  </p>
+                </div>
               </article>
             </section>
           )}

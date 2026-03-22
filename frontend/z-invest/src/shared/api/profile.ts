@@ -15,6 +15,7 @@ export interface ProfileInvestmentAccountResponse {
   investmentAccountName: string;
   status: string;
   linkedCashAccountNo: string | null;
+  cashBalance?: number;
 }
 
 export interface ProfileResponse {
@@ -46,6 +47,14 @@ export interface ProfileImagePresignResponse {
   s3Key: string;
 }
 
+export interface FollowUserResponse {
+  appUserId: number;
+  userId: string;
+  name: string;
+  profileImageUrl: string | null;
+  followedByMe: boolean;
+}
+
 export const getMyProfile = async (): Promise<ApiResponse<ProfileResponse>> => {
   const { data } = await base.get<ApiResponse<ProfileResponse>>(
     `${PROFILES_ENDPOINT}/me`,
@@ -70,6 +79,51 @@ export const getProfileImagePresignedUrl = async (
   const { data } = await base.post<ApiResponse<ProfileImagePresignResponse>>(
     `${PROFILES_ENDPOINT}/me/profile-image/presigned`,
     { fileName, contentType },
+  );
+  return data;
+};
+
+export const getPublicProfile = async (
+  appUserId: number,
+): Promise<ApiResponse<ProfileResponse>> => {
+  const { data } = await base.get<ApiResponse<ProfileResponse>>(
+    `${PROFILES_ENDPOINT}/${appUserId}`,
+  );
+  return data;
+};
+
+export const getFollowers = async (
+  appUserId: number,
+): Promise<ApiResponse<FollowUserResponse[]>> => {
+  const { data } = await base.get<ApiResponse<FollowUserResponse[]>>(
+    `${PROFILES_ENDPOINT}/${appUserId}/followers`,
+  );
+  return data;
+};
+
+export const getFollowings = async (
+  appUserId: number,
+): Promise<ApiResponse<FollowUserResponse[]>> => {
+  const { data } = await base.get<ApiResponse<FollowUserResponse[]>>(
+    `${PROFILES_ENDPOINT}/${appUserId}/followings`,
+  );
+  return data;
+};
+
+export const followUser = async (
+  appUserId: number,
+): Promise<ApiResponse<{ following: boolean }>> => {
+  const { data } = await base.post<ApiResponse<{ following: boolean }>>(
+    `${PROFILES_ENDPOINT}/${appUserId}/follow`,
+  );
+  return data;
+};
+
+export const unfollowUser = async (
+  appUserId: number,
+): Promise<ApiResponse<{ following: boolean }>> => {
+  const { data } = await base.delete<ApiResponse<{ following: boolean }>>(
+    `${PROFILES_ENDPOINT}/${appUserId}/follow`,
   );
   return data;
 };

@@ -57,3 +57,23 @@ export const getPortfolioDashboard = async (): Promise<PortfolioDashboardRespons
 
   return data.data;
 };
+
+export const getPublicPortfolioSummary = async (
+  appUserId: number,
+): Promise<PortfolioSummaryResponse> => {
+  const { data } = await base.get<ApiResponse<PortfolioSummaryResponse>>(
+    `v1/profiles/${appUserId}/portfolio/summary`,
+  );
+
+  return data.data;
+};
+
+export const getPublicPortfolioDashboard = async (
+  appUserId: number,
+): Promise<PortfolioDashboardResponse> => {
+  const { data } = await base.get<ApiResponse<PortfolioDashboardResponse>>(
+    `v1/profiles/${appUserId}/portfolio/dashboard`,
+  );
+
+  return data.data;
+};

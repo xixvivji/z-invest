@@ -213,22 +213,28 @@ const ProfileHomePage = () => {
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          <article className="rounded-[22px] border border-[#e2e3e8] bg-white px-6 py-4 text-center shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
+          <Link
+            to={`/profile/follows?tab=followers${profile?.appUserId ? `&appUserId=${profile.appUserId}` : ""}`}
+            className="rounded-[22px] border border-[#e2e3e8] bg-white px-6 py-4 text-center shadow-[0_10px_18px_rgba(40,42,59,0.04)]"
+          >
             <p className="text-[22px] font-extrabold tracking-[-0.03em] text-primary">
               {followerCount}
             </p>
             <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
               팔로워
             </p>
-          </article>
-          <article className="rounded-[22px] border border-[#e2e3e8] bg-white px-6 py-4 text-center shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
+          </Link>
+          <Link
+            to={`/profile/follows?tab=followings${profile?.appUserId ? `&appUserId=${profile.appUserId}` : ""}`}
+            className="rounded-[22px] border border-[#e2e3e8] bg-white px-6 py-4 text-center shadow-[0_10px_18px_rgba(40,42,59,0.04)]"
+          >
             <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1d2033]">
               {followingCount}
             </p>
             <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
               팔로잉
             </p>
-          </article>
+          </Link>
         </section>
 
         <section>
