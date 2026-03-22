@@ -158,6 +158,7 @@ public class ShortformFeedService {
 
         Set<Long> uploaderIds = orderedShortforms.stream().map(Shortform::getUploaderId).collect(Collectors.toSet());
         Set<String> likedSet  = Set.copyOf(likedIds);
+        Set<Long> followedUploaderIds = Set.copyOf(userFollowRepository.findFolloweeIdsByFollowerId(userId));
 
         Map<String, List<ShortformStock>> stockMap = shortformStockRepository.findByShortformIdIn(orderedIds)
                 .stream().collect(Collectors.groupingBy(ShortformStock::getShortformId));
@@ -167,7 +168,7 @@ public class ShortformFeedService {
                 .stream().collect(Collectors.toMap(ShortformSttResult::getShortformId, r -> r));
 
         List<ShortformFeedItemResponse> items = orderedShortforms.stream()
-                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap))
+                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap, followedUploaderIds))
                 .toList();
 
         String nextCursor = null;
@@ -196,6 +197,7 @@ public class ShortformFeedService {
         List<String> ids = page.stream().map(Shortform::getId).toList();
         Set<Long> uploaderIds = page.stream().map(Shortform::getUploaderId).collect(Collectors.toSet());
         Set<String> likedSet = Set.copyOf(shortformLikeRepository.findShortformIdsByUserId(userId));
+        Set<Long> followedUploaderIds = Set.copyOf(userFollowRepository.findFolloweeIdsByFollowerId(userId));
 
         Map<String, List<ShortformStock>> stockMap = shortformStockRepository.findByShortformIdIn(ids)
                 .stream().collect(Collectors.groupingBy(ShortformStock::getShortformId));
@@ -207,7 +209,7 @@ public class ShortformFeedService {
                 .stream().collect(Collectors.toMap(ShortformSttResult::getShortformId, r -> r));
 
         List<ShortformFeedItemResponse> items = page.stream()
-                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap))
+                .map(s -> toFeedItem(s, stockMap, uploaderMap, likedSet, sttMap, followedUploaderIds))
                 .toList();
 
         String nextCursor = hasMore ? cursorExtractor.apply(page.get(page.size() - 1)) : null;
@@ -223,7 +225,8 @@ public class ShortformFeedService {
             Map<String, List<ShortformStock>> stockMap,
             Map<Long, AppUser> uploaderMap,
             Set<String> likedSet,
-            Map<String, ShortformSttResult> sttMap
+            Map<String, ShortformSttResult> sttMap,
+            Set<Long> followedUploaderIds
     ) {
         String videoUrl = s3Uploader.generatePresignedGetUrl(s.getVideoKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
         String thumbnailUrl = s3Uploader.generatePresignedGetUrl(s.getThumbnailKey(), ShortformUploadPolicy.PRESIGNED_GET_EXPIRE_SECONDS);
@@ -254,7 +257,15 @@ public class ShortformFeedService {
                 .likeCount(s.getLikeCount())
                 .viewCount(s.getViewCount())
                 .isLiked(likedSet.contains(s.getId()))
-                .uploaderInfo(uploader != null ? UploaderInfoResponse.from(uploader, uploaderProfileImageUrl) : null)
+                .uploaderInfo(
+                        uploader != null
+                                ? UploaderInfoResponse.from(
+                                uploader,
+                                uploaderProfileImageUrl,
+                                followedUploaderIds.contains(uploader.getId())
+                        )
+                                : null
+                )
                 .build();
     }
 

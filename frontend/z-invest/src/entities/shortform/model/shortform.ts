@@ -19,6 +19,7 @@ export interface ShortformUploaderInfo {
   id: number;
   nickname: string;
   profileImageUrl?: string;
+  followedByMe?: boolean;
 }
 
 export interface ShortformFeedItemResponse {
