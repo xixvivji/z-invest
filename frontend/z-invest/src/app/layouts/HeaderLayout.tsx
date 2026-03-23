@@ -70,6 +70,13 @@ const getHeaderTitle = (pathname: string, search: string): ReactNode => {
       </span>
     );
   }
+  if (pathname.startsWith("/account/settings/limit")) {
+    return (
+      <span className="text-[17px] font-bold text-gray-900">
+        이체 한도 변경
+      </span>
+    );
+  }
   if (pathname.startsWith("/transfer/history")) {
     return (
       <span className="text-[17px] font-bold text-gray-900">이체 내역</span>

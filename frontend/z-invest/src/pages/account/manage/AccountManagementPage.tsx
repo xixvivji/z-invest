@@ -391,6 +391,8 @@ const AccountManagementPage = () => {
                 ? `/account/settings/password/${selectedAccount.id}`
                 : item.id === "nickname" && selectedAccount
                   ? `/account/settings/nickname/${selectedAccount.id}`
+                  : item.id === "limit" && selectedAccount
+                    ? `/account/settings/limit/${selectedAccount.id}`
                   : item.to
             }
             className="flex w-full items-center gap-4 text-left"
