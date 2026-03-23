@@ -53,7 +53,7 @@ export interface ProfileShortformsParams {
   size?: number;
 }
 
-export const fetchMyProfileShortforms = async (
+export const fetchUserProfileShortforms = async (
   params: ProfileShortformsParams,
 ): Promise<ApiResponse<ShortformProfileCursorResponse>> => {
   const { userId, ...queryParams } = params;
@@ -63,3 +63,5 @@ export const fetchMyProfileShortforms = async (
   );
   return data;
 };
+
+export const fetchMyProfileShortforms = fetchUserProfileShortforms;
