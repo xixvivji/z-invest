@@ -80,6 +80,9 @@ import AdminLoginPage from "@/pages/admin/AdminLoginPage";
 // faq
 import FaqPage from "@/pages/faq/FaqPage";
 
+// quiz
+import DailyQuizPage from "@/pages/quiz/DailyQuizPage";
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -195,6 +198,9 @@ export function AppRouter() {
             path="/investment-test/result"
             element={<InvestmentTestResultPage />}
           />
+
+          {/* daily quiz */}
+          <Route path="/quiz" element={<DailyQuizPage />} />
         </Route>
 
         {/* Header + Bottom Layout */}
