@@ -66,6 +66,16 @@ function parseGroupId(value: string | null) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function normalizeFundAmountInput(value: string) {
+  const digitsOnly = value.replace(/\D/g, "");
+  return digitsOnly.replace(/^0+(?=\d)/, "");
+}
+
+function formatFundAmountInput(value: string) {
+  const normalized = normalizeFundAmountInput(value);
+  return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 const GroupAccountHomePage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -104,6 +114,7 @@ const GroupAccountHomePage = () => {
     : -1;
   const proposalItems: GroupHomeProposal[] =
     currentGroupDetail?.recentProposals ?? [];
+  const formattedFundAmount = formatFundAmountInput(fundAmount);
 
   useEffect(() => {
     let isMounted = true;
@@ -463,7 +474,7 @@ const GroupAccountHomePage = () => {
       return;
     }
 
-    const amount = Number(fundAmount.replaceAll(",", "").trim());
+    const amount = Number(fundAmount.trim());
     if (!Number.isFinite(amount) || amount <= 0) {
       setErrorMessage("충전 금액을 올바르게 입력해주세요.");
       return;
@@ -1015,12 +1026,12 @@ const GroupAccountHomePage = () => {
                 충전 금액
               </span>
               <input
-                type="number"
-                min="1"
-                step="1"
+                type="text"
                 inputMode="numeric"
-                value={fundAmount}
-                onChange={(event) => setFundAmount(event.target.value)}
+                value={formattedFundAmount}
+                onChange={(event) =>
+                  setFundAmount(normalizeFundAmountInput(event.target.value))
+                }
                 placeholder="예: 100000"
                 className="mt-2 h-[52px] w-full rounded-[18px] border border-[#E3E7F0] px-4 text-[16px] font-semibold text-[#171C31] outline-none transition focus:border-secondary"
                 disabled={isFunding}
