@@ -418,18 +418,18 @@ public class InvestVoteService {
 
         messagingTemplate.convertAndSend(
                 "/topic/group/" + group.getId() + "/invest-vote",
-                Map.of(
-                        "event", "INVEST_EXECUTION_CONFIRMED",
-                        "voteId", vote.getId(),
-                        "groupId", group.getId(),
-                        "stockCode", vote.getStockCode(),
-                        "stockName", vote.getStockName(),
-                        "amount", executedAmount,
-                        "quantity", affordableQuantity,
-                        "executionPrice", executionPrice,
-                        "cashBalance", group.getCashBalance(),
-                        "status", vote.getStatus().name(),
-                        "message", "The group investment was executed successfully."
+                Map.ofEntries(
+                        Map.entry("event", "INVEST_EXECUTION_CONFIRMED"),
+                        Map.entry("voteId", vote.getId()),
+                        Map.entry("groupId", group.getId()),
+                        Map.entry("stockCode", vote.getStockCode()),
+                        Map.entry("stockName", vote.getStockName()),
+                        Map.entry("amount", executedAmount),
+                        Map.entry("quantity", affordableQuantity),
+                        Map.entry("executionPrice", executionPrice),
+                        Map.entry("cashBalance", group.getCashBalance()),
+                        Map.entry("status", vote.getStatus().name()),
+                        Map.entry("message", "The group investment was executed successfully.")
                 )
         );
 
