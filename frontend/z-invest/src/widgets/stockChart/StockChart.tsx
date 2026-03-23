@@ -1,5 +1,13 @@
 import { useEffect, useRef } from "react";
-import { createChart, AreaSeries, type UTCTimestamp } from "lightweight-charts";
+import {
+  createChart,
+  AreaSeries,
+  isBusinessDay,
+  isUTCTimestamp,
+  type BusinessDay,
+  type Time,
+  type UTCTimestamp,
+} from "lightweight-charts";
 
 import type { ChartType } from "./ChartTabs";
 import type { StockCandle } from "@/shared/api/stock";
@@ -8,6 +16,63 @@ interface StockChartProps {
   type: ChartType;
   candles?: StockCandle[];
 }
+
+const formatTickLabel = (date: Date, type: ChartType) => {
+  if (type === "1min" || type === "5min" || type === "15min") {
+    return new Intl.DateTimeFormat("ko-KR", {
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(date);
+  }
+
+  if (type === "week" || type === "month") {
+    return new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric",
+      month: "short",
+    }).format(date);
+  }
+
+  return new Intl.DateTimeFormat("ko-KR", {
+    month: "numeric",
+    day: "numeric",
+  }).format(date);
+};
+
+const toChartDate = (time: Time): Date | null => {
+  if (typeof time === "string") {
+    const date = new Date(`${time}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  if (isUTCTimestamp(time)) {
+    const date = new Date(time * 1000);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  if (isBusinessDay(time)) {
+    const date = new Date(time.year, time.month - 1, time.day);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  return null;
+};
+
+const toBusinessDay = (timestamp: string): BusinessDay | null => {
+  const date = new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  };
+};
 
 export default function StockChart({ type, candles }: StockChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
@@ -27,6 +92,14 @@ export default function StockChart({ type, candles }: StockChartProps) {
         vertLines: { color: "#eee" },
         horzLines: { color: "#eee" },
       },
+      timeScale: {
+        timeVisible: isIntradayType,
+        secondsVisible: false,
+        tickMarkFormatter: (time: Time) => {
+          const date = toChartDate(time);
+          return date ? formatTickLabel(date, type) : "";
+        },
+      },
     });
 
     const series = chart.addSeries(AreaSeries, {
@@ -37,20 +110,46 @@ export default function StockChart({ type, candles }: StockChartProps) {
 
     // API에서 받은 캔들 데이터가 있으면 변환해서 사용
     if (candles && candles.length > 0) {
-      series.setData(
-        candles.map((c) => ({
-          time: isIntradayType
-            ? (Math.floor(new Date(c.timestamp).getTime() / 1000) as UTCTimestamp)
-            : c.timestamp.split("T")[0],
-          value: c.closePrice,
-        })),
-      );
+      const chartData = candles
+        .map((c) => {
+          if (isIntradayType) {
+            const date = new Date(c.timestamp);
+
+            if (Number.isNaN(date.getTime())) {
+              return null;
+            }
+
+            return {
+              time: Math.floor(date.getTime() / 1000) as UTCTimestamp,
+              value: c.closePrice,
+            };
+          }
+
+          const businessDay = toBusinessDay(c.timestamp);
+
+          if (!businessDay) {
+            return null;
+          }
+
+          return {
+            time: businessDay as Time,
+            value: c.closePrice,
+          };
+        })
+        .filter((item): item is { time: Time; value: number } => item !== null)
+        .sort((a, b) => {
+          const left = toChartDate(a.time)?.getTime() ?? 0;
+          const right = toChartDate(b.time)?.getTime() ?? 0;
+          return left - right;
+        });
+
+      series.setData(chartData);
     }
 
     return () => {
       chart.remove();
     };
-  }, [candles, isIntradayType]);
+  }, [candles, isIntradayType, type]);
 
   return (
     <div className="px-4">

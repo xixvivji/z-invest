@@ -111,8 +111,8 @@ public class GroupController {
     }
 
     @Operation(
-            summary = "Group image presigned PUT URL",
-            description = "Returns a presigned PUT URL and S3 key for direct group cover image upload."
+            summary = "그룹 이미지 업로드용 presigned PUT URL 발급",
+            description = "그룹 커버 이미지를 직접 업로드할 수 있도록 presigned PUT URL과 S3 key를 반환합니다."
     )
     @PostMapping("/me/image/presigned")
     public Object getGroupImagePresignedUrl(
@@ -135,8 +135,8 @@ public class GroupController {
     }
 
     @Operation(
-            summary = "Invite candidate list",
-            description = "Returns searchable invite candidates for group creation and invitations."
+            summary = "초대 후보 목록 조회",
+            description = "모임 생성 및 초대에 사용할 수 있는 검색 가능한 초대 후보 목록을 반환합니다."
     )
     @GetMapping("/invite-candidates")
     public Object getInviteCandidates(

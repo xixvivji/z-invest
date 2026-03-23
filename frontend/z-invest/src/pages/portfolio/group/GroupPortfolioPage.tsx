@@ -14,10 +14,7 @@ import { getMyProfile } from "@/shared/api/profile";
 import { Header } from "@/widgets/header/Header";
 
 function parseGroupId(value: string | null) {
-  if (!value) {
-    return null;
-  }
-
+  if (!value) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -36,7 +33,7 @@ const GroupPortfolioPage = () => {
 
     const loadGroupPortfolio = async () => {
       if (!groupId) {
-        setErrorMessage("Group id is missing.");
+        setErrorMessage("모임 정보가 올바르지 않습니다.");
         setIsLoading(false);
         return;
       }
@@ -57,19 +54,15 @@ const GroupPortfolioPage = () => {
           getGroupInvestVotes(groupId),
         ]);
 
-        if (!isMounted) {
-          return;
-        }
+        if (!isMounted) return;
 
         setGroupDetail(detail);
         setInvestVotes(votes);
       } catch (error) {
-        if (!isMounted) {
-          return;
-        }
+        if (!isMounted) return;
 
         console.error(error);
-        setErrorMessage("Failed to load the group portfolio.");
+        setErrorMessage("모임 포트폴리오를 불러오지 못했습니다.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -134,13 +127,15 @@ const GroupPortfolioPage = () => {
     0,
   );
   const pendingVotes = investVotes.filter(
-    (vote) => vote.status === "IN_PROGRESS" || vote.status === "AWAITING_EXECUTION_CONFIRM",
+    (vote) =>
+      vote.status === "IN_PROGRESS" ||
+      vote.status === "AWAITING_EXECUTION_CONFIRM",
   );
 
   return (
     <>
       <Header
-        title="Group portfolio"
+        title="모임 포트폴리오"
         borderColor="border-[#E3E7EF]"
         backgroundClass="bg-[rgba(244,246,249,0.82)] backdrop-blur-md"
       />
@@ -156,7 +151,7 @@ const GroupPortfolioPage = () => {
           {isLoading || !groupDetail ? (
             <section className="rounded-[24px] border border-[#ECECF1] bg-white px-6 py-8 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
               <p className="text-[15px] font-medium text-[#8B90A0]">
-                Loading group portfolio...
+                모임 포트폴리오를 불러오는 중입니다.
               </p>
             </section>
           ) : (
@@ -173,7 +168,7 @@ const GroupPortfolioPage = () => {
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.88)_0%,rgba(95,108,200,0.74)_52%,rgba(143,136,241,0.74)_100%)]" />
                   <div className="relative z-10">
                     <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                      Group Portfolio
+                      모임 포트폴리오
                     </p>
                     <h2 className="mt-2 text-[26px] font-bold tracking-[-0.03em] text-white">
                       {groupDetail.groupName}
@@ -182,7 +177,7 @@ const GroupPortfolioPage = () => {
                       {groupDetail.stockAccountNumber}
                     </p>
                     <p className="mt-5 text-[13px] font-medium text-white/70">
-                      Current group cash
+                      현재 모임 예치금
                     </p>
                     <p className="mt-1 text-[30px] font-extrabold tracking-[-0.04em] text-white">
                       {formatKRW(groupDetail.cashBalance)}
@@ -194,7 +189,7 @@ const GroupPortfolioPage = () => {
               <section className="mt-5 grid grid-cols-2 gap-3">
                 <article className="rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
                   <p className="text-[13px] font-medium text-[#98A2B3]">
-                    Executed amount
+                    누적 실행 금액
                   </p>
                   <p className="mt-2 text-[21px] font-bold tracking-[-0.03em] text-[#20253A]">
                     {formatKRW(totalExecutedAmount)}
@@ -202,7 +197,7 @@ const GroupPortfolioPage = () => {
                 </article>
                 <article className="rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
                   <p className="text-[13px] font-medium text-[#98A2B3]">
-                    Executed positions
+                    실행된 종목 수
                   </p>
                   <p className="mt-2 text-[21px] font-bold tracking-[-0.03em] text-[#20253A]">
                     {holdingItems.length}
@@ -212,19 +207,19 @@ const GroupPortfolioPage = () => {
 
               <section className="mt-5 rounded-[22px] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(31,34,53,0.04)]">
                 <div className="flex items-center justify-between gap-3 text-[14px]">
-                  <span className="font-medium text-[#98A2B3]">Category</span>
+                  <span className="font-medium text-[#98A2B3]">카테고리</span>
                   <span className="font-semibold text-[#20253A]">
                     {groupDetail.category || "-"}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
-                  <span className="font-medium text-[#98A2B3]">End date</span>
+                  <span className="font-medium text-[#98A2B3]">종료일</span>
                   <span className="font-semibold text-[#20253A]">
                     {formatDate(groupDetail.endDate ?? null)}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
-                  <span className="font-medium text-[#98A2B3]">Members</span>
+                  <span className="font-medium text-[#98A2B3]">참여 인원</span>
                   <span className="font-semibold text-[#20253A]">
                     {groupDetail.memberCount}
                   </span>
@@ -234,10 +229,10 @@ const GroupPortfolioPage = () => {
               <section className="mt-6">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-[18px] font-bold text-[#20253A]">
-                    Executed positions
+                    실행된 투자 종목
                   </h3>
                   <span className="text-[12px] font-medium text-[#98A2B3]">
-                    {holdingItems.length} items
+                    {holdingItems.length}개
                   </span>
                 </div>
 
@@ -258,12 +253,12 @@ const GroupPortfolioPage = () => {
                             </p>
                           </div>
                           <span className="rounded-full bg-[#EEF6FF] px-3 py-1 text-[11px] font-semibold text-[#4F79D7]">
-                            {holding.executionCount} buys
+                            {holding.executionCount}회 매수
                           </span>
                         </div>
                         <div className="mt-3 flex items-center justify-between text-[13px]">
                           <span className="font-medium text-[#98A2B3]">
-                            Invested amount
+                            투자 금액
                           </span>
                           <span className="font-semibold text-[#20253A]">
                             {formatKRW(holding.investedAmount)}
@@ -271,7 +266,7 @@ const GroupPortfolioPage = () => {
                         </div>
                         <div className="mt-2 flex items-center justify-between text-[13px]">
                           <span className="font-medium text-[#98A2B3]">
-                            Last executed
+                            최근 실행일
                           </span>
                           <span className="font-semibold text-[#20253A]">
                             {formatDate(holding.lastExecutedAt)}
@@ -282,7 +277,7 @@ const GroupPortfolioPage = () => {
                   </div>
                 ) : (
                   <div className="rounded-[22px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
-                    No executed investments yet.
+                    아직 실행된 투자 종목이 없습니다.
                   </div>
                 )}
               </section>
@@ -290,10 +285,10 @@ const GroupPortfolioPage = () => {
               <section className="mt-6">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-[18px] font-bold text-[#20253A]">
-                    Pending proposals
+                    진행 중인 제안
                   </h3>
                   <span className="text-[12px] font-medium text-[#98A2B3]">
-                    {pendingVotes.length} items
+                    {pendingVotes.length}개
                   </span>
                 </div>
 
@@ -319,7 +314,7 @@ const GroupPortfolioPage = () => {
                         </div>
                         <div className="mt-3 flex items-center justify-between text-[13px]">
                           <span className="font-medium text-[#98A2B3]">
-                            Proposed amount
+                            제안 금액
                           </span>
                           <span className="font-semibold text-[#20253A]">
                             {formatKRW(proposal.amount)}
@@ -330,7 +325,7 @@ const GroupPortfolioPage = () => {
                   </div>
                 ) : (
                   <div className="rounded-[22px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
-                    No pending proposals.
+                    현재 진행 중인 투자 제안이 없습니다.
                   </div>
                 )}
               </section>
