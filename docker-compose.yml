@@ -51,6 +51,18 @@ x-backend-env: &backend-env
   STOCK_SCHEDULE_MINUTE_COUNT: ${STOCK_SCHEDULE_MINUTE_COUNT:-390}
   AI_REPORT_BASE_URL: http://ai:8000
 
+x-frontend-env: &frontend-env
+  VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
+  VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN}
+  VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}
+  VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET}
+  VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID}
+  VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID}
+  VITE_FIREBASE_VAPID_KEY: ${VITE_FIREBASE_VAPID_KEY}
+  FIREBASE_ENABLED: true
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+  FIREBASE_CREDENTIALS_JSON_BASE64: ${FIREBASE_CREDENTIALS_JSON_BASE64}
+
 x-ai-env: &ai-env
   OPENAI_API_KEY: ${OPENAI_API_KEY}
   OPENAI_BASE_URL: ${OPENAI_BASE_URL}
@@ -108,6 +120,7 @@ services:
   frontend-blue:
     image: chanyuj/frontend:${IMAGE_TAG}
     container_name: frontend-blue
+    environment: *frontend-env
     networks:
       - z-invest-net
     restart: always
@@ -115,6 +128,7 @@ services:
   frontend-green:
     image: chanyuj/frontend:${IMAGE_TAG}
     container_name: frontend-green
+    environment: *frontend-env
     networks:
       - z-invest-net
     restart: always
