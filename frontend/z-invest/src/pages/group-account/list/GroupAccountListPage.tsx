@@ -71,8 +71,16 @@ function GroupCard({
       className="w-full rounded-[30px] border border-[#E6E8EE] bg-white px-4 py-4 text-left shadow-[0_2px_10px_rgba(31,36,53,0.04)]"
     >
       <div className="flex items-center gap-3">
-        <div className="flex h-[64px] w-[64px] items-center justify-center rounded-[20px] bg-[#F0EEFF] text-[18px] font-bold text-primary">
-          {getInitials(group.groupName)}
+        <div className="flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-[20px] bg-[#F0EEFF] text-[18px] font-bold text-primary">
+          {group.groupImageUrl ? (
+            <img
+              src={group.groupImageUrl}
+              alt={group.groupName}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            getInitials(group.groupName)
+          )}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -163,6 +171,7 @@ const GroupAccountListPage = () => {
   const isMountedRef = useRef(true);
   const [profileName, setProfileName] = useState("사용자");
   const [profileUserId, setProfileUserId] = useState("");
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [userKey, setUserKey] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
@@ -269,6 +278,7 @@ const GroupAccountListPage = () => {
 
         setProfileName(profile.name || "사용자");
         setProfileUserId(profile.userId || "");
+        setProfileImageUrl(profile.profileImageUrl ?? null);
         setUserKey(profile.userKey);
 
         const requests: Promise<unknown>[] = [loadGroups(profile.userKey)];
@@ -372,8 +382,16 @@ const GroupAccountListPage = () => {
 
       <main className="mx-auto w-full max-w-[360px] px-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] pt-[72px]">
         <section className="flex items-center gap-4 py-3">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D8DBE3] bg-[#F7F8FB] text-[18px] font-bold text-primary">
-            {getInitials(profileName)}
+          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#D8DBE3] bg-[#F7F8FB] text-[18px] font-bold text-primary">
+            {profileImageUrl ? (
+              <img
+                src={profileImageUrl}
+                alt={profileName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              getInitials(profileName)
+            )}
           </div>
 
           <div className="min-w-0">
