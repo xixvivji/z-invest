@@ -75,6 +75,11 @@ const ProfileHomePage = () => {
   const currentAccountTheme = currentAccountCard
     ? ACCOUNT_CARD_THEMES[currentAccountCard.kind]
     : null;
+  const currentAccountDetailPath = currentAccountCard
+    ? currentAccountCard.kind === "primary"
+      ? "/transfer/history"
+      : "/portfolio"
+    : "/account/manage";
   const accountManagementPath = currentAccountCard
     ? `/account/manage/${currentAccountCard.id}`
     : "/account/manage";
@@ -243,7 +248,7 @@ const ProfileHomePage = () => {
           currentAccountTheme ? (
             <>
               <Link
-                to={`/account/history/${currentAccountCard.id}`}
+                to={currentAccountDetailPath}
                 className="block"
                 style={{ textDecoration: "none" }}
                 onTouchStart={handleAccountTouchStart}
