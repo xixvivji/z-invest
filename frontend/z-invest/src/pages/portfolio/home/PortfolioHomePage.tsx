@@ -537,7 +537,7 @@ const PortfolioHomePage = () => {
                     return (
                       <Link
                         key={card.groupId}
-                        to="/portfolio/group"
+                        to={`/portfolio/group?groupId=${card.groupId}`}
                         aria-label={`${card.groupName} 포트폴리오 상세 보기`}
                         className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
                         style={{ width: 200, height: 160, marginRight: 16 }}
