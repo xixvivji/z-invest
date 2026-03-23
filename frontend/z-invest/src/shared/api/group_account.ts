@@ -13,6 +13,7 @@ export interface GroupAccountSummary {
   leaderUserKey: string;
   stockAccountNumber: string;
   stockAccountName: string;
+  groupImageUrl?: string | null;
   cashBalance: number;
   status: string;
   createdAt: string;
