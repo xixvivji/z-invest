@@ -14,6 +14,8 @@ public class KisProperties {
     private String trIdIntradayDaily;
     private String pathIntraday;
     private String pathIntradayDaily;
+    private String wsUrl;
+    private boolean mockMode = false;
 
     public String getBaseUrl() {
         return baseUrl;
@@ -77,5 +79,26 @@ public class KisProperties {
 
     public void setPathIntradayDaily(String pathIntradayDaily) {
         this.pathIntradayDaily = pathIntradayDaily;
+    }
+
+    public String getWsUrl() {
+        return wsUrl;
+    }
+
+    public void setWsUrl(String wsUrl) {
+        this.wsUrl = wsUrl;
+    }
+
+    public boolean isMockMode() {
+        return mockMode;
+    }
+
+    public void setMockMode(boolean mockMode) {
+        this.mockMode = mockMode;
+    }
+
+    public boolean isConfigured() {
+        return appKey != null && !appKey.isEmpty()
+                && appSecret != null && !appSecret.isEmpty();
     }
 }

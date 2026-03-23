@@ -21,6 +21,8 @@ type TradeLocationState = {
   stockName?: string;
   market?: string;
   currentPrice?: number;
+  upperLimitPrice?: number;
+  lowerLimitPrice?: number;
 };
 
 const StockBuySellPage = () => {
@@ -143,6 +145,10 @@ const StockBuySellPage = () => {
         >
           <div className="w-[150px] shrink-0 overflow-y-auto border-r border-[#e4e6ec] px-2 py-2">
             <StockOrderBook
+              stockCode={stockCode || undefined}
+              currentPrice={tradeState?.currentPrice}
+              upperLimitPrice={tradeState?.upperLimitPrice}
+              lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
             />
           </div>
