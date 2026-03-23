@@ -14,6 +14,7 @@ import com.ssafy.backend.domain.group.repository.GroupRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
+import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -84,6 +85,13 @@ public class InvestVoteService {
         payload.put("status", vote.getStatus().name());
         messagingTemplate.convertAndSend("/topic/group/" + groupId + "/invest-vote", payload);
 
+        notifyGroupMembers(
+                group,
+                "GROUP_INVEST_PROPOSED",
+                "모임 투자 투표가 시작되었습니다",
+                group.getGroupName() + " 모임에서 " + stockName + " 투자 제안 투표가 시작되었습니다."
+        );
+
         return vote;
     }
 
@@ -150,6 +158,13 @@ public class InvestVoteService {
                         "status", vote.getStatus().name()
                 )
         );
+
+        notifyGroupMembers(
+                group,
+                "GROUP_INVEST_VOTE_UPDATED",
+                "모임 투자 투표가 진행 중입니다",
+                group.getGroupName() + " 모임 투자 투표 현황이 업데이트되었습니다."
+        );
     }
 
     @Transactional
@@ -178,6 +193,12 @@ public class InvestVoteService {
                             "status", vote.getStatus().name(),
                             "message", "The leader canceled the execution."
                     )
+            );
+            notifyGroupMembers(
+                    group,
+                    "GROUP_INVEST_EXECUTION_CANCELED",
+                    "모임 투자 실행이 취소되었습니다",
+                    group.getGroupName() + " 모임 투자 실행이 리더에 의해 취소되었습니다."
             );
             return;
         }
@@ -258,6 +279,13 @@ public class InvestVoteService {
                         "status", vote.getStatus().name()
                 )
         );
+
+        notifyGroupMembers(
+                vote.getGroup(),
+                "GROUP_INVEST_VOTE_REJECTED",
+                "모임 투자 제안이 부결되었습니다",
+                vote.getGroup().getGroupName() + " 모임 투자 제안이 부결되었습니다."
+        );
     }
 
     private void markAwaitingExecutionConfirm(InvestVote vote) {
@@ -283,6 +311,13 @@ public class InvestVoteService {
                         "status", vote.getStatus().name(),
                         "message", "All members approved. Waiting for leader confirmation."
                 )
+        );
+
+        notifyGroupMembers(
+                vote.getGroup(),
+                "GROUP_INVEST_VOTE_APPROVED",
+                "모임 투자 제안이 만장일치 승인되었습니다",
+                vote.getGroup().getGroupName() + " 모임 투자 제안이 승인되어 리더 확인을 기다리고 있습니다."
         );
     }
 
@@ -312,6 +347,13 @@ public class InvestVoteService {
                         "status", vote.getStatus().name(),
                         "message", "The group investment was executed successfully."
                 )
+        );
+
+        notifyGroupMembers(
+                group,
+                "GROUP_INVEST_EXECUTED",
+                "모임 투자가 실행되었습니다",
+                group.getGroupName() + " 모임에서 " + vote.getStockName() + " 투자가 실행되었습니다."
         );
     }
 
@@ -361,5 +403,22 @@ public class InvestVoteService {
             return "PENDING";
         }
         return voteMap.get(userKey) ? "APPROVED" : "REJECTED";
+    }
+
+    private void notifyGroupMembers(Group group, String event, String title, String body) {
+        groupMemberRepository.findByGroup(group).forEach(member -> {
+            if (!StringUtils.hasText(member.getUserKey())) {
+                return;
+            }
+            messagingTemplate.convertAndSend(
+                    "/topic/notifications/" + member.getUserKey(),
+                    Map.of(
+                            "event", event,
+                            "title", title,
+                            "body", body,
+                            "timestamp", LocalDateTime.now().toString()
+                    )
+            );
+        });
     }
 }
