@@ -37,6 +37,7 @@ const HeaderBottomLayout = () => {
   );
   const isInvestRoute = location.pathname.startsWith("/invest/");
   const isGroupAccountRoute = location.pathname.startsWith("/group-account");
+  const isGroupAccountHomeRoute = location.pathname === "/group-account";
   const isGroupAccountListRoute = location.pathname === "/group-account/list";
   const isGroupPortfolioRoute = location.pathname === "/portfolio/group";
   const isProfileRoute = location.pathname === "/profile";
@@ -47,7 +48,9 @@ const HeaderBottomLayout = () => {
   const mainContentClassName = hasPageLevelHeader
     ? isInvestRoute || isGroupPortfolioRoute || isGroupAccountListRoute
       ? ""
-      : "pb-32"
+      : isGroupAccountHomeRoute
+        ? "pb-[96px]"
+        : "pb-32"
     : "pb-32 pt-14";
 
   return (
