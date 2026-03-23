@@ -65,6 +65,7 @@ def _read_int_env(name: str, default: int) -> int:
 @dataclass(frozen=True, slots=True)
 class NewsSettings:
     openai_api_key: str
+    openai_base_url: str | None
     naver_client_id: str
     naver_client_secret: str
     openai_model: str
@@ -79,6 +80,7 @@ class NewsSettings:
         _load_environment()
         return cls(
             openai_api_key=_require_env("OPENAI_API_KEY"),
+            openai_base_url=os.getenv("OPENAI_BASE_URL", "").strip() or None,
             naver_client_id=_require_env("NAVER_CLIENT_ID"),
             naver_client_secret=_require_env("NAVER_CLIENT_SECRET"),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini",
@@ -94,7 +96,10 @@ class NewsSettings:
 class NewsService:
     def __init__(self, settings: NewsSettings | None = None) -> None:
         self.settings = settings or NewsSettings.from_env()
-        self.client = OpenAI(api_key=self.settings.openai_api_key)
+        self.client = OpenAI(
+            api_key=self.settings.openai_api_key,
+            base_url=self.settings.openai_base_url,
+        )
         self.cache = NewsCache(self.settings.db_path)
 
     def fetch_naver_news(self, stock_name: str, display: int | None = None) -> list[dict[str, Any]]:

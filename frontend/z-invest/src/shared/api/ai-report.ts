@@ -20,6 +20,7 @@ export interface ShortformAiReportRiskNewsItem {
   source: string;
   publishedAt: string;
   tone: "positive" | "negative";
+  url?: string;
 }
 
 export interface ShortformAiReportResponse {

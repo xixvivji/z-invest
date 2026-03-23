@@ -164,7 +164,28 @@ class ReportService:
             try:
                 cached = self.cache.load_cache("shortform", cache_key, self.settings.shortform_ttl_minutes)
                 if cached is not None:
-                    return ShortformReportResponse.model_validate(cached)
+                    response = ShortformReportResponse.model_validate(cached)
+                    stt_video_points = [
+                        _text(request.sttSummary1),
+                        _text(request.sttSummary2),
+                        _text(request.sttSummary3),
+                    ]
+                    video_points = [VideoSummaryPoint(text=text) for text in stt_video_points if text]
+                    if not video_points:
+                        video_points = [VideoSummaryPoint(text=f"{stock_name} 관련 영상 요약이 아직 없습니다.")]
+                    indicator_cards = [
+                        card for card in response.indicatorCards if "숏폼 반응" not in card.title
+                    ]
+                    return response.model_copy(
+                        update={
+                            "reportTitle": "AI 심층 분석 리포트",
+                            "beginnerAnalysisTitle": "종목 심층 분석 (초보자용)",
+                            "riskNewsTitle": "최신 뉴스 & 리스크",
+                            "ctaText": f"{stock_name} 종목 리포트 보러가기",
+                            "videoSummary": video_points,
+                            "indicatorCards": indicator_cards,
+                        }
+                    )
             except Exception as exc:
                 logger.warning("Ignoring invalid shortform cache for key=%s: %s", cache_key, exc)
 
@@ -172,14 +193,15 @@ class ReportService:
         flow_total = (request.foreignNetBuyQuantity or 0) + (request.institutionNetBuyQuantity or 0)
         sentiment_sum = sum(sentiment_weight(item.sentiment) * item.impact_score for item in news_items)
 
-        video_points = split_summary_points(
-            request.aiSummary or "",
-            fallback=[item.summary for item in news_items],
-        )
+        stt_video_points = [
+            _text(request.sttSummary1),
+            _text(request.sttSummary2),
+            _text(request.sttSummary3),
+        ]
+        video_points = [text for text in stt_video_points if text]
         if not video_points:
-            video_points = [f"{stock_name} 관련 요약이 아직 충분하지 않습니다."]
+            video_points = [f"{stock_name} 관련 영상 요약이 아직 없습니다."]
 
-        shortform_score = self._shortform_attention_score(request)
         indicator_cards = [
             IndicatorCard(
                 title="수급 흐름",
@@ -198,13 +220,6 @@ class ReportService:
                 valueTone="positive" if (request.changeRate or 0.0) >= 0 else "warning",
                 description=self._shortform_price_description(request),
             ),
-            IndicatorCard(
-                title="숏폼 반응",
-                subtitle="영상 메타 정보",
-                valueText=f"{shortform_score}점",
-                valueTone="positive" if shortform_score >= 60 else "warning",
-                description=self._shortform_meta_description(request),
-            ),
         ]
 
         risk_news = [
@@ -215,6 +230,7 @@ class ReportService:
                 source=item.source,
                 publishedAt=item.relative_time,
                 tone="positive" if normalize_sentiment(item.sentiment) == POSITIVE else "negative",
+                url=item.url,
             )
             for item in news_items[:3]
         ]
@@ -229,6 +245,15 @@ class ReportService:
             riskNews=risk_news,
             ctaText=f"{stock_name} 종목 리포트 보러가기",
             generatedAt=self._generated_at_iso(),
+        )
+        response = response.model_copy(
+            update={
+                "reportTitle": "AI 심층 분석 리포트",
+                "beginnerAnalysisTitle": "종목 심층 분석 (초보자용)",
+                "riskNewsTitle": "최신 뉴스 & 리스크",
+                "ctaText": f"{stock_name} 종목 리포트 보러가기",
+                "indicatorCards": [card for card in response.indicatorCards if "숏폼 반응" not in card.title],
+            }
         )
         self.cache.save_cache("shortform", cache_key, response.model_dump())
         return response

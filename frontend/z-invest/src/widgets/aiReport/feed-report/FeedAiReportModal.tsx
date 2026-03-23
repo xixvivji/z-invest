@@ -64,6 +64,18 @@ function getIndicatorValueClass(item: AiIndicatorCard) {
     : "bg-[#fff2e4] text-[#bb6a2f]";
 }
 
+function getIndicatorIcon(item: AiIndicatorCard) {
+  if (item.title.includes("가격") || item.title.includes("변동성")) {
+    return { svg: RsiIconRaw, alt: "rsi", className: "h-4 w-4 text-[#A855F7]" };
+  }
+
+  if (item.title.includes("RSI")) {
+    return { svg: RsiIconRaw, alt: "rsi", className: "h-4 w-4 text-[#A855F7]" };
+  }
+
+  return { svg: UpIconRaw, alt: "up", className: "h-4 w-4 text-[#A855F7]" };
+}
+
 export default function FeedAiReportModal({
   open,
   data,
@@ -80,6 +92,11 @@ export default function FeedAiReportModal({
     setDragging(false);
     setSheetOffset(0);
     onClose();
+  };
+
+  const handleNewsClick = (url?: string) => {
+    if (!url) return;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   useEffect(() => {
@@ -223,44 +240,46 @@ export default function FeedAiReportModal({
             </div>
 
             <div className="space-y-3">
-              {data.indicatorCards.map((item) => (
-                <article
-                  key={item.title}
-                  className="rounded-2xl border border-[#e5e8ee] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(20,27,40,0.04)]"
-                >
-                  <div className="mb-2 flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2">
-                      <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#eef2ff]">
-                        <MaskIcon
-                          svg={
-                            item.title.includes("RSI") ? RsiIconRaw : UpIconRaw
-                          }
-                          alt={item.title.includes("RSI") ? "rsi" : "up"}
-                          className="h-4 w-4 text-[#A855F7]"
-                        />
-                      </div>
+              {data.indicatorCards.map((item) => {
+                const icon = getIndicatorIcon(item);
 
-                      <div>
-                        <h4 className="text-[18px] font-bold leading-tight text-[#202735]">
-                          {item.title}
-                        </h4>
-                        <p className="mt-0.5 text-[14px] text-[#6c7488]">
-                          {item.subtitle}
-                        </p>
+                return (
+                  <article
+                    key={item.title}
+                    className="rounded-2xl border border-[#e5e8ee] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(20,27,40,0.04)]"
+                  >
+                    <div className="mb-2 flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2">
+                        <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#eef2ff]">
+                          <MaskIcon
+                            svg={icon.svg}
+                            alt={icon.alt}
+                            className={icon.className}
+                          />
+                        </div>
+
+                        <div>
+                          <h4 className="text-[18px] font-bold leading-tight text-[#202735]">
+                            {item.title}
+                          </h4>
+                          <p className="mt-0.5 text-[14px] text-[#6c7488]">
+                            {item.subtitle}
+                          </p>
+                        </div>
                       </div>
+                      <span
+                        className={`rounded-xl px-3 py-1 text-[14px] font-semibold ${getIndicatorValueClass(item)}`}
+                      >
+                        {item.valueText}
+                      </span>
                     </div>
-                    <span
-                      className={`rounded-xl px-3 py-1 text-[14px] font-semibold ${getIndicatorValueClass(item)}`}
-                    >
-                      {item.valueText}
-                    </span>
-                  </div>
 
-                  <p className="text-[14px] leading-snug text-[#3d4558]">
-                    {item.description}
-                  </p>
-                </article>
-              ))}
+                    <p className="text-[14px] leading-snug text-[#3d4558]">
+                      {item.description}
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           </section>
 
@@ -277,17 +296,19 @@ export default function FeedAiReportModal({
             <div className="space-y-3">
               {data.riskNews.map((item) => {
                 const toneClass = getScoreToneClass(item);
+                const clickable = Boolean(item.url);
 
                 return (
                   <article
                     key={`${item.title}-${item.publishedAt}`}
-                    className="rounded-2xl border border-[#ebedf2] bg-[#fafbfc] px-4 py-3"
+                    className={`rounded-2xl border border-[#ebedf2] bg-[#fafbfc] px-4 py-3 ${clickable ? "cursor-pointer transition-colors hover:bg-white" : ""}`}
+                    onClick={() => handleNewsClick(item.url)}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`flex min-w-[76px] flex-col items-center justify-center rounded-xl px-2 py-2 ${toneClass.badge}`}
                       >
-                        <p className="text-[20px] font-bold leading-none">
+                        <p className="text-[18px] font-bold leading-none">
                           {item.score > 0 ? `+${item.score}` : item.score}
                         </p>
                         <p
@@ -298,10 +319,10 @@ export default function FeedAiReportModal({
                       </div>
 
                       <div className="min-w-0">
-                        <p className="truncate text-[16px] font-semibold text-[#222936]">
+                        <p className="truncate text-[13px] font-semibold text-[#222936]">
                           {item.title}
                         </p>
-                        <p className="mt-1 text-[13px] text-[#7a8296]">
+                        <p className="mt-1 text-[10px] text-[#7a8296]">
                           {item.publishedAt} · {item.source}
                         </p>
                       </div>

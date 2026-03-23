@@ -20,9 +20,11 @@ import com.ssafy.backend.domain.invest.order.entity.StockOrderExecution;
 import com.ssafy.backend.domain.invest.order.repository.StockOrderExecutionRepository;
 import com.ssafy.backend.domain.shortform.entity.Shortform;
 import com.ssafy.backend.domain.shortform.entity.ShortformStock;
+import com.ssafy.backend.domain.shortform.entity.ShortformSttResult;
 import com.ssafy.backend.domain.shortform.entity.enums.ShortformStatus;
 import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
+import com.ssafy.backend.domain.shortform.repository.ShortformSttResultRepository;
 import com.ssafy.backend.domain.stock.dto.StockDetailResponse;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
 import com.ssafy.backend.domain.stock.entity.MarketType;
@@ -61,6 +63,7 @@ public class AiReportService {
     private final StockService stockService;
     private final ShortformRepository shortformRepository;
     private final ShortformStockRepository shortformStockRepository;
+    private final ShortformSttResultRepository shortformSttResultRepository;
     private final StockRepository stockRepository;
     private final AppUserResolver appUserResolver;
     private final HoldingRepository holdingRepository;
@@ -107,6 +110,7 @@ public class AiReportService {
         }
 
         ShortformStock primaryStock = stocks.get(0);
+        ShortformSttResult sttResult = shortformSttResultRepository.findById(shortformId).orElse(null);
         Stock stock = getStock(primaryStock.getStockTicker());
         StockPriceResponse price = stockService.getCurrentPrice(primaryStock.getStockTicker());
 
@@ -117,6 +121,9 @@ public class AiReportService {
                         defaultString(primaryStock.getStockName(), stock.getName()),
                         defaultString(shortform.getTitle()),
                         defaultString(shortform.getAiSummary()),
+                        sttResult != null ? defaultString(sttResult.getSummary1()) : "",
+                        sttResult != null ? defaultString(sttResult.getSummary2()) : "",
+                        sttResult != null ? defaultString(sttResult.getSummary3()) : "",
                         defaultString(stock.getSector()),
                         price.getCurrentPrice(),
                         price.getChangeRate(),
