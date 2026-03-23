@@ -136,6 +136,7 @@ const StockHomePage = () => {
     }
 
     const interval = chartTypeToInterval(chartType);
+    setCandles(null);
 
     getStockCandles(stockCode, interval, 30)
       .then((candlesData) => setCandles(candlesData))

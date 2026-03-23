@@ -74,6 +74,22 @@ const toBusinessDay = (timestamp: string): BusinessDay | null => {
   };
 };
 
+const toTimeKey = (time: Time): string => {
+  if (typeof time === "string") {
+    return time;
+  }
+
+  if (isUTCTimestamp(time)) {
+    return `ts:${time}`;
+  }
+
+  if (isBusinessDay(time)) {
+    return `bd:${time.year}-${time.month}-${time.day}`;
+  }
+
+  return "unknown";
+};
+
 export default function StockChart({ type, candles }: StockChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const isIntradayType = ["1min", "5min", "15min"].includes(type);
@@ -110,7 +126,7 @@ export default function StockChart({ type, candles }: StockChartProps) {
 
     // API에서 받은 캔들 데이터가 있으면 변환해서 사용
     if (candles && candles.length > 0) {
-      const chartData = candles
+      const rawData = candles
         .map((c) => {
           if (isIntradayType) {
             const date = new Date(c.timestamp);
@@ -143,7 +159,12 @@ export default function StockChart({ type, candles }: StockChartProps) {
           return left - right;
         });
 
-      series.setData(chartData);
+      const uniqueChartData = rawData.filter((item, index, array) => {
+        if (index === 0) return true;
+        return toTimeKey(item.time) !== toTimeKey(array[index - 1].time);
+      });
+
+      series.setData(uniqueChartData);
     }
 
     return () => {

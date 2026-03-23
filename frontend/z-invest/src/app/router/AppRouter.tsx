@@ -74,6 +74,9 @@ import TransferHistoryPage from "@/pages/transfer/history/TransferHistoryPage";
 import InvestmentTest1Page from "@/pages/investment-test/test/InvestmentTest1Page";
 import InvestmentTestResultPage from "@/pages/investment-test/result/InvestmentTestResultPage";
 
+// admin
+import AdminLoginPage from "@/pages/admin/AdminLoginPage";
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -99,6 +102,7 @@ export function AppRouter() {
             path="/group-account/vote-fail"
             element={<GroupAccountVoteFailPage />}
           />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
         </Route>
 
         {/* Header Layout */}

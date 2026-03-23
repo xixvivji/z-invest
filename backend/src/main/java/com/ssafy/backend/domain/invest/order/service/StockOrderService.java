@@ -168,6 +168,7 @@ public class StockOrderService {
             long executionPrice
     ) {
         long executedAmount = executionPrice * request.getQuantity();
+        Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
         investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount);
         holdingService.applyExecutedBuy(appUser, stock, request.getQuantity(), executionPrice);
 
@@ -180,7 +181,7 @@ public class StockOrderService {
                 .status(OrderStatus.FILLED)
                 .source(OrderSource.FINANCE)
                 .quantity(request.getQuantity())
-                .price(request.getPrice())
+                .price(storedPrice)
                 .amount(executedAmount)
                 .executedQuantity(request.getQuantity())
                 .executedPrice(executionPrice)
@@ -199,6 +200,7 @@ public class StockOrderService {
     ) {
         validateSellable(appUser, stock, request.getQuantity());
         long executedAmount = executionPrice * request.getQuantity();
+        Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
         holdingService.applyExecutedSell(appUser, stock, request.getQuantity());
         investmentAccountService.increaseCashBalance(investmentAccount, executedAmount);
 
@@ -211,7 +213,7 @@ public class StockOrderService {
                 .status(OrderStatus.FILLED)
                 .source(OrderSource.FINANCE)
                 .quantity(request.getQuantity())
-                .price(request.getPrice())
+                .price(storedPrice)
                 .amount(executedAmount)
                 .executedQuantity(request.getQuantity())
                 .executedPrice(executionPrice)
