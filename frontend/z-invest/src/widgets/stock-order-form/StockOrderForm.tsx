@@ -1,21 +1,24 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
 
 interface StockOrderFormProps {
   mode: TradeMode;
   buyPrice: string;
+  quantity: string;
   onBuyPriceChange: (value: string) => void;
+  onQuantityChange: (value: string) => void;
 }
 
 export default function StockOrderForm({
   mode,
   buyPrice,
+  quantity,
   onBuyPriceChange,
+  onQuantityChange,
 }: StockOrderFormProps) {
   const isBuy = mode === "buy";
   const accent = isBuy ? "#d6524a" : "#3f35e5";
-  const [quantity, setQuantity] = useState("1");
 
   const buyPriceNumber = Number(buyPrice.replaceAll(",", "")) || 0;
   const quantityNumber = Number(quantity.replaceAll(",", "")) || 0;
@@ -35,18 +38,18 @@ export default function StockOrderForm({
   return (
     <section>
       <div className="mb-2 flex items-center justify-between text-xs text-gray-500">
-        <span>매수 금액</span>
+        <span>주문 가격</span>
         <span
           className="rounded-full px-2 py-0.5 font-semibold"
           style={{ backgroundColor: `${accent}22`, color: accent }}
         >
-          시장가
+          지정가
         </span>
       </div>
 
       <div className="space-y-2">
         <FieldRow
-          label="매수 금액"
+          label="주문 가격"
           suffix="원"
           value={buyPrice}
           onChange={(e) => handleNumericInput(e, onBuyPriceChange)}
@@ -55,7 +58,7 @@ export default function StockOrderForm({
           label="수량"
           suffix="주"
           value={quantity}
-          onChange={(e) => handleNumericInput(e, setQuantity)}
+          onChange={(e) => handleNumericInput(e, onQuantityChange)}
         />
       </div>
 
@@ -67,7 +70,7 @@ export default function StockOrderForm({
       </div>
 
       <div className="mt-3 rounded-2xl bg-gray-100 px-3 py-2">
-        <div className="text-xs text-gray-500">금액</div>
+        <div className="text-xs text-gray-500">주문 금액</div>
         <div className="mt-1 text-[19px] font-bold text-gray-800">
           {totalAmount.toLocaleString()}원
         </div>
@@ -75,12 +78,12 @@ export default function StockOrderForm({
 
       <div className="mt-3 rounded-2xl bg-gray-100 px-3 py-2">
         <div className="text-xs text-gray-500">
-          {isBuy ? "매수" : "매도"} 후 예상 수량
+          {isBuy ? "매수" : "매도"} 가능 수량
         </div>
         <div className="mt-1 text-[19px] font-bold" style={{ color: accent }}>
           10주
         </div>
-        <div className="text-xs text-gray-400">= ₩300,000</div>
+        <div className="text-xs text-gray-400">= 약 500,000원</div>
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 import base from "./base";
 
 export type OrderSide = "BUY" | "SELL";
+export type OrderType = "MARKET" | "LIMIT";
 export type OrderStatus =
   | "PENDING"
   | "SUBMITTED"
@@ -44,6 +45,27 @@ export interface OrderExecution {
   executedAt: string;
 }
 
+export interface StockOrderCreateRequest {
+  side: OrderSide;
+  orderType: OrderType;
+  quantity: number;
+  price?: number | null;
+}
+
+export interface StockOrderPreview {
+  stockCode: string;
+  stockName: string;
+  side: OrderSide | string;
+  orderType: OrderType | string;
+  quantity: number;
+  requestedPrice: number | null;
+  estimatedExecutionPrice: number;
+  estimatedAmount: number;
+  orderableCash: number;
+  orderable: boolean;
+  message: string;
+}
+
 export async function getOrders(): Promise<StockOrder[]> {
   const res = await base.get("v1/invest/orders");
   return res.data?.data ?? [];
@@ -52,4 +74,20 @@ export async function getOrders(): Promise<StockOrder[]> {
 export async function getOrderExecutions(): Promise<OrderExecution[]> {
   const res = await base.get("v1/invest/orders/executions");
   return res.data?.data ?? [];
+}
+
+export async function previewOrder(
+  stockCode: string,
+  payload: StockOrderCreateRequest,
+): Promise<StockOrderPreview> {
+  const res = await base.post(`v1/invest/orders/preview/${stockCode}`, payload);
+  return res.data?.data;
+}
+
+export async function createOrder(
+  stockCode: string,
+  payload: StockOrderCreateRequest,
+): Promise<StockOrder> {
+  const res = await base.post(`v1/invest/orders/${stockCode}`, payload);
+  return res.data?.data;
 }
