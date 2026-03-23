@@ -38,6 +38,18 @@ export default function GroupNotificationListener() {
   const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
   useEffect(() => {
+    const pathname = window.location.pathname;
+    const accessToken = window.localStorage.getItem("accessToken");
+    if (
+      !accessToken ||
+      pathname === "/" ||
+      pathname.startsWith("/login") ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/faq")
+    ) {
+      return;
+    }
+
     let cancelled = false;
 
     const subscribeIfPossible = () => {
