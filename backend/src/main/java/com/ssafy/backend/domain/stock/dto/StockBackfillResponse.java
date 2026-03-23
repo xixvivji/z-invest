@@ -7,36 +7,36 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "Stock backfill execution result")
+@Schema(description = "주식 백필 실행 결과")
 public class StockBackfillResponse {
 
-    @Schema(description = "Target market", example = "KOSPI")
+    @Schema(description = "대상 시장", example = "KOSPI")
     private String market;
 
-    @Schema(description = "Backfill interval", example = "DAILY")
+    @Schema(description = "백필 구간", example = "DAILY")
     private String interval;
 
-    @Schema(description = "Requested stock code when a single stock was targeted", example = "005930")
+    @Schema(description = "단일 종목 실행 시 요청한 종목코드", example = "005930")
     private String requestedStockCode;
 
-    @Schema(description = "Number of stocks included in this run", example = "20")
+    @Schema(description = "이번 실행에 포함된 종목 수", example = "20")
     private int stockCount;
 
-    @Schema(description = "Requested candle count per stock", example = "120")
+    @Schema(description = "종목별 요청 캔들 수", example = "120")
     private int requestedCount;
 
-    @Schema(description = "Number of candles inserted or updated", example = "2400")
+    @Schema(description = "저장되거나 갱신된 캔들 수", example = "2400")
     private int savedCount;
 
-    @Schema(description = "Number of stocks processed in this batch", example = "20")
+    @Schema(description = "이번 배치에서 실제 처리한 종목 수", example = "20")
     private int processedStockCount;
 
-    @Schema(description = "Last processed stock code for the next batch cursor", example = "005930")
+    @Schema(description = "다음 배치 커서로 사용할 마지막 처리 종목코드", example = "005930")
     private String nextStockCode;
 
-    @Schema(description = "Whether more stocks remain after this batch", example = "true")
+    @Schema(description = "이번 배치 이후 더 처리할 종목이 남아 있는지 여부", example = "true")
     private boolean hasMore;
 
-    @Schema(description = "Execution timestamp", example = "2026-03-23T00:30:00")
+    @Schema(description = "실행 시각", example = "2026-03-23T00:30:00")
     private LocalDateTime executedAt;
 }

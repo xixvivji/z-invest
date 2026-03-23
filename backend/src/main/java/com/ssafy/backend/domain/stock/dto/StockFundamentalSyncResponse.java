@@ -7,36 +7,36 @@ import lombok.Getter;
 
 @Getter
 @Builder
-@Schema(description = "Stock fundamentals sync result")
+@Schema(description = "주식 기본 지표 동기화 결과")
 public class StockFundamentalSyncResponse {
 
-    @Schema(description = "Target market", example = "KOSPI")
+    @Schema(description = "대상 시장", example = "KOSPI")
     private String market;
 
-    @Schema(description = "Requested stock code when a single stock was targeted", example = "005930")
+    @Schema(description = "단일 종목 실행 시 요청한 종목코드", example = "005930")
     private String requestedStockCode;
 
-    @Schema(description = "Number of stocks included in this run", example = "20")
+    @Schema(description = "이번 실행에 포함된 종목 수", example = "20")
     private int stockCount;
 
-    @Schema(description = "Updated 52-week high/low fields count", example = "20")
+    @Schema(description = "52주 최고가/최저가 갱신 건수", example = "20")
     private int fiftyTwoWeekUpdatedCount;
 
-    @Schema(description = "Updated operating profit margin fields count", example = "18")
+    @Schema(description = "영업이익률 갱신 건수", example = "18")
     private int operatingProfitMarginUpdatedCount;
 
-    @Schema(description = "Number of stocks saved", example = "20")
+    @Schema(description = "저장된 종목 수", example = "20")
     private int savedCount;
 
-    @Schema(description = "Number of stocks processed in this batch", example = "20")
+    @Schema(description = "이번 배치에서 실제 처리한 종목 수", example = "20")
     private int processedStockCount;
 
-    @Schema(description = "Last processed stock code for the next batch cursor", example = "005930")
+    @Schema(description = "다음 배치 커서로 사용할 마지막 처리 종목코드", example = "005930")
     private String nextStockCode;
 
-    @Schema(description = "Whether more stocks remain after this batch", example = "true")
+    @Schema(description = "이번 배치 이후 더 처리할 종목이 남아 있는지 여부", example = "true")
     private boolean hasMore;
 
-    @Schema(description = "Execution timestamp", example = "2026-03-23T00:30:00")
+    @Schema(description = "실행 시각", example = "2026-03-23T00:30:00")
     private LocalDateTime executedAt;
 }

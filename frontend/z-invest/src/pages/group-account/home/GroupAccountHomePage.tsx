@@ -315,7 +315,7 @@ const GroupAccountHomePage = () => {
       });
 
       setInvitedIds((prev) => [...prev, friendId]);
-      setSuccessMessage("Invitation sent successfully.");
+      setSuccessMessage("초대를 보냈습니다.");
     } catch (error: unknown) {
       console.error(error);
 
@@ -385,7 +385,7 @@ const GroupAccountHomePage = () => {
       await refreshGroupData(userKey, response.groupId);
       setFundModalOpen(false);
       setFundAmount("");
-      setSuccessMessage("Group cash funded successfully.");
+      setSuccessMessage("모임 예치금 충전이 완료되었습니다.");
     } catch (error) {
       console.error(error);
       setErrorMessage("그룹 충전에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -434,7 +434,7 @@ const GroupAccountHomePage = () => {
       });
 
       await refreshGroupData(userKey, currentGroup.groupId);
-      setSuccessMessage("Group image updated successfully.");
+      setSuccessMessage("모임 이미지가 변경되었습니다.");
     } catch (error) {
       console.error(error);
       setErrorMessage("Failed to update the group image.");
@@ -552,13 +552,13 @@ const GroupAccountHomePage = () => {
                           disabled={isUpdatingImage}
                           className="rounded-full bg-white/18 px-3 py-1 text-[12px] font-semibold text-white/90 disabled:opacity-50"
                         >
-                          {isUpdatingImage ? "Uploading..." : "Edit image"}
+                          {isUpdatingImage ? "업로드 중..." : "이미지 변경"}
                         </button>
                       </div>
                     ) : null}
 
                     <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
-                      Group Account
+                      모임 계좌
                     </p>
                     <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
                       {currentGroup.groupName}
