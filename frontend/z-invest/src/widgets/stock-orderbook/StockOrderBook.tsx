@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Client } from "@stomp/stompjs";
 import type { OrderBookLevel } from "@/entities/stock/model/orderbook.mock";
+import { stompClient } from "@/shared/lib/stompClient";
 
 const FILL_PIXEL_PER_100_QTY = 1;
 
@@ -20,55 +20,15 @@ export default function StockOrderBook({ stockCode, currentPrice, upperLimitPric
 
   const price = currentPrice ?? 0;
 
-  const clientRef = useRef<Client | null>(null);
   const subRef = useRef<{ unsubscribe: () => void } | null>(null);
   const stockCodeRef = useRef<string | undefined>(undefined);
 
-  const subscribeToCode = (client: Client, code: string) => {
-    subRef.current = client.subscribe(`/topic/orderbook/${code}`, (msg) => {
-      const data = JSON.parse(msg.body) as {
-        asks: { price: number; qty: number }[];
-        bids: { price: number; qty: number }[];
-      };
-      setLevels({
-        asks: data.asks.map((a) => ({ price: a.price, quantity: a.qty })),
-        bids: data.bids.map((b) => ({ price: b.price, quantity: b.qty })),
-      });
-    });
-  };
-
-  // STOMP 클라이언트 최초 1회 생성
   useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
-    const wsUrl =
-      apiBase
-        .replace(/^https/, "wss")
-        .replace(/^http/, "ws")
-        .replace(/\/api$/, "") + "/ws";
-
-    const client = new Client({
-      brokerURL: wsUrl,
-      onConnect: () => {
-        const code = stockCodeRef.current;
-        if (code) subscribeToCode(client, code);
-      },
-    });
-
-    clientRef.current = client;
-    client.activate();
-
-    return () => {
-      client.deactivate();
-    };
-  }, []);
-
-  // stockCode 변경 시 구독만 교체 (WebSocket 재연결 없음)
-  useEffect(() => {
-    const client = clientRef.current;
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
     const token = localStorage.getItem("accessToken");
     const prevCode = stockCodeRef.current;
 
+    // 이전 종목 구독 해제
     if (prevCode) {
       subRef.current?.unsubscribe();
       subRef.current = null;
@@ -79,7 +39,7 @@ export default function StockOrderBook({ stockCode, currentPrice, upperLimitPric
 
     stockCodeRef.current = stockCode;
 
-    if (!stockCode || !client) return;
+    if (!stockCode) return;
 
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -89,8 +49,32 @@ export default function StockOrderBook({ stockCode, currentPrice, upperLimitPric
       body: JSON.stringify({ stockCode }),
     });
 
-    if (client.connected) subscribeToCode(client, stockCode);
-    // 미연결 상태면 onConnect 콜백이 stockCodeRef.current 참조해서 자동 구독
+    const doSubscribe = () => {
+      subRef.current = stompClient.subscribe(`/topic/orderbook/${stockCode}`, (msg) => {
+        const data = JSON.parse(msg.body) as {
+          asks: { price: number; qty: number }[];
+          bids: { price: number; qty: number }[];
+        };
+        setLevels({
+          asks: data.asks.map((a) => ({ price: a.price, quantity: a.qty })),
+          bids: data.bids.map((b) => ({ price: b.price, quantity: b.qty })),
+        });
+      });
+    };
+
+    if (stompClient.connected) {
+      doSubscribe();
+    } else {
+      stompClient.onConnect = doSubscribe;
+    }
+
+    return () => {
+      subRef.current?.unsubscribe();
+      subRef.current = null;
+      const dh: Record<string, string> = {};
+      if (token) dh["Authorization"] = `Bearer ${token}`;
+      fetch(`${apiBase}/market/subscribe/${stockCode}`, { method: "DELETE", headers: dh });
+    };
   }, [stockCode]);
 
   return (
