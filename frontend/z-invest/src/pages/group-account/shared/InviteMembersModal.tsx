@@ -1,23 +1,30 @@
 import { useEffect, useId, useState } from "react";
+import type {
+  InviteFriendItem,
+  SentInviteItem,
+} from "@/pages/group-account/shared/groupAccountTypes";
 import searchIcon from "@/shared/assets/icons/search.svg";
 import { cn } from "@/shared/lib/utils/cn";
-import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
 
 interface InviteMembersModalProps {
   open: boolean;
   friends: InviteFriendItem[];
+  sentInvites?: SentInviteItem[];
   invitedIds: string[];
   memberIds?: string[];
   onToggleInvite: (friendId: string) => void;
+  onCancelInvite?: (invitationId: number) => void;
   onSearchChange?: (query: string) => void;
   onClose: () => void;
 }
 
 function FriendAvatar({
-  friend,
+  name,
+  avatarUrl,
   className,
 }: {
-  friend: InviteFriendItem;
+  name: string;
+  avatarUrl: string | null;
   className?: string;
 }) {
   return (
@@ -27,12 +34,8 @@ function FriendAvatar({
         className,
       )}
     >
-      {friend.avatarUrl ? (
-        <img
-          src={friend.avatarUrl}
-          alt={friend.name}
-          className="h-full w-full object-cover"
-        />
+      {avatarUrl ? (
+        <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
       ) : (
         <span className="material-symbols-outlined text-[22px]">person</span>
       )}
@@ -43,9 +46,11 @@ function FriendAvatar({
 export function InviteMembersModal({
   open,
   friends,
+  sentInvites = [],
   invitedIds,
   memberIds = [],
   onToggleInvite,
+  onCancelInvite,
   onSearchChange,
   onClose,
 }: InviteMembersModalProps) {
@@ -96,7 +101,7 @@ export function InviteMembersModal({
             id={titleId}
             className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]"
           >
-            멤버 초대
+            모임 초대
           </h2>
           <button
             type="button"
@@ -131,8 +136,48 @@ export function InviteMembersModal({
           </div>
 
           <div className="min-h-[500px] pb-1 pt-4">
+            {sentInvites.length > 0 ? (
+              <div className="pb-5">
+                <h3 className="px-0.5 pb-3 text-[12px] font-medium tracking-[-0.01em] text-[#B0B7C3]">
+                  내가 보낸 초대
+                </h3>
+                <div className="space-y-1">
+                  {sentInvites.map((invite) => (
+                    <div
+                      key={invite.invitationId}
+                      className="flex items-center justify-between py-[11px]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <FriendAvatar
+                          name={invite.name}
+                          avatarUrl={invite.avatarUrl}
+                          className="h-[46px] w-[46px]"
+                        />
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-[15px] font-medium leading-[1.2] text-[#1F2435]">
+                            {invite.name}
+                          </span>
+                          <span className="truncate pt-1 text-[13px] leading-none text-[#98A2B3]">
+                            {invite.handle}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onCancelInvite?.(invite.invitationId)}
+                        className="flex h-[28px] min-w-[64px] items-center justify-center rounded-full bg-[#FFF1F0] px-4 text-[13px] font-semibold leading-none text-[#D15D5D] transition-all hover:bg-[#FFE4E1]"
+                      >
+                        취소
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <h3 className="px-0.5 pb-3 text-[12px] font-medium tracking-[-0.01em] text-[#B0B7C3]">
-              초대 가능 목록
+              초대 가능한 친구
             </h3>
 
             {friends.length === 0 ? (
@@ -141,13 +186,17 @@ export function InviteMembersModal({
               </div>
             ) : (
               friends.map((friend) => {
+                const isPendingInvite = sentInvites.some(
+                  (invite) => invite.id === friend.id,
+                );
                 const isMember = memberIds.includes(friend.id);
-                const isInvited = invitedIds.includes(friend.id);
+                const isInvited =
+                  invitedIds.includes(friend.id) || isPendingInvite;
                 const disabled = isMember || isInvited;
                 const label = isMember
-                  ? "참여중"
+                  ? "멤버"
                   : isInvited
-                    ? "초대완료"
+                    ? "초대 완료"
                     : "초대";
 
                 return (
@@ -157,7 +206,8 @@ export function InviteMembersModal({
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <FriendAvatar
-                        friend={friend}
+                        name={friend.name}
+                        avatarUrl={friend.avatarUrl}
                         className="h-[46px] w-[46px]"
                       />
 

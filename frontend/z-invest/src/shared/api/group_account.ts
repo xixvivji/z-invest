@@ -220,8 +220,22 @@ export interface GroupInvitationResponse {
   group: GroupInvitationGroup;
 }
 
+export interface GroupSentInvitationResponse {
+  id: number;
+  inviteeUserId: string;
+  inviteeName: string;
+  inviteeHandle: string;
+  inviteeAvatarUrl: string | null;
+  status: string;
+  createdAt: string;
+}
+
 export interface GroupInvitationActionRequest {
   userKey: string;
+}
+
+export interface GroupInvitationCancelRequest {
+  leaderUserKey: string;
 }
 
 export interface GroupDissolutionVoteMember {
@@ -402,6 +416,19 @@ export async function getGroupInvitations(
   return data;
 }
 
+export async function getPendingSentGroupInvitations(
+  groupId: number,
+  leaderUserKey: string,
+): Promise<GroupSentInvitationResponse[]> {
+  const { data } = await base.get<GroupSentInvitationResponse[]>(
+    `group/${groupId}/sent-invitations`,
+    {
+      params: { leaderUserKey },
+    },
+  );
+  return data;
+}
+
 export async function acceptGroupInvitation(
   invitationId: number,
   payload: GroupInvitationActionRequest,
@@ -419,6 +446,17 @@ export async function rejectGroupInvitation(
 ): Promise<{ result?: string }> {
   const { data } = await base.post<{ result?: string }>(
     `group/invitations/${invitationId}/reject`,
+    payload,
+  );
+  return data;
+}
+
+export async function cancelGroupInvitation(
+  invitationId: number,
+  payload: GroupInvitationCancelRequest,
+): Promise<{ result?: string }> {
+  const { data } = await base.post<{ result?: string }>(
+    `group/invitations/${invitationId}/cancel`,
     payload,
   );
   return data;

@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface GroupInvitationRepository extends JpaRepository<GroupInvitation, Long> {
 
     List<GroupInvitation> findByInviteeUserIdAndStatus(String inviteeUserId, InvitationStatus status);
+    List<GroupInvitation> findByGroupAndStatusOrderByCreatedAtDesc(Group group, InvitationStatus status);
 
     Optional<GroupInvitation> findByGroupAndInviteeUserIdAndStatus(Group group, String inviteeUserId, InvitationStatus status);
 

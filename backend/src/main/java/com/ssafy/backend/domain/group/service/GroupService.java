@@ -15,7 +15,9 @@ import com.ssafy.backend.domain.group.dto.GroupHomeProposalResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignResponse;
+import com.ssafy.backend.domain.group.dto.GroupInvitationResponse;
 import com.ssafy.backend.domain.group.dto.GroupInviteCandidateResponse;
+import com.ssafy.backend.domain.group.dto.GroupSentInvitationResponse;
 import com.ssafy.backend.domain.group.dto.GroupVoteMemberStatusResponse;
 import com.ssafy.backend.domain.group.entity.DissolutionVote;
 import com.ssafy.backend.domain.group.entity.DissolutionVoteRecord;
@@ -374,8 +376,22 @@ public class GroupService {
     }
 
     @Transactional(readOnly = true)
-    public List<GroupInvitation> getMyPendingInvitations(String userId) {
-        return invitationRepository.findByInviteeUserIdAndStatus(userId, InvitationStatus.PENDING);
+    public List<GroupInvitationResponse> getMyPendingInvitations(String userId) {
+        return invitationRepository.findByInviteeUserIdAndStatus(userId, InvitationStatus.PENDING).stream()
+                .map(this::toGroupInvitationResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupSentInvitationResponse> getPendingSentInvitations(String leaderUserKey, Long groupId) {
+        Group group = getActiveGroup(groupId);
+        if (!group.getLeaderUserKey().equals(leaderUserKey)) {
+            throw new IllegalStateException("Only the group leader can view sent invitations.");
+        }
+
+        return invitationRepository.findByGroupAndStatusOrderByCreatedAtDesc(group, InvitationStatus.PENDING).stream()
+                .map(this::toGroupSentInvitationResponse)
+                .toList();
     }
 
     @Transactional
@@ -462,6 +478,22 @@ public class GroupService {
                 member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임 초대를 거절했습니다.",
                 "/group-account?groupId=" + invitation.getGroup().getId()
         );
+    }
+
+    @Transactional
+    public void cancelInvitation(String leaderUserKey, Long invitationId) {
+        GroupInvitation invitation = invitationRepository.findById(invitationId)
+                .orElseThrow(() -> new IllegalArgumentException("Invitation was not found."));
+
+        Group group = invitation.getGroup();
+        if (!group.getLeaderUserKey().equals(leaderUserKey)) {
+            throw new IllegalStateException("Only the group leader can cancel invitations.");
+        }
+        if (invitation.getStatus() != InvitationStatus.PENDING) {
+            throw new IllegalStateException("Only pending invitations can be canceled.");
+        }
+
+        invitationRepository.delete(invitation);
     }
 
     @Transactional
@@ -893,6 +925,40 @@ public class GroupService {
                 .avatarUrl(appUser.getProfileImageKey() == null
                         ? null
                         : s3Uploader.generatePresignedGetUrl(appUser.getProfileImageKey(), GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS))
+                .build();
+    }
+
+    private GroupInvitationResponse toGroupInvitationResponse(GroupInvitation invitation) {
+        Group group = invitation.getGroup();
+        return GroupInvitationResponse.builder()
+                .id(invitation.getId())
+                .inviteeUserId(invitation.getInviteeUserId())
+                .status(invitation.getStatus().name())
+                .createdAt(invitation.getCreatedAt())
+                .group(GroupInvitationResponse.GroupInvitationGroup.builder()
+                        .id(group.getId())
+                        .groupName(group.getGroupName())
+                        .stockAccountNumber(group.getStockAccountNumber())
+                        .build())
+                .build();
+    }
+
+    private GroupSentInvitationResponse toGroupSentInvitationResponse(GroupInvitation invitation) {
+        Member invitee = memberRepository.findByUserId(invitation.getInviteeUserId()).orElse(null);
+        AppUser inviteeUser = invitee != null ? invitee.getAppUser() : null;
+
+        return GroupSentInvitationResponse.builder()
+                .id(invitation.getId())
+                .inviteeUserId(invitation.getInviteeUserId())
+                .inviteeName(invitee != null && StringUtils.hasText(invitee.getUserName())
+                        ? invitee.getUserName()
+                        : invitation.getInviteeUserId())
+                .inviteeHandle("@" + invitation.getInviteeUserId())
+                .inviteeAvatarUrl(inviteeUser != null && StringUtils.hasText(inviteeUser.getProfileImageKey())
+                        ? s3Uploader.generatePresignedGetUrl(inviteeUser.getProfileImageKey(), GROUP_IMAGE_PRESIGNED_GET_EXPIRE_SECONDS)
+                        : null)
+                .status(invitation.getStatus().name())
+                .createdAt(invitation.getCreatedAt())
                 .build();
     }
 
