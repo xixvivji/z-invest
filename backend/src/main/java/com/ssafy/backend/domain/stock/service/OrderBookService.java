@@ -32,6 +32,7 @@ public class OrderBookService {
     private OkHttpClient okHttpClient;
 
     private final Set<String> subscribedCodes = ConcurrentHashMap.newKeySet();
+    private volatile boolean mockOverride = false;
 
     // ─── OkHttpClient ─────────────────────────────────────────────────────────
 
@@ -147,7 +148,12 @@ public class OrderBookService {
     }
 
     public boolean isMockMode() {
-        return kisProps.isMockMode() || !kisProps.isConfigured();
+        return mockOverride || kisProps.isMockMode() || !kisProps.isConfigured();
+    }
+
+    public boolean toggleMockOverride() {
+        mockOverride = !mockOverride;
+        return mockOverride;
     }
 
     public String getKisWsUrl() {
@@ -259,18 +265,26 @@ public class OrderBookService {
             List<OrderBook.PriceLevel> asks = new ArrayList<>();
             List<OrderBook.PriceLevel> bids = new ArrayList<>();
 
-            // ASKP1~10: idx 3~12 / ASKP_RSQN1~10: idx 23~32
+            // ASKP1~10: idx 3~12 / ASKP_RSQN1~10: idx 23~32 (가격 0 제외)
             for (int i = 0; i < 10; i++) {
-                asks.add(new OrderBook.PriceLevel(parseLong(fields[3 + i]), parseLong(fields[23 + i])));
+                long p = parseLong(fields[3 + i]);
+                if (p > 0) asks.add(new OrderBook.PriceLevel(p, parseLong(fields[23 + i])));
             }
-            // BIDP1~10: idx 13~22 / BIDP_RSQN1~10: idx 33~42
+            // BIDP1~10: idx 13~22 / BIDP_RSQN1~10: idx 33~42 (가격 0 제외)
             for (int i = 0; i < 10; i++) {
-                bids.add(new OrderBook.PriceLevel(parseLong(fields[13 + i]), parseLong(fields[33 + i])));
+                long p = parseLong(fields[13 + i]);
+                if (p > 0) bids.add(new OrderBook.PriceLevel(p, parseLong(fields[33 + i])));
             }
+
+            // 현재가: best ask(ASKP1) + best bid(BIDP1) 의 mid-price
+            long askP1 = asks.isEmpty() ? 0 : asks.get(0).getPrice();
+            long bidP1 = bids.isEmpty() ? 0 : bids.get(0).getPrice();
+            long midPrice = (askP1 > 0 && bidP1 > 0) ? (askP1 + bidP1) / 2 : Math.max(askP1, bidP1);
 
             OrderBook ob = new OrderBook();
             ob.setStockCode(stockCode);
             ob.setTime(time);
+            ob.setCurrentPrice(midPrice);
             ob.setAsks(asks);
             ob.setBids(bids);
             ob.setTotalAskQty(parseLong(fields[43]));
@@ -319,6 +333,7 @@ public class OrderBookService {
         OrderBook ob = new OrderBook();
         ob.setStockCode(stockCode);
         ob.setTime(LocalTime.now().format(DateTimeFormatter.ofPattern("HHmmss")));
+        ob.setCurrentPrice(base);
         ob.setAsks(asks);
         ob.setBids(bids);
         ob.setTotalAskQty(asks.stream().mapToLong(OrderBook.PriceLevel::getQty).sum());
