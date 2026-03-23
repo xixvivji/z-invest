@@ -12,6 +12,7 @@ import {
 import type { ApiResponse } from "@/shared/type/api";
 
 type TabId = "mine" | "liked";
+type ProfileHomeShortformFeedType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
 
 interface LoadableState<T> {
   data: T | null;
@@ -52,6 +53,7 @@ export interface ProfileHomeShortformCardViewModel {
   thumbnail: string | null;
   title: string | null;
   viewsText: string;
+  feedType?: ProfileHomeShortformFeedType;
 }
 
 interface ProfileHomeShortformsViewModel {
@@ -207,11 +209,13 @@ const mapProfileShortformItem = (
 
 const mapFeedShortformItem = (
   item: ShortformFeedItemResponse,
+  feedType: ProfileHomeShortformFeedType,
 ): ProfileHomeShortformCardViewModel => ({
   id: item.shortformId,
   thumbnail: item.thumbnailUrl || null,
   title: item.title || null,
   viewsText: formatCount(item.viewCount),
+  feedType,
 });
 
 const getErrorMessage = (error: unknown) => {
@@ -327,14 +331,15 @@ export const useProfileHomeData = (activeTab: TabId) => {
         ProfileHomeShortformCardViewModel
       >();
 
-      responses.forEach((response) => {
+      responses.forEach((response, index) => {
+        const feedType = LIKED_SHORTFORM_FEED_TYPES[index];
         response.data.items
           .filter((item) => item.liked)
           .forEach((item) => {
             if (!likedShortformsMap.has(item.shortformId)) {
               likedShortformsMap.set(
                 item.shortformId,
-                mapFeedShortformItem(item),
+                mapFeedShortformItem(item, feedType),
               );
             }
           });

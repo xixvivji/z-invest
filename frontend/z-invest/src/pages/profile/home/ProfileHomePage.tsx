@@ -1,5 +1,5 @@
 import { useEffect, useState, type TouchEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
@@ -46,6 +46,7 @@ const ACCOUNT_CARD_THEMES = {
 } as const;
 
 const ProfileHomePage = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabId>("mine");
   const [currentAccountIndex, setCurrentAccountIndex] = useState(0);
   const [accountTouchStartX, setAccountTouchStartX] = useState<number | null>(
@@ -161,6 +162,18 @@ const ProfileHomePage = () => {
     if (distance < -ACCOUNT_CARD_SWIPE_THRESHOLD) {
       moveToAccountCard(currentAccountIndex - 1);
     }
+  };
+
+  const handleLikedShortformClick = (
+    shortformId: string,
+    initialFeedTab?: "RECOMMEND" | "FOLLOWING" | "OFFICIAL",
+  ) => {
+    navigate("/feed", {
+      state: {
+        initialShortformId: shortformId,
+        initialFeedTab: initialFeedTab ?? "RECOMMEND",
+      },
+    });
   };
 
   return (
@@ -490,12 +503,30 @@ const ProfileHomePage = () => {
               <>
                 <div className="grid grid-cols-2 gap-4">
                   {activeShortforms.map((card) => (
-                    <FeedCard
-                      key={card.id}
-                      thumbnail={card.thumbnail}
-                      title={card.title}
-                      views={card.viewsText}
-                    />
+                    activeTab === "liked" ? (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() =>
+                          handleLikedShortformClick(card.id, card.feedType)
+                        }
+                        className="block w-full text-left transition-transform active:scale-[0.98]"
+                        aria-label={`${card.title ?? "좋아요한 영상"} 재생`}
+                      >
+                        <FeedCard
+                          thumbnail={card.thumbnail}
+                          title={card.title}
+                          views={card.viewsText}
+                        />
+                      </button>
+                    ) : (
+                      <FeedCard
+                        key={card.id}
+                        thumbnail={card.thumbnail}
+                        title={card.title}
+                        views={card.viewsText}
+                      />
+                    )
                   ))}
                 </div>
                 {activeShortformsHasMore ? (
