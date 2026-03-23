@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.stock.controller;
 
 import com.ssafy.backend.domain.stock.service.OrderBookService;
+import com.ssafy.backend.domain.stock.service.StockTradingWindowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import java.util.Map;
 public class OrderBookController {
 
     private final OrderBookService orderBookService;
+    private final StockTradingWindowService stockTradingWindowService;
 
     @GetMapping("/status")
     @Operation(summary = "서버 상태 조회",
@@ -24,7 +26,9 @@ public class OrderBookController {
         return ResponseEntity.ok(Map.of(
                 "mockMode", orderBookService.isMockMode(),
                 "subscribedCodes", orderBookService.getSubscribedCodes(),
-                "kisWsUrl", orderBookService.getKisWsUrl()
+                "kisWsUrl", orderBookService.getKisWsUrl(),
+                "tradingAvailable", stockTradingWindowService.isTradingAvailableNow(),
+                "tradingWindowMessage", stockTradingWindowService.getTradingWindowMessage()
         ));
     }
 

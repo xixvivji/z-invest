@@ -1,5 +1,6 @@
 package com.ssafy.backend.domain.group.dto;
 
+import com.ssafy.backend.domain.invest.order.entity.OrderType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -21,11 +22,17 @@ public record InvestVoteCreateRequest(
         @NotBlank(message = "stockName은 필수입니다.")
         String stockName,
 
-        @Schema(description = "투자 금액", example = "500000")
+        @Schema(description = "투자 예산", example = "500000")
         @Min(value = 1, message = "amount는 1 이상이어야 합니다.")
         long amount,
 
-        @Schema(description = "제안 사유", example = "실적 개선 기대")
+        @Schema(description = "주문 방식", example = "MARKET")
+        OrderType orderType,
+
+        @Schema(description = "지정가 주문 가격", example = "70000")
+        Long limitPrice,
+
+        @Schema(description = "투자 제안 사유", example = "실적 개선 기대")
         String reason
 ) {
 }

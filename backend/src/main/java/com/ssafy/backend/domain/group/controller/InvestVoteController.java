@@ -45,6 +45,8 @@ public class InvestVoteController {
                 request.stockCode(),
                 request.stockName(),
                 request.amount(),
+                request.orderType(),
+                request.limitPrice(),
                 request.reason()
         );
 
@@ -55,6 +57,8 @@ public class InvestVoteController {
                 "stockCode", vote.getStockCode(),
                 "stockName", vote.getStockName(),
                 "amount", vote.getAmount(),
+                "orderType", vote.getOrderType().name(),
+                "limitPrice", vote.getLimitPrice(),
                 "status", vote.getStatus().name()
         ));
     }

@@ -27,6 +27,7 @@ import com.ssafy.backend.domain.stock.entity.MarketType;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.repository.StockRepository;
 import com.ssafy.backend.domain.stock.service.StockMarketDataService;
+import com.ssafy.backend.domain.stock.service.StockTradingWindowService;
 import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import com.ssafy.backend.global.exception.NotFoundException;
@@ -53,6 +54,7 @@ public class StockOrderService {
     private final StockMarketDataService stockMarketDataService;
     private final InvestmentAccountService investmentAccountService;
     private final InvestmentAccountCashService investmentAccountCashService;
+    private final StockTradingWindowService stockTradingWindowService;
 
     @Transactional
     public List<StockOrderResponse> getOrders(String userId) {
@@ -110,6 +112,21 @@ public class StockOrderService {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Stock stock = getStock(stockCode);
+        if (!stockTradingWindowService.isTradingAvailableNow()) {
+            return StockOrderPreviewResponse.builder()
+                    .stockCode(stock.getCode())
+                    .stockName(stock.getName())
+                    .side(request.getSide().name())
+                    .orderType(request.getOrderType().name())
+                    .quantity(request.getQuantity())
+                    .requestedPrice(request.getOrderType() == OrderType.MARKET ? null : request.getPrice())
+                    .estimatedExecutionPrice(0L)
+                    .estimatedAmount(0L)
+                    .orderableCash(investmentAccount.getCashBalance())
+                    .orderable(false)
+                    .message(stockTradingWindowService.getTradingWindowMessage())
+                    .build();
+        }
         long marketPrice = getCurrentMarketPrice(stock);
         boolean immediatelyFillable = shouldFillImmediately(request, marketPrice);
         long estimatedExecutionPrice = resolvePreviewExecutionPrice(request, marketPrice);
@@ -135,6 +152,7 @@ public class StockOrderService {
 
     @Transactional
     public StockOrderResponse createOrder(String userId, String stockCode, StockOrderCreateRequest request) {
+        validateTradingWindow();
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Stock stock = getStock(stockCode);
@@ -156,6 +174,7 @@ public class StockOrderService {
 
     @Transactional
     public StockOrderResponse updateOrder(String userId, Long orderId, StockOrderUpdateRequest request) {
+        validateTradingWindow();
         AppUser appUser = appUserResolver.resolve(userId);
         StockOrder order = getOwnedOrder(appUser, orderId);
         validateModifiable(order);
@@ -377,6 +396,15 @@ public class StockOrderService {
         var holding = holdingService.getHolding(appUser, stock);
         if (holding == null || holding.getQuantity() < quantity) {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Not enough holding quantity for sell order.");
+        }
+    }
+
+    private void validateTradingWindow() {
+        if (!stockTradingWindowService.isTradingAvailableNow()) {
+            throw BusinessException.of(
+                    ErrorCode.UNPROCESSABLE_ENTITY,
+                    stockTradingWindowService.getTradingWindowMessage()
+            );
         }
     }
 
