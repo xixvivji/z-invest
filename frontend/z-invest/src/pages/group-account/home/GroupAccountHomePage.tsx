@@ -445,7 +445,7 @@ const GroupAccountHomePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white/80 pb-1">
+    <div className="min-h-[calc(100dvh-8rem)] bg-white/80 pb-1">
       <div
         className={cn(
           "transition-[filter,opacity,transform] duration-200",
