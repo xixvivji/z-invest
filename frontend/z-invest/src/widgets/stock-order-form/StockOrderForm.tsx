@@ -1,24 +1,30 @@
 import { useMemo } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
+import type { OrderType } from "@/shared/api/orders";
 
 interface StockOrderFormProps {
   mode: TradeMode;
+  orderType: OrderType;
   buyPrice: string;
   quantity: string;
+  onOrderTypeChange: (value: OrderType) => void;
   onBuyPriceChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
 }
 
 export default function StockOrderForm({
   mode,
+  orderType,
   buyPrice,
   quantity,
+  onOrderTypeChange,
   onBuyPriceChange,
   onQuantityChange,
 }: StockOrderFormProps) {
   const isBuy = mode === "buy";
   const accent = isBuy ? "#d6524a" : "#3f35e5";
+  const isMarketOrder = orderType === "MARKET";
 
   const buyPriceNumber = Number(buyPrice.replaceAll(",", "")) || 0;
   const quantityNumber = Number(quantity.replaceAll(",", "")) || 0;
@@ -37,27 +43,43 @@ export default function StockOrderForm({
 
   return (
     <section>
+      <div className="mb-3 flex rounded-full bg-[#F3F4F8] p-1">
+        <OrderTypeButton
+          active={isMarketOrder}
+          label="시장가"
+          onClick={() => onOrderTypeChange("MARKET")}
+        />
+        <OrderTypeButton
+          active={!isMarketOrder}
+          label="지정가"
+          onClick={() => onOrderTypeChange("LIMIT")}
+        />
+      </div>
+
       <div className="mb-2 flex items-center justify-between text-xs text-gray-500">
-        <span>주문 가격</span>
+        <span>{isMarketOrder ? "예상 체결가" : "주문 가격"}</span>
         <span
           className="rounded-full px-2 py-0.5 font-semibold"
           style={{ backgroundColor: `${accent}22`, color: accent }}
         >
-          지정가
+          {isMarketOrder ? "시장가" : "지정가"}
         </span>
       </div>
 
       <div className="space-y-2">
         <FieldRow
-          label="주문 가격"
+          label={isMarketOrder ? "예상 체결가" : "주문 가격"}
           suffix="원"
           value={buyPrice}
+          placeholder={isMarketOrder ? "현재가 기준" : "가격 입력"}
+          disabled={isMarketOrder}
           onChange={(e) => handleNumericInput(e, onBuyPriceChange)}
         />
         <FieldRow
           label="수량"
           suffix="주"
           value={quantity}
+          placeholder="수량 입력"
           onChange={(e) => handleNumericInput(e, onQuantityChange)}
         />
       </div>
@@ -70,7 +92,9 @@ export default function StockOrderForm({
       </div>
 
       <div className="mt-3 rounded-2xl bg-gray-100 px-3 py-2">
-        <div className="text-xs text-gray-500">주문 금액</div>
+        <div className="text-xs text-gray-500">
+          {isMarketOrder ? "예상 주문 금액" : "주문 금액"}
+        </div>
         <div className="mt-1 text-[19px] font-bold text-gray-800">
           {totalAmount.toLocaleString()}원
         </div>
@@ -89,15 +113,41 @@ export default function StockOrderForm({
   );
 }
 
+function OrderTypeButton({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition ${
+        active ? "bg-white text-[#1F2435] shadow-sm" : "text-[#8B90A0]"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 function FieldRow({
   label,
   suffix,
   value,
+  placeholder,
+  disabled = false,
   onChange,
 }: {
   label: string;
   suffix: string;
   value: string;
+  placeholder?: string;
+  disabled?: boolean;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
@@ -106,8 +156,10 @@ function FieldRow({
       <input
         inputMode="numeric"
         value={value}
+        placeholder={placeholder}
+        disabled={disabled}
         onChange={onChange}
-        className="ml-auto w-20 bg-transparent text-right font-semibold text-gray-800 outline-none"
+        className="ml-auto w-24 bg-transparent text-right font-semibold text-gray-800 outline-none disabled:text-gray-400"
       />
       <span className="ml-auto text-gray-500">{suffix}</span>
     </div>
