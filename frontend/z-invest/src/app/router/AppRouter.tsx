@@ -1,6 +1,7 @@
 // AppRouter.tsx
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import PushNotificationBootstrap from "@/widgets/push-notification/PushNotificationBootstrap";
 
 // layouts
 import HeaderLayout from "@/app/layouts/HeaderLayout";
@@ -83,6 +84,7 @@ import FaqPage from "@/pages/faq/FaqPage";
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <PushNotificationBootstrap />
       <Routes>
         {/* Empty Layout */}
         <Route element={<EmptyLayout />}>
