@@ -15,8 +15,10 @@ x-backend-env: &backend-env
   AWS_S3_BUCKET: ${AWS_S3_BUCKET}
   AWS_S3_REGION: ${AWS_S3_REGION}
   KIS_BASE_URL: ${KIS_BASE_URL}
+  KIS_WS_URL: ${KIS_WS_URL}
   KIS_APP_KEY: ${KIS_APP_KEY}
   KIS_APP_SECRET: ${KIS_APP_SECRET}
+  KIS_MOCK_MODE: false
   DART_BASE_URL: ${DART_BASE_URL}
   DART_API_KEY: ${DART_API_KEY}
   SSAFY_API_BASE_URL: ${SSAFY_API_BASE_URL:-https://finopenapi.ssafy.io}
@@ -48,6 +50,14 @@ x-backend-env: &backend-env
   STOCK_SCHEDULE_DAILY_COUNT: ${STOCK_SCHEDULE_DAILY_COUNT:-600}
   STOCK_SCHEDULE_MINUTE_COUNT: ${STOCK_SCHEDULE_MINUTE_COUNT:-390}
   AI_REPORT_BASE_URL: http://ai:8000
+
+x-ai-env: &ai-env
+  OPENAI_API_KEY: ${OPENAI_API_KEY}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL}
+  OPENAI_MODEL: ${OPENAI_MODEL}
+  NAVER_CLIENT_ID: ${NAVER_CLIENT_ID}
+  NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET}
+  TZ: Asia/Seoul
 
 services:
   nginx-proxy:
@@ -112,6 +122,7 @@ services:
   ai-blue:
     image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-blue
+    environment: *ai-env
     networks:
       z-invest-net:
         aliases:
@@ -125,6 +136,7 @@ services:
   ai-green:
     image: chanyuj/ai:${IMAGE_TAG}
     container_name: ai-green
+    environment: *ai-env
     networks:
       z-invest-net:
         aliases:
