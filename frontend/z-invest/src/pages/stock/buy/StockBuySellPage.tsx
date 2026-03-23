@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
 import { Header } from "@/widgets/header/Header";
@@ -15,6 +15,8 @@ import {
   type OrderSide,
   type OrderType,
 } from "@/shared/api/orders";
+import { getHoldings, type HoldingApiItem } from "@/shared/api/holdings";
+import { getInvestmentAccount } from "@/shared/api/invest-account";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import OrderModeTabs from "@/widgets/stock-order-form/OrderModeTabs";
 import StockOrderBook from "@/widgets/stock-orderbook/StockOrderBook";
@@ -43,6 +45,7 @@ const StockBuySellPage = () => {
       ? tradeState.stockName
       : "종목 정보";
   const market = typeof tradeState?.market === "string" ? tradeState.market : "";
+  const currentPrice = tradeState?.currentPrice ?? 0;
   const initialPrice =
     typeof tradeState?.currentPrice === "number"
       ? String(tradeState.currentPrice)
@@ -55,6 +58,8 @@ const StockBuySellPage = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderableCash, setOrderableCash] = useState(0);
+  const [holdingQuantity, setHoldingQuantity] = useState(0);
 
   useEffect(() => {
     setMode(pathMode);
@@ -91,6 +96,39 @@ const StockBuySellPage = () => {
     };
   }, [stockCode]);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadOrderBase = async () => {
+      const [accountResult, holdingsResult] = await Promise.allSettled([
+        getInvestmentAccount(),
+        getHoldings(),
+      ]);
+
+      if (!isMounted) return;
+
+      if (accountResult.status === "fulfilled") {
+        setOrderableCash(accountResult.value.data?.cashBalance ?? 0);
+      } else {
+        setOrderableCash(0);
+      }
+
+      if (holdingsResult.status === "fulfilled") {
+        const holdings = (holdingsResult.value.data ?? []) as HoldingApiItem[];
+        const matched = holdings.find((item) => item.stockCode === stockCode);
+        setHoldingQuantity(matched?.quantity ?? 0);
+      } else {
+        setHoldingQuantity(0);
+      }
+    };
+
+    void loadOrderBase();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [stockCode]);
+
   const handleFavoriteClick = async () => {
     if (!stockCode) return;
 
@@ -109,9 +147,21 @@ const StockBuySellPage = () => {
     }
   };
 
+  const effectivePrice =
+    orderType === "MARKET"
+      ? currentPrice
+      : Number(buyPrice.replaceAll(",", "")) || 0;
+
+  const maxBuyQuantity = useMemo(() => {
+    if (!effectivePrice || effectivePrice <= 0) return 0;
+    return Math.floor(orderableCash / effectivePrice);
+  }, [effectivePrice, orderableCash]);
+
+  const maxQuantity = mode === "buy" ? maxBuyQuantity : holdingQuantity;
+
   const canSubmit =
     Boolean(stockCode) &&
-    (orderType === "MARKET" || (Number(buyPrice.replaceAll(",", "")) || 0) > 0) &&
+    (orderType === "MARKET" || effectivePrice > 0) &&
     (Number(quantity.replaceAll(",", "")) || 0) > 0;
 
   const handleChangeMode = (nextMode: TradeMode) => {
@@ -122,10 +172,23 @@ const StockBuySellPage = () => {
     });
   };
 
+  const applyQuantity = (nextQuantity: number) => {
+    setQuantity(String(Math.max(0, Math.floor(nextQuantity))));
+  };
+
+  const handleQuickSelectRatio = (ratio: number) => {
+    if (mode !== "buy") return;
+    applyQuantity(Math.floor(maxBuyQuantity * ratio));
+  };
+
+  const handleQuickSelectMax = () => {
+    applyQuantity(maxQuantity);
+  };
+
   const handleSubmitTrade = async () => {
     if (!stockCode || !canSubmit || isSubmitting) return;
 
-    const parsedPrice = Number(buyPrice.replaceAll(",", "")) || 0;
+    const parsedPrice = effectivePrice;
     const parsedQuantity = Number(quantity.replaceAll(",", "")) || 0;
     const side: OrderSide = mode === "buy" ? "BUY" : "SELL";
     const payloadPrice = orderType === "MARKET" ? null : parsedPrice;
@@ -144,22 +207,27 @@ const StockBuySellPage = () => {
         return;
       }
 
-      await createOrder(stockCode, {
+      const createdOrder = await createOrder(stockCode, {
         side,
         orderType,
         quantity: parsedQuantity,
         price: payloadPrice,
       });
 
-      alert(
-        orderType === "MARKET"
+      const successMessage =
+        createdOrder.status === "PENDING"
           ? mode === "buy"
-            ? `${parsedQuantity.toLocaleString()}주 시장가 매수 주문이 완료되었습니다.`
-            : `${parsedQuantity.toLocaleString()}주 시장가 매도 주문이 완료되었습니다.`
-          : mode === "buy"
-            ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매수 주문이 완료되었습니다.`
-            : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매도 주문이 완료되었습니다.`,
-      );
+            ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 지정가 매수 주문이 대기 접수되었습니다.`
+            : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 지정가 매도 주문이 대기 접수되었습니다.`
+          : orderType === "MARKET"
+            ? mode === "buy"
+              ? `${parsedQuantity.toLocaleString()}주 시장가 매수 주문이 완료되었습니다.`
+              : `${parsedQuantity.toLocaleString()}주 시장가 매도 주문이 완료되었습니다.`
+            : mode === "buy"
+              ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매수 주문이 완료되었습니다.`
+              : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매도 주문이 완료되었습니다.`;
+
+      alert(successMessage);
       setIsTradeReportOpen(false);
       navigate("/invest/orders");
     } catch (error: unknown) {
@@ -241,9 +309,14 @@ const StockBuySellPage = () => {
                 orderType={orderType}
                 buyPrice={buyPrice}
                 quantity={quantity}
+                currentPrice={currentPrice}
+                orderableCash={orderableCash}
+                maxQuantity={maxQuantity}
                 onOrderTypeChange={setOrderType}
                 onBuyPriceChange={setBuyPrice}
                 onQuantityChange={setQuantity}
+                onQuickSelectRatio={handleQuickSelectRatio}
+                onQuickSelectMax={handleQuickSelectMax}
               />
             </div>
             <div className="shrink-0 px-3 pb-4 pt-2">

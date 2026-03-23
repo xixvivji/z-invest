@@ -8,9 +8,14 @@ interface StockOrderFormProps {
   orderType: OrderType;
   buyPrice: string;
   quantity: string;
+  currentPrice?: number;
+  orderableCash?: number;
+  maxQuantity: number;
   onOrderTypeChange: (value: OrderType) => void;
   onBuyPriceChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
+  onQuickSelectRatio: (ratio: number) => void;
+  onQuickSelectMax: () => void;
 }
 
 export default function StockOrderForm({
@@ -18,19 +23,28 @@ export default function StockOrderForm({
   orderType,
   buyPrice,
   quantity,
+  currentPrice,
+  orderableCash = 0,
+  maxQuantity,
   onOrderTypeChange,
   onBuyPriceChange,
   onQuantityChange,
+  onQuickSelectRatio,
+  onQuickSelectMax,
 }: StockOrderFormProps) {
   const isBuy = mode === "buy";
   const accent = isBuy ? "#d6524a" : "#3f35e5";
   const isMarketOrder = orderType === "MARKET";
 
-  const buyPriceNumber = Number(buyPrice.replaceAll(",", "")) || 0;
+  const unitPrice =
+    isMarketOrder
+      ? currentPrice ?? 0
+      : Number(buyPrice.replaceAll(",", "")) || 0;
   const quantityNumber = Number(quantity.replaceAll(",", "")) || 0;
+
   const totalAmount = useMemo(
-    () => buyPriceNumber * quantityNumber,
-    [buyPriceNumber, quantityNumber],
+    () => unitPrice * quantityNumber,
+    [unitPrice, quantityNumber],
   );
 
   const handleNumericInput = (
@@ -70,7 +84,7 @@ export default function StockOrderForm({
         <FieldRow
           label={isMarketOrder ? "예상 체결가" : "주문 가격"}
           suffix="원"
-          value={buyPrice}
+          value={isMarketOrder ? formatNumber(currentPrice ?? 0) : buyPrice}
           placeholder={isMarketOrder ? "현재가 기준" : "가격 입력"}
           disabled={isMarketOrder}
           onChange={(e) => handleNumericInput(e, onBuyPriceChange)}
@@ -85,10 +99,10 @@ export default function StockOrderForm({
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold text-gray-700">
-        <QuickButton>10%</QuickButton>
-        <QuickButton>25%</QuickButton>
-        <QuickButton>50%</QuickButton>
-        <QuickButton>최대</QuickButton>
+        <QuickButton onClick={() => onQuickSelectRatio(0.1)}>10%</QuickButton>
+        <QuickButton onClick={() => onQuickSelectRatio(0.25)}>25%</QuickButton>
+        <QuickButton onClick={() => onQuickSelectRatio(0.5)}>50%</QuickButton>
+        <QuickButton onClick={onQuickSelectMax}>최대</QuickButton>
       </div>
 
       <div className="mt-3 rounded-2xl bg-gray-100 px-3 py-2">
@@ -96,18 +110,22 @@ export default function StockOrderForm({
           {isMarketOrder ? "예상 주문 금액" : "주문 금액"}
         </div>
         <div className="mt-1 text-[19px] font-bold text-gray-800">
-          {totalAmount.toLocaleString()}원
+          {formatNumber(totalAmount)}원
         </div>
       </div>
 
       <div className="mt-3 rounded-2xl bg-gray-100 px-3 py-2">
         <div className="text-xs text-gray-500">
-          {isBuy ? "매수" : "매도"} 가능 수량
+          {isBuy ? "매수 가능 수량" : "매도 가능 수량"}
         </div>
         <div className="mt-1 text-[19px] font-bold" style={{ color: accent }}>
-          10주
+          {formatNumber(maxQuantity)}주
         </div>
-        <div className="text-xs text-gray-400">= 약 500,000원</div>
+        <div className="text-xs text-gray-400">
+          {isBuy
+            ? `주문 가능 예수금 ${formatNumber(orderableCash)}원`
+            : `보유 수량 기준 최대 ${formatNumber(maxQuantity)}주`}
+        </div>
       </div>
     </section>
   );
@@ -166,6 +184,24 @@ function FieldRow({
   );
 }
 
-function QuickButton({ children }: { children: ReactNode }) {
-  return <button className="h-9 rounded-full bg-gray-100">{children}</button>;
+function QuickButton({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="h-9 rounded-full bg-gray-100"
+    >
+      {children}
+    </button>
+  );
+}
+
+function formatNumber(value: number) {
+  return Math.max(0, Math.floor(value)).toLocaleString();
 }
