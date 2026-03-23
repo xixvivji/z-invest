@@ -5,6 +5,10 @@ news/*.db
 news/*.db-journal
 news/*.sqlite
 news/*.sqlite3
+reports/*.db
+reports/*.db-journal
+reports/*.sqlite
+reports/*.sqlite3
 stt/uploads/*
 stt/output/*
 !stt/uploads/.gitkeep
