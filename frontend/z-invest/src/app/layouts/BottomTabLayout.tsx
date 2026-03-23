@@ -8,7 +8,8 @@ import BottomTab from "@/widgets/bottom-tab/BottomTab";
 
 const BottomTabLayout = () => {
   const { pathname } = useLocation();
-  const contentPaddingBottom = pathname === "/portfolio" ? 0 : 112;
+  const contentPaddingBottom =
+    pathname === "/portfolio" || pathname === "/feed" ? 0 : 112;
 
   return (
     <>
