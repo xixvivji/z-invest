@@ -467,33 +467,150 @@ public class DemandDepositService {
 
         List<TransferRecentTransactionResponse> results = new ArrayList<>();
         for (Map<String, Object> row : rows) {
+            String transactionType = firstString(row, "transactionType", "transactionTypeName", "transactionClassification");
+            String counterpartyAccountNo = resolveCounterpartyAccountNo(row, transactionType, accountNo);
+            String counterpartyName = resolveCounterpartyName(row, transactionType, counterpartyAccountNo);
+
             results.add(
                     TransferRecentTransactionResponse.builder()
                             .transactionUniqueNo(firstString(row, "transactionUniqueNo", "tranNo", "transactionNumber"))
-                            .accountNo(firstString(
-                                    row,
-                                    "opponentAccountNo",
-                                    "depositAccountNo",
-                                    "transactionAccountNo",
-                                    "accountNo"
-                            ))
+                            .accountNo(counterpartyAccountNo)
                             .transactionDate(firstString(row, "transactionDate", "tranDate"))
                             .transactionTime(firstString(row, "transactionTime", "tranTime", "transactionTimeStamp"))
-                            .transactionType(firstString(row, "transactionType", "transactionTypeName", "transactionClassification"))
+                            .transactionType(transactionType)
                             .amount(firstLong(row, "transactionBalance", "transactionAmount", "tranAmt"))
                             .summary(firstString(row, "transactionSummary", "summary", "content", "transactionMemo"))
-                            .counterpartyName(firstString(
-                                    row,
-                                    "counterpartyName",
-                                    "opponentName",
-                                    "accountHolderName",
-                                    "transactionMemo",
-                                    "transactionSummary"
-                            ))
+                            .counterpartyName(counterpartyName)
                             .build()
             );
         }
         return results;
+    }
+
+    private String resolveCounterpartyAccountNo(
+            Map<String, Object> row,
+            String transactionType,
+            String currentAccountNo
+    ) {
+        boolean incoming = isIncomingTransaction(transactionType);
+        boolean outgoing = isOutgoingTransaction(transactionType);
+
+        if (incoming) {
+            String accountNo = firstString(
+                    row,
+                    "opponentAccountNo",
+                    "withdrawalAccountNo",
+                    "senderAccountNo",
+                    "transactionAccountNo"
+            );
+            if (accountNo != null && !accountNo.equals(currentAccountNo)) {
+                return accountNo;
+            }
+        }
+
+        if (outgoing) {
+            String accountNo = firstString(
+                    row,
+                    "opponentAccountNo",
+                    "depositAccountNo",
+                    "receiverAccountNo",
+                    "transactionAccountNo"
+            );
+            if (accountNo != null && !accountNo.equals(currentAccountNo)) {
+                return accountNo;
+            }
+        }
+
+        String fallback = firstString(
+                row,
+                "opponentAccountNo",
+                "depositAccountNo",
+                "withdrawalAccountNo",
+                "senderAccountNo",
+                "receiverAccountNo",
+                "transactionAccountNo",
+                "accountNo"
+        );
+
+        if (fallback != null && !fallback.equals(currentAccountNo)) {
+            return fallback;
+        }
+        return fallback;
+    }
+
+    private String resolveCounterpartyName(
+            Map<String, Object> row,
+            String transactionType,
+            String counterpartyAccountNo
+    ) {
+        boolean incoming = isIncomingTransaction(transactionType);
+        boolean outgoing = isOutgoingTransaction(transactionType);
+
+        String explicitName;
+        if (incoming) {
+            explicitName = firstString(
+                    row,
+                    "counterpartyName",
+                    "opponentName",
+                    "senderName",
+                    "withdrawalAccountHolderName",
+                    "accountHolderName"
+            );
+        } else if (outgoing) {
+            explicitName = firstString(
+                    row,
+                    "counterpartyName",
+                    "opponentName",
+                    "receiverName",
+                    "depositAccountHolderName",
+                    "accountHolderName"
+            );
+        } else {
+            explicitName = firstString(
+                    row,
+                    "counterpartyName",
+                    "opponentName",
+                    "accountHolderName"
+            );
+        }
+
+        if (explicitName != null && !explicitName.isBlank()) {
+            return explicitName;
+        }
+
+        if (counterpartyAccountNo != null && !counterpartyAccountNo.isBlank()) {
+            String localName = lookupLocalRecipientName(counterpartyAccountNo);
+            if (localName != null && !localName.isBlank()) {
+                return localName;
+            }
+        }
+
+        return firstString(row, "transactionMemo", "transactionSummary", "summary", "content");
+    }
+
+    private boolean isIncomingTransaction(String transactionType) {
+        String normalized = normalizeTransactionType(transactionType);
+        return normalized.contains("DEPOSIT")
+                || normalized.contains("CREDIT")
+                || normalized.contains("IN")
+                || normalized.contains("입금")
+                || normalized.equals("M")
+                || normalized.equals("1");
+    }
+
+    private boolean isOutgoingTransaction(String transactionType) {
+        String normalized = normalizeTransactionType(transactionType);
+        return normalized.contains("WITHDRAW")
+                || normalized.contains("DEBIT")
+                || normalized.contains("OUT")
+                || normalized.contains("TRANSFER")
+                || normalized.contains("출금")
+                || normalized.equals("D")
+                || normalized.equals("2");
+    }
+
+    private String normalizeTransactionType(String transactionType) {
+        return transactionType == null ? "" : transactionType.trim().toUpperCase();
     }
 
     @SuppressWarnings("unchecked")
