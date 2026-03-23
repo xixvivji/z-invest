@@ -11,6 +11,7 @@ import {
   type OrderStatus,
   type StockOrder,
 } from "@/shared/api/orders";
+import { Button } from "@/shared/ui/button";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -23,6 +24,11 @@ type RowSide = "buy" | "sell";
 type SearchFilter = {
   label: string;
   code?: string;
+};
+
+type FeedbackMessage = {
+  type: "success" | "error";
+  text: string;
 };
 
 type OrderRow = {
@@ -340,6 +346,172 @@ function OrderRows({
   );
 }
 
+function EditPendingOrderModal({
+  order,
+  quantityInput,
+  priceInput,
+  errorMessage,
+  isSubmitting,
+  onQuantityChange,
+  onPriceChange,
+  onClose,
+  onSubmit,
+}: {
+  order: OrderRow | null;
+  quantityInput: string;
+  priceInput: string;
+  errorMessage: string | null;
+  isSubmitting: boolean;
+  onQuantityChange: (value: string) => void;
+  onPriceChange: (value: string) => void;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
+  if (!order) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-[rgba(17,23,38,0.42)] px-4 pb-6 pt-20 sm:items-center">
+      <button
+        type="button"
+        aria-label="주문 수정 닫기"
+        className="absolute inset-0"
+        onClick={onClose}
+        disabled={isSubmitting}
+      />
+
+      <form
+        className="relative z-[121] w-full max-w-[420px] rounded-[28px] bg-white px-6 py-6 shadow-[0_24px_48px_rgba(22,26,38,0.24)]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#20253A]">
+              미체결 주문 수정
+            </h2>
+            <p className="mt-2 text-[14px] font-medium text-[#8B90A0]">
+              수량과 지정가를 다시 입력해 주문을 수정하세요.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="text-[14px] font-semibold text-[#8B90A0] disabled:opacity-40"
+          >
+            닫기
+          </button>
+        </div>
+
+        <div className="mt-5 rounded-[20px] bg-[#F7F8FB] px-4 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[17px] font-bold tracking-[-0.03em] text-[#232638]">
+                {order.name}
+              </p>
+              <p className="mt-1 text-[12px] font-medium text-[#8E94A8]">
+                {order.stockCode}
+              </p>
+            </div>
+            <span
+              className={cx(
+                "rounded-full px-3 py-1 text-[12px] font-bold",
+                order.side === "buy"
+                  ? "bg-[#EFEEFF] text-primary"
+                  : "bg-[#FFF1F0] text-[#D95F59]",
+              )}
+            >
+              {order.side === "buy" ? "매수" : "매도"}
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 text-[12px]">
+            <div className="rounded-[16px] bg-white px-4 py-3">
+              <p className="font-medium text-[#9BA1B6]">기존 수량</p>
+              <p className="mt-1 text-[15px] font-bold text-[#232638]">
+                {formatQuantityLabel(order.quantity)}
+              </p>
+            </div>
+            <div className="rounded-[16px] bg-white px-4 py-3">
+              <p className="font-medium text-[#9BA1B6]">기존 지정가</p>
+              <p className="mt-1 text-[15px] font-bold text-[#232638]">
+                {order.requestedPrice != null
+                  ? formatPriceLabel(order.requestedPrice)
+                  : "-"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <label className="mt-5 block">
+          <span className="text-[13px] font-semibold text-[#53596D]">
+            수정 수량
+          </span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={quantityInput}
+            onChange={(event) =>
+              onQuantityChange(event.target.value.replace(/[^\d]/g, ""))
+            }
+            placeholder="수량 입력"
+            className="mt-2 h-[52px] w-full rounded-[18px] border border-[#E3E7F0] px-4 text-[16px] font-semibold text-[#171C31] outline-none transition focus:border-primary"
+            disabled={isSubmitting}
+          />
+        </label>
+
+        <label className="mt-4 block">
+          <span className="text-[13px] font-semibold text-[#53596D]">
+            수정 지정가
+          </span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={priceInput}
+            onChange={(event) =>
+              onPriceChange(event.target.value.replace(/[^\d]/g, ""))
+            }
+            placeholder="지정가 입력"
+            className="mt-2 h-[52px] w-full rounded-[18px] border border-[#E3E7F0] px-4 text-[16px] font-semibold text-[#171C31] outline-none transition focus:border-primary"
+            disabled={isSubmitting}
+          />
+        </label>
+
+        {errorMessage ? (
+          <div className="mt-4 rounded-[18px] border border-[#F2D8D7] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#D95F59]">
+            {errorMessage}
+          </div>
+        ) : null}
+
+        <div className="mt-6 flex gap-3">
+          <Button
+            type="button"
+            width="full"
+            variant="secondary"
+            onClick={onClose}
+            className="h-[48px] rounded-full"
+            disabled={isSubmitting}
+          >
+            취소
+          </Button>
+          <Button
+            type="submit"
+            width="full"
+            className="h-[48px] rounded-full"
+            disabled={isSubmitting || !quantityInput.trim() || !priceInput.trim()}
+          >
+            {isSubmitting ? "수정 중..." : "주문 수정"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 const OrdersPage = () => {
   const navigate = useNavigate();
   const [activeStatus, setActiveStatus] = useState<OrderStatusTab>("pending");
@@ -353,7 +525,16 @@ const OrdersPage = () => {
   const [filledLoading, setFilledLoading] = useState(true);
   const [pendingError, setPendingError] = useState<string | null>(null);
   const [filledError, setFilledError] = useState<string | null>(null);
-  const [actionLoadingOrderId, setActionLoadingOrderId] = useState<number | null>(null);
+  const [actionLoadingOrderId, setActionLoadingOrderId] = useState<
+    number | null
+  >(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<FeedbackMessage | null>(
+    null,
+  );
+  const [editingOrder, setEditingOrder] = useState<OrderRow | null>(null);
+  const [editQuantityInput, setEditQuantityInput] = useState("");
+  const [editPriceInput, setEditPriceInput] = useState("");
+  const [editModalError, setEditModalError] = useState<string | null>(null);
 
   const loadOrders = async () => {
     const [ordersResult, executionsResult] = await Promise.allSettled([
@@ -382,6 +563,31 @@ const OrdersPage = () => {
     void loadOrders();
   }, []);
 
+  const openEditPendingOrderModal = (order: OrderRow) => {
+    setEditingOrder(order);
+    setEditQuantityInput(String(order.quantity));
+    setEditPriceInput(
+      order.requestedPrice != null ? String(order.requestedPrice) : "",
+    );
+    setEditModalError(null);
+    setFeedbackMessage(null);
+  };
+
+  const resetEditPendingOrderModal = () => {
+    setEditingOrder(null);
+    setEditQuantityInput("");
+    setEditPriceInput("");
+    setEditModalError(null);
+  };
+
+  const closeEditPendingOrderModal = () => {
+    if (editingOrder && actionLoadingOrderId === editingOrder.orderId) {
+      return;
+    }
+
+    resetEditPendingOrderModal();
+  };
+
   const pendingRows = useMemo(
     () =>
       orders
@@ -402,38 +608,53 @@ const OrdersPage = () => {
     [filledRows, searchFilter, periodFilter, sideFilter],
   );
 
-  const handleEditPendingOrder = async (order: OrderRow) => {
-    const quantityInput = window.prompt("수정할 주문 수량을 입력하세요.", String(order.quantity));
-    if (!quantityInput) return;
-    const quantity = Number(quantityInput);
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      alert("수량은 1 이상이어야 합니다.");
+  const handleEditPendingOrder = async () => {
+    if (!editingOrder) {
       return;
     }
 
-    const priceInput = window.prompt(
-      "수정할 지정가를 입력하세요.",
-      String(order.requestedPrice ?? ""),
-    );
-    if (!priceInput) return;
-    const price = Number(priceInput);
+    const quantity = Number(editQuantityInput.trim());
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      setEditModalError("수량은 1주 이상으로 입력해 주세요.");
+      return;
+    }
+
+    const price = Number(editPriceInput.trim());
     if (!Number.isFinite(price) || price <= 0) {
-      alert("지정가는 1원 이상이어야 합니다.");
+      setEditModalError("지정가는 1원 이상으로 입력해 주세요.");
       return;
     }
 
     try {
-      setActionLoadingOrderId(order.orderId);
-      const updated = await updateOrder(order.orderId, { quantity, price });
+      setActionLoadingOrderId(editingOrder.orderId);
+      setEditModalError(null);
+      setFeedbackMessage(null);
+
+      const updated = await updateOrder(editingOrder.orderId, {
+        quantity,
+        price,
+      });
       const filledImmediately = updated.status === "FILLED";
-      alert(
-        filledImmediately
+      resetEditPendingOrderModal();
+      setFeedbackMessage({
+        type: "success",
+        text: filledImmediately
           ? "주문 수정 후 즉시 체결되었습니다."
           : "미체결 주문이 수정되었습니다.",
-      );
+      });
       await loadOrders();
-    } catch (error: any) {
-      alert(error?.response?.data?.message ?? "주문 수정에 실패했습니다.");
+    } catch (error: unknown) {
+      setEditModalError(
+        typeof error === "object" &&
+          error !== null &&
+          "response" in error &&
+          typeof (error as { response?: unknown }).response === "object" &&
+          (error as { response?: { data?: { message?: string } } }).response
+            ?.data?.message
+          ? (error as { response: { data: { message: string } } }).response.data
+              .message
+          : "주문 수정에 실패했습니다.",
+      );
     } finally {
       setActionLoadingOrderId(null);
     }
@@ -446,10 +667,16 @@ const OrdersPage = () => {
     try {
       setActionLoadingOrderId(order.orderId);
       const result = await cancelOrder(order.orderId);
-      alert(result.message || "주문이 취소되었습니다.");
+      setFeedbackMessage({
+        type: "success",
+        text: result.message || "주문이 취소되었습니다.",
+      });
       await loadOrders();
     } catch (error: any) {
-      alert(error?.response?.data?.message ?? "주문 취소에 실패했습니다.");
+      setFeedbackMessage({
+        type: "error",
+        text: error?.response?.data?.message ?? "주문 취소에 실패했습니다.",
+      });
     } finally {
       setActionLoadingOrderId(null);
     }
@@ -519,6 +746,19 @@ const OrdersPage = () => {
           </h2>
         </div>
 
+        {feedbackMessage ? (
+          <div
+            className={cx(
+              "mx-3 mb-3 rounded-[18px] border px-4 py-3 text-[13px] font-semibold",
+              feedbackMessage.type === "success"
+                ? "border-[#D6ECD6] bg-[#F5FFF5] text-[#4B8F55]"
+                : "border-[#F2D8D7] bg-[#FFF7F7] text-[#D95F59]",
+            )}
+          >
+            {feedbackMessage.text}
+          </div>
+        ) : null}
+
         {activeStatus === "pending" ? (
           <OrderRows
             variant="pending"
@@ -532,7 +772,7 @@ const OrdersPage = () => {
             onChangePeriodFilter={setPeriodFilter}
             onChangeSideFilter={setSideFilter}
             actionLoadingOrderId={actionLoadingOrderId}
-            onEditPendingOrder={handleEditPendingOrder}
+            onEditPendingOrder={openEditPendingOrderModal}
             onCancelPendingOrder={handleCancelPendingOrder}
           />
         ) : (
@@ -548,7 +788,7 @@ const OrdersPage = () => {
             onChangePeriodFilter={setPeriodFilter}
             onChangeSideFilter={setSideFilter}
             actionLoadingOrderId={actionLoadingOrderId}
-            onEditPendingOrder={handleEditPendingOrder}
+            onEditPendingOrder={openEditPendingOrderModal}
             onCancelPendingOrder={handleCancelPendingOrder}
           />
         )}
@@ -570,6 +810,20 @@ const OrdersPage = () => {
             label: selectedStock.name,
             code: selectedStock.code,
           });
+        }}
+      />
+
+      <EditPendingOrderModal
+        order={editingOrder}
+        quantityInput={editQuantityInput}
+        priceInput={editPriceInput}
+        errorMessage={editModalError}
+        isSubmitting={editingOrder?.orderId === actionLoadingOrderId}
+        onQuantityChange={setEditQuantityInput}
+        onPriceChange={setEditPriceInput}
+        onClose={closeEditPendingOrderModal}
+        onSubmit={() => {
+          void handleEditPendingOrder();
         }}
       />
     </div>
