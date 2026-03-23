@@ -319,6 +319,7 @@ const PortfolioHomePage = () => {
     [activeChartPoints],
   );
 
+  const totalAssetAmount = summary?.totalAssetAmount ?? 0;
   const totalProfitLoss = summary?.totalProfitLoss ?? 0;
   const totalProfitRate = summary?.totalProfitRate ?? 0;
   const isPositiveProfit = totalProfitLoss >= 0;
@@ -397,7 +398,7 @@ const PortfolioHomePage = () => {
         <section className="px-0 py-6 text-center">
           <p className="mb-2 text-[13px] font-normal text-slate-400">총 자산</p>
           <h2 className="mb-3 text-[38px] font-bold tracking-tight text-[#7C78E8]">
-            {loading ? "-" : formatCurrency(summary?.totalEvaluationAmount ?? 0)}
+            {loading ? "-" : formatCurrency(totalAssetAmount)}
           </h2>
 
           <div
