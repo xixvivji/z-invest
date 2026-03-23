@@ -94,9 +94,6 @@ backend-build:
   script:
     - cd $BACKEND_DIR
     - ./gradlew bootJar -x test --build-cache --no-daemon
-  artifacts:
-    paths:
-      - backend/build/libs/*.jar
 
 frontend-build:
   stage: build
@@ -177,8 +174,6 @@ container-scan:
 backend-docker-build:
   stage: docker-build
   <<: *docker-common
-  dependencies:
-    - backend-build
   script:
     - docker build -t ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA} ./backend
     - docker push ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA}
