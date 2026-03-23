@@ -10,8 +10,6 @@ import {
 
 type AnswerState = "idle" | "correct" | "wrong";
 
-const OPTION_LABELS = ["A", "B", "C", "D"] as const;
-
 const DailyQuizPage = () => {
   const navigate = useNavigate();
   const [quiz, setQuiz] = useState<DailyQuizResponse | null>(null);
