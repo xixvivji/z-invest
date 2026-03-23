@@ -82,7 +82,7 @@ public class GroupService {
         String leaderUserKey = request.leaderUserKey();
         long activeCount = groupRepository.countByLeaderUserKeyAndStatusNot(leaderUserKey, GroupStatus.DISSOLVED);
         if (activeCount >= MAX_GROUPS_PER_LEADER) {
-            throw new IllegalStateException("A leader can have at most " + MAX_GROUPS_PER_LEADER + " active groups.");
+            throw new IllegalStateException("리더는 최대 " + MAX_GROUPS_PER_LEADER + "개의 활성 그룹만 만들 수 있습니다.");
         }
 
         Member leader = memberRepository.findByUserKey(leaderUserKey)
@@ -248,7 +248,7 @@ public class GroupService {
         validateGroupMember(group, userKey);
 
         if (amount <= 0L) {
-            throw new IllegalArgumentException("Funding amount must be greater than zero.");
+            throw new IllegalArgumentException("충전 금액은 0보다 커야 합니다.");
         }
 
         Account personalAccount = accountRepository.findByUserKeyAndAccountType(userKey, AccountType.PERSONAL)
@@ -288,7 +288,7 @@ public class GroupService {
     public GroupInvitation invite(String leaderUserKey, Long groupId, String inviteeUserId) {
         Group group = getActiveGroup(groupId);
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("Only the leader can invite members.");
+            throw new IllegalStateException("그룹 리더만 초대할 수 있습니다.");
         }
 
         Member invitee = memberRepository.findByUserId(inviteeUserId)
@@ -297,10 +297,10 @@ public class GroupService {
         validateGroupCapacityForInvitation(group);
 
         if (groupMemberRepository.existsByGroupAndUserKey(group, invitee.getUserKey())) {
-            throw new IllegalStateException("The user is already a member of the group.");
+            throw new IllegalStateException("이미 그룹에 참여 중인 회원입니다.");
         }
         if (invitationRepository.existsByGroupAndInviteeUserIdAndStatus(group, inviteeUserId, InvitationStatus.PENDING)) {
-            throw new IllegalStateException("A pending invitation already exists for that user.");
+            throw new IllegalStateException("이미 대기 중인 초대가 있습니다.");
         }
 
         GroupInvitation invitation = invitationRepository.save(
@@ -337,14 +337,14 @@ public class GroupService {
                 .orElseThrow(() -> new IllegalArgumentException("Member was not found."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("This invitation does not belong to the authenticated user.");
+            throw new IllegalStateException("자신에게 온 초대만 수락할 수 있습니다.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new IllegalStateException("This invitation is no longer pending.");
+            throw new IllegalStateException("이미 처리된 초대입니다.");
         }
 
         if (groupMemberRepository.countByGroup(invitation.getGroup()) >= MAX_GROUP_MEMBER_COUNT) {
-            throw new IllegalStateException("The group member limit has already been reached.");
+            throw new IllegalStateException("그룹 멤버 수가 최대 " + MAX_GROUP_MEMBER_COUNT + "명에 도달했습니다.");
         }
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
@@ -379,10 +379,10 @@ public class GroupService {
                 .orElseThrow(() -> new IllegalArgumentException("Member was not found."));
 
         if (!invitation.getInviteeUserId().equals(member.getUserId())) {
-            throw new IllegalStateException("This invitation does not belong to the authenticated user.");
+            throw new IllegalStateException("자신에게 온 초대만 거절할 수 있습니다.");
         }
         if (invitation.getStatus() != InvitationStatus.PENDING) {
-            throw new IllegalStateException("This invitation is no longer pending.");
+            throw new IllegalStateException("이미 처리된 초대입니다.");
         }
 
         invitation.setStatus(InvitationStatus.REJECTED);
@@ -392,15 +392,15 @@ public class GroupService {
     @Transactional
     public DissolutionVote proposeDissolution(String leaderUserKey, Long groupId, int deadlineDays) {
         if (deadlineDays < 1 || deadlineDays > 7) {
-            throw new IllegalArgumentException("deadlineDays must be between 1 and 7.");
+            throw new IllegalArgumentException("해산 투표 기간은 1일 이상 7일 이하만 가능합니다.");
         }
 
         Group group = getActiveGroup(groupId);
         if (!group.getLeaderUserKey().equals(leaderUserKey)) {
-            throw new IllegalStateException("Only the leader can propose dissolution.");
+            throw new IllegalStateException("그룹 리더만 해산 투표를 시작할 수 있습니다.");
         }
         if (voteRepository.existsByGroupAndStatus(group, VoteStatus.IN_PROGRESS)) {
-            throw new IllegalStateException("A dissolution vote is already in progress.");
+            throw new IllegalStateException("진행 중인 해산 투표가 있습니다.");
         }
 
         DissolutionVote vote = voteRepository.save(
@@ -437,17 +437,17 @@ public class GroupService {
                 .orElseThrow(() -> new IllegalArgumentException("Vote was not found."));
 
         if (vote.getStatus() != VoteStatus.IN_PROGRESS) {
-            throw new IllegalStateException("This vote is not in progress.");
+            throw new IllegalStateException("이미 종료된 해산 투표입니다.");
         }
         if (vote.getDeadline().isBefore(LocalDateTime.now())) {
-            rejectVote(vote, "The vote deadline has already passed.");
+            rejectVote(vote, "투표 기한이 지나 해산 투표가 종료되었습니다.");
             return;
         }
 
         Group group = vote.getGroup();
         validateGroupMember(group, userKey);
         if (voteRecordRepository.existsByVoteAndUserKey(vote, userKey)) {
-            throw new IllegalStateException("The user has already voted.");
+            throw new IllegalStateException("이미 해산 투표에 참여했습니다.");
         }
 
         voteRecordRepository.save(
@@ -459,7 +459,7 @@ public class GroupService {
         );
 
         if (!agreed) {
-            rejectVote(vote, "A member rejected the dissolution vote.");
+            rejectVote(vote, "한 명이라도 반대하면 해산 투표는 즉시 종료됩니다.");
             return;
         }
 
@@ -518,7 +518,7 @@ public class GroupService {
                         "voteId", vote.getId(),
                         "groupId", group.getId(),
                         "status", vote.getStatus().name(),
-                        "message", "The group was dissolved successfully."
+                        "message", "그룹 해산이 확정되었습니다."
                 )
         );
     }
@@ -548,14 +548,14 @@ public class GroupService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new IllegalArgumentException("Group was not found: " + groupId));
         if (group.getStatus() == GroupStatus.DISSOLVED) {
-            throw new IllegalStateException("This group is already dissolved.");
+            throw new IllegalStateException("이미 해산된 그룹입니다.");
         }
         return group;
     }
 
     private void validateGroupMember(Group group, String userKey) {
         if (!groupMemberRepository.existsByGroupAndUserKey(group, userKey)) {
-            throw new IllegalStateException("The user is not a member of the group.");
+            throw new IllegalStateException("그룹 멤버만 요청할 수 있습니다.");
         }
     }
 
@@ -563,22 +563,22 @@ public class GroupService {
         long currentMembers = groupMemberRepository.countByGroup(group);
         long pendingInvitations = invitationRepository.countByGroupAndStatus(group, InvitationStatus.PENDING);
         if (currentMembers + pendingInvitations >= MAX_GROUP_MEMBER_COUNT) {
-            throw new IllegalStateException("The group member limit has already been reached.");
+            throw new IllegalStateException("그룹 멤버 수가 최대 " + MAX_GROUP_MEMBER_COUNT + "명에 도달했습니다.");
         }
     }
 
     private void validateCreateRequest(GroupCreateRequest request, Member leader) {
         if (!StringUtils.hasText(request.groupName())) {
-            throw new IllegalArgumentException("groupName is required.");
+            throw new IllegalArgumentException("그룹 이름은 필수입니다.");
         }
         if (request.targetAmount() != null && request.targetAmount() < 100_000L) {
-            throw new IllegalArgumentException("targetAmount must be at least 100000.");
+            throw new IllegalArgumentException("목표 금액은 최소 100,000원 이상이어야 합니다.");
         }
         if (request.memberContribution() != null && request.memberContribution() < 10_000L) {
-            throw new IllegalArgumentException("memberContribution must be at least 10000.");
+            throw new IllegalArgumentException("멤버 기여금은 최소 10,000원 이상이어야 합니다.");
         }
         if (request.endDate() != null && request.endDate().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("endDate must be today or later.");
+            throw new IllegalArgumentException("종료일은 오늘 이후여야 합니다.");
         }
         if (StringUtils.hasText(request.imageKey())) {
             s3Uploader.validateObjectExists(request.imageKey());
@@ -593,7 +593,7 @@ public class GroupService {
         }
 
         if (uniqueInvitees.size() + 1 > MAX_GROUP_MEMBER_COUNT) {
-            throw new IllegalStateException("The group member limit has already been reached.");
+            throw new IllegalStateException("그룹 멤버 수가 최대 " + MAX_GROUP_MEMBER_COUNT + "명에 도달했습니다.");
         }
     }
 
@@ -714,10 +714,8 @@ public class GroupService {
                 return;
             }
             Object responseMessage = header.get("responseMessage");
-            throw new IllegalStateException(responseMessage == null
-                    ? "Finance API call failed."
-                    : responseMessage.toString());
+            throw new IllegalStateException(responseMessage == null ? "금융망 처리에 실패했습니다." : responseMessage.toString());
         }
-        throw new IllegalStateException("Finance API response format is invalid.");
+        throw new IllegalStateException("금융망 응답 형식을 해석하지 못했습니다.");
     }
 }
