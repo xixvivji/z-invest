@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
@@ -9,6 +9,12 @@ import {
   removeFavorite,
   type StockFavorite,
 } from "@/shared/api/favorites";
+import {
+  createOrder,
+  previewOrder,
+  type OrderSide,
+  type OrderType,
+} from "@/shared/api/orders";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import OrderModeTabs from "@/widgets/stock-order-form/OrderModeTabs";
 import StockOrderBook from "@/widgets/stock-orderbook/StockOrderBook";
@@ -26,6 +32,7 @@ type TradeLocationState = {
 };
 
 const StockBuySellPage = () => {
+  const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const tradeState = (state ?? null) as TradeLocationState | null;
   const pathMode: TradeMode = pathname.endsWith("/sell") ? "sell" : "buy";
@@ -34,7 +41,7 @@ const StockBuySellPage = () => {
   const stockName =
     typeof tradeState?.stockName === "string" && tradeState.stockName
       ? tradeState.stockName
-      : "종목 선택";
+      : "종목 정보";
   const market = typeof tradeState?.market === "string" ? tradeState.market : "";
   const initialPrice =
     typeof tradeState?.currentPrice === "number"
@@ -43,8 +50,10 @@ const StockBuySellPage = () => {
 
   const [mode, setMode] = useState<TradeMode>(pathMode);
   const [buyPrice, setBuyPrice] = useState(initialPrice);
+  const [quantity, setQuantity] = useState("1");
   const [isFavorite, setIsFavorite] = useState(false);
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setMode(pathMode);
@@ -94,7 +103,61 @@ const StockBuySellPage = () => {
         alert("관심종목에 추가했습니다.");
       }
     } catch {
-      alert("처리에 실패했습니다.");
+      alert("관심종목 처리에 실패했습니다.");
+    }
+  };
+
+  const canSubmit =
+    Boolean(stockCode) &&
+    (Number(buyPrice.replaceAll(",", "")) || 0) > 0 &&
+    (Number(quantity.replaceAll(",", "")) || 0) > 0;
+
+  const handleSubmitTrade = async () => {
+    if (!stockCode || !canSubmit || isSubmitting) return;
+
+    const parsedPrice = Number(buyPrice.replaceAll(",", "")) || 0;
+    const parsedQuantity = Number(quantity.replaceAll(",", "")) || 0;
+    const side: OrderSide = mode === "buy" ? "BUY" : "SELL";
+    const orderType: OrderType = "LIMIT";
+
+    setIsSubmitting(true);
+    try {
+      const preview = await previewOrder(stockCode, {
+        side,
+        orderType,
+        quantity: parsedQuantity,
+        price: parsedPrice,
+      });
+
+      if (!preview.orderable) {
+        alert(preview.message || "주문 가능 조건을 다시 확인해주세요.");
+        return;
+      }
+
+      const created = await createOrder(stockCode, {
+        side,
+        orderType,
+        quantity: parsedQuantity,
+        price: parsedPrice,
+      });
+
+      alert(created.message || "주문이 접수되었습니다.");
+      setIsTradeReportOpen(false);
+      navigate("/invest/orders");
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response
+          === "object"
+          ? (error as { response?: { data?: { message?: string } } }).response
+              ?.data?.message
+          : null;
+
+      alert(message || "주문 처리에 실패했습니다.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -158,7 +221,9 @@ const StockBuySellPage = () => {
               <StockOrderForm
                 mode={mode}
                 buyPrice={buyPrice}
+                quantity={quantity}
                 onBuyPriceChange={setBuyPrice}
+                onQuantityChange={setQuantity}
               />
             </div>
             <div className="shrink-0 px-3 pb-4 pt-2">
@@ -175,6 +240,9 @@ const StockBuySellPage = () => {
         <AiTradeDecisionModal
           mode={mode}
           onClose={() => setIsTradeReportOpen(false)}
+          onConfirm={handleSubmitTrade}
+          submitting={isSubmitting}
+          confirmDisabled={!canSubmit}
         />
       ) : null}
     </div>
