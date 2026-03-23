@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { getHoldings, type HoldingApiItem } from "@/shared/api/holdings";
 import { Header } from "@/widgets/header/Header";
 import type { ChartType } from "@/widgets/stockChart/ChartTabs";
 import {
@@ -56,6 +57,7 @@ const StockHomePage = () => {
   const [detail, setDetail] = useState<StockDetail | null>(null);
   const [candles, setCandles] = useState<StockCandlesResponse | null>(null);
   const [price, setPrice] = useState<StockPrice | null>(null);
+  const [holding, setHolding] = useState<HoldingApiItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +93,7 @@ const StockHomePage = () => {
     if (!stockCode) {
       setDetail(null);
       setPrice(null);
+      setHolding(null);
       setLoading(false);
       setError(null);
       return;
@@ -123,6 +126,41 @@ const StockHomePage = () => {
       isMounted = false;
     };
   }, [stockCode]);
+
+  useEffect(() => {
+    if (!stockCode) {
+      setHolding(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    getHoldings()
+      .then((response) => {
+        if (!isMounted) return;
+        setHolding(
+          response.data?.find((item) => item.stockCode === stockCode) ?? null,
+        );
+      })
+      .catch(() => {
+        if (isMounted) {
+          setHolding(null);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [stockCode]);
+
+  const currentHoldingPrice = price?.currentPrice ?? holding?.currentPrice ?? 0;
+  const holdingProfitLoss = holding
+    ? currentHoldingPrice * holding.quantity - holding.purchaseAmount
+    : 0;
+  const holdingProfitRate =
+    holding && holding.purchaseAmount > 0
+      ? (holdingProfitLoss / holding.purchaseAmount) * 100
+      : 0;
 
   useEffect(() => {
     if (!stockCode || detail?.code !== stockCode) return;
@@ -247,6 +285,15 @@ const StockHomePage = () => {
               marketCap={detail.marketCap}
               per={detail.per}
               pbr={detail.pbr}
+              holdingSummary={
+                holding
+                  ? {
+                      averagePrice: holding.averagePrice,
+                      profitRate: holdingProfitRate,
+                      profitLoss: holdingProfitLoss,
+                    }
+                  : null
+              }
             />
           </>
         ) : (

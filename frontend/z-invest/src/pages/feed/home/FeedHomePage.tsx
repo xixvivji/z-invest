@@ -1,11 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { fetchShortformFeed } from "@/shared/api/shortform";
 
 const FEED_MUTE_PREFERENCE_KEY = "feed-muted-preference";
+type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
+
+type FeedNavigationState = {
+  initialShortformId?: string;
+  initialFeedTab?: TabType;
+};
+
+const FEED_TABS: { label: string; value: TabType }[] = [
+  { label: "추천", value: "RECOMMEND" },
+  { label: "팔로잉", value: "FOLLOWING" },
+  { label: "공식", value: "OFFICIAL" },
+];
+
+function isFeedTab(value: unknown): value is TabType {
+  return (
+    value === "RECOMMEND" || value === "FOLLOWING" || value === "OFFICIAL"
+  );
+}
 
 function readFeedMutePreference() {
   if (typeof window === "undefined") {
@@ -16,26 +34,130 @@ function readFeedMutePreference() {
 }
 
 const FeedHomePage = () => {
-  type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
-
-  const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
+  const location = useLocation();
+  const navigationState = location.state as FeedNavigationState | null;
+  const [activeTab, setActiveTab] = useState<TabType>(() =>
+    isFeedTab(navigationState?.initialFeedTab)
+      ? navigationState.initialFeedTab
+      : "RECOMMEND",
+  );
   const [feeds, setFeeds] = useState<ShortformFeedItemResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeFeedId, setActiveFeedId] = useState<string | null>(null);
+  const [pendingInitialShortformId, setPendingInitialShortformId] = useState<
+    string | null
+  >(
+    typeof navigationState?.initialShortformId === "string"
+      ? navigationState.initialShortformId
+      : null,
+  );
   const [isMuted, setIsMuted] = useState(readFeedMutePreference);
   const feedContainerRef = useRef<HTMLElement | null>(null);
   const feedItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const visibilityRatiosRef = useRef<Record<string, number>>({});
+  const initialFocusedShortformIdRef = useRef<string | null>(
+    typeof navigationState?.initialShortformId === "string"
+      ? navigationState.initialShortformId
+      : null,
+  );
+  const feedCacheRef = useRef<Partial<Record<TabType, ShortformFeedItemResponse[]>>>(
+    {},
+  );
+  const loadRequestIdRef = useRef(0);
   const navigate = useNavigate();
 
   useEffect(() => {
-    setTimeout(() => setLoading(true), 0);
-    fetchShortformFeed({ type: activeTab })
-      .then((res) => {
-        setFeeds(res.data.items || []);
-      })
-      .finally(() => setLoading(false));
-  }, [activeTab]);
+    if (typeof navigationState?.initialShortformId !== "string") {
+      return;
+    }
+
+    setPendingInitialShortformId(navigationState.initialShortformId);
+    initialFocusedShortformIdRef.current = navigationState.initialShortformId;
+
+    if (isFeedTab(navigationState.initialFeedTab)) {
+      setActiveTab(navigationState.initialFeedTab);
+    }
+  }, [location.key, navigationState]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const requestId = ++loadRequestIdRef.current;
+
+    const loadFeedByTab = async (tab: TabType) => {
+      const cachedFeeds = feedCacheRef.current[tab];
+      if (cachedFeeds) {
+        return cachedFeeds;
+      }
+
+      const response = await fetchShortformFeed({ type: tab });
+      const items = response.data.items || [];
+      feedCacheRef.current[tab] = items;
+      return items;
+    };
+
+    const loadFeeds = async () => {
+      setLoading(true);
+
+      try {
+        let nextTab = activeTab;
+        let nextFeeds = await loadFeedByTab(activeTab);
+
+        if (
+          pendingInitialShortformId &&
+          !nextFeeds.some(
+            (feed) => feed.shortformId === pendingInitialShortformId,
+          )
+        ) {
+          for (const tab of FEED_TABS.map((item) => item.value)) {
+            if (tab === activeTab) {
+              continue;
+            }
+
+            const candidateFeeds = await loadFeedByTab(tab);
+            if (
+              candidateFeeds.some(
+                (feed) => feed.shortformId === pendingInitialShortformId,
+              )
+            ) {
+              nextTab = tab;
+              nextFeeds = candidateFeeds;
+              break;
+            }
+          }
+        }
+
+        if (cancelled || loadRequestIdRef.current !== requestId) {
+          return;
+        }
+
+        setFeeds(nextFeeds);
+
+        if (nextTab !== activeTab) {
+          setActiveTab(nextTab);
+        }
+
+        if (
+          pendingInitialShortformId &&
+          !nextFeeds.some(
+            (feed) => feed.shortformId === pendingInitialShortformId,
+          )
+        ) {
+          initialFocusedShortformIdRef.current = null;
+          setPendingInitialShortformId(null);
+        }
+      } finally {
+        if (!cancelled && loadRequestIdRef.current === requestId) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadFeeds();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, pendingInitialShortformId]);
 
   useEffect(() => {
     visibilityRatiosRef.current = {};
@@ -45,7 +167,14 @@ const FeedHomePage = () => {
       return;
     }
 
-    setActiveFeedId(feeds[0].shortformId);
+    const initialFeedId =
+      feeds.find(
+        (feed) =>
+          feed.shortformId === pendingInitialShortformId ||
+          feed.shortformId === initialFocusedShortformIdRef.current,
+      )?.shortformId ?? feeds[0].shortformId;
+
+    setActiveFeedId(initialFeedId);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -84,7 +213,38 @@ const FeedHomePage = () => {
     });
 
     return () => observer.disconnect();
-  }, [feeds]);
+  }, [feeds, pendingInitialShortformId]);
+
+  useEffect(() => {
+    if (!pendingInitialShortformId) {
+      return;
+    }
+
+    const targetFeed = feeds.find(
+      (feed) => feed.shortformId === pendingInitialShortformId,
+    );
+    const targetNode = feedItemRefs.current[pendingInitialShortformId];
+    const feedContainer = feedContainerRef.current;
+
+    if (!targetFeed || !targetNode || !feedContainer) {
+      return;
+    }
+
+    setActiveFeedId(pendingInitialShortformId);
+
+    const animationFrameId = window.requestAnimationFrame(() => {
+      initialFocusedShortformIdRef.current = pendingInitialShortformId;
+      feedContainer.scrollTo({
+        top: targetNode.offsetTop,
+        behavior: "auto",
+      });
+      setPendingInitialShortformId(null);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, [feeds, pendingInitialShortformId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -99,11 +259,6 @@ const FeedHomePage = () => {
     feedItemRefs.current[feedId] = node;
   };
 
-  const tabs: { label: string; value: TabType }[] = [
-    { label: "추천", value: "RECOMMEND" },
-    { label: "팔로잉", value: "FOLLOWING" },
-    { label: "공식", value: "OFFICIAL" },
-  ];
   const searchIconPath = "/src/features/feed/icons/search.svg";
 
   const handleSearch = () => {
@@ -117,7 +272,7 @@ const FeedHomePage = () => {
     >
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 pt-12 pb-4 bg-gradient-to-b from-black/60 to-transparent">
         <nav className="flex items-center gap-8">
-          {tabs.map((tab) => (
+          {FEED_TABS.map((tab) => (
             <button
               key={tab.value}
               onClick={() => setActiveTab(tab.value)}

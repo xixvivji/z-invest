@@ -7,7 +7,11 @@ import {
   getVoteStatusLabel,
 } from "@/pages/group-account/shared/groupAccountUtils";
 import type { GroupVoteDetailResponse } from "@/shared/api/group_account";
-import { getGroupVoteDetail, voteGroupInvest } from "@/shared/api/group_account";
+import {
+  getGroupHome,
+  getGroupVoteDetail,
+  voteGroupInvest,
+} from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
 import approveIcon from "@/shared/assets/icons/approve.svg";
 import rejectIcon from "@/shared/assets/icons/reject.svg";
@@ -39,6 +43,9 @@ const GroupAccountVoteProgressPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [userKey, setUserKey] = useState<string | null>(null);
+  const [memberAvatarMap, setMemberAvatarMap] = useState<
+    Record<string, string | null>
+  >({});
   const [voteDetail, setVoteDetail] = useState<GroupVoteDetailResponse | null>(
     null,
   );
@@ -62,6 +69,11 @@ const GroupAccountVoteProgressPage = () => {
     voteDetail?.members.find(
       (member) => member.userKey === voteDetail.proposerUserKey,
     )?.name ?? "멤버";
+  const proposerAvatarUrl =
+    (voteDetail?.proposerUserKey &&
+      memberAvatarMap[voteDetail.proposerUserKey] &&
+      memberAvatarMap[voteDetail.proposerUserKey]) ||
+    null;
 
   useEffect(() => {
     let isMounted = true;
@@ -76,6 +88,7 @@ const GroupAccountVoteProgressPage = () => {
       try {
         setIsLoading(true);
         setErrorMessage("");
+        setMemberAvatarMap({});
 
         const [profileResponse, detailResponse] = await Promise.all([
           getMyProfile(),
@@ -86,8 +99,30 @@ const GroupAccountVoteProgressPage = () => {
           return;
         }
 
-        setUserKey(profileResponse.data.userKey ?? null);
+        const nextUserKey = profileResponse.data.userKey ?? null;
+        setUserKey(nextUserKey);
         setVoteDetail(detailResponse);
+
+        if (nextUserKey) {
+          try {
+            const groupHome = await getGroupHome(detailResponse.groupId, nextUserKey);
+
+            if (!isMounted) {
+              return;
+            }
+
+            setMemberAvatarMap(
+              Object.fromEntries(
+                (groupHome.members ?? []).map((member) => [
+                  member.userKey,
+                  member.avatarUrl ?? null,
+                ]),
+              ),
+            );
+          } catch (avatarError) {
+            console.error(avatarError);
+          }
+        }
       } catch (error) {
         if (!isMounted) {
           return;
@@ -171,8 +206,16 @@ const GroupAccountVoteProgressPage = () => {
           <>
             <section className="px-1">
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#F3D9CE] text-[16px] font-bold text-[#6A4C43]">
-                  {getInitials(proposerName)}
+                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] bg-[#F3D9CE] text-[16px] font-bold text-[#6A4C43]">
+                  {proposerAvatarUrl ? (
+                    <img
+                      src={proposerAvatarUrl}
+                      alt={proposerName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(proposerName)
+                  )}
                 </div>
 
                 <div>
@@ -232,8 +275,16 @@ const GroupAccountVoteProgressPage = () => {
                     className="flex items-center justify-between rounded-[16px] bg-[#F8F9FC] px-4 py-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF1FF] text-[13px] font-bold text-primary">
-                        {getInitials(member.name)}
+                      <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#EEF1FF] text-[13px] font-bold text-primary">
+                        {memberAvatarMap[member.userKey] ? (
+                          <img
+                            src={memberAvatarMap[member.userKey] ?? ""}
+                            alt={member.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          getInitials(member.name)
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-[14px] font-semibold text-[#2A2E3D]">

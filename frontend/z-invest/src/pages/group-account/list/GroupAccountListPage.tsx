@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 import {
@@ -160,65 +160,147 @@ function InvitationCard({
 
 const GroupAccountListPage = () => {
   const navigate = useNavigate();
+  const isMountedRef = useRef(true);
   const [profileName, setProfileName] = useState("사용자");
   const [profileUserId, setProfileUserId] = useState("");
   const [userKey, setUserKey] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isGroupLoading, setIsGroupLoading] = useState(true);
+  const [isInvitationLoading, setIsInvitationLoading] = useState(true);
   const [submittingInvitationId, setSubmittingInvitationId] = useState<
     number | null
   >(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const [groupErrorMessage, setGroupErrorMessage] = useState("");
+  const [invitationErrorMessage, setInvitationErrorMessage] = useState("");
 
-  const loadData = async () => {
-    const profileResponse = await getMyProfile();
-    const profile = profileResponse.data;
+  const loadGroups = async (
+    nextUserKey: string,
+    options?: { showLoading?: boolean },
+  ) => {
+    const { showLoading = true } = options ?? {};
 
-    if (!profile.userKey) {
-      throw new Error("금융 userKey가 없습니다.");
+    if (showLoading) {
+      setIsGroupLoading(true);
     }
+    setGroupErrorMessage("");
 
-    const [accounts, invitationList] = await Promise.all([
-      getGroupAccounts(profile.userKey),
-      getGroupInvitations(profile.userId),
-    ]);
+    try {
+      const accounts = await getGroupAccounts(nextUserKey);
 
-    setProfileName(profile.name || "사용자");
-    setProfileUserId(profile.userId || "");
-    setUserKey(profile.userKey);
-    setGroups(accounts.groups ?? []);
-    setInvitations(invitationList ?? []);
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      setGroups(accounts.groups ?? []);
+    } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      console.error(error);
+      setGroupErrorMessage("모임 계좌 목록을 불러오지 못했습니다.");
+    } finally {
+      if (showLoading && isMountedRef.current) {
+        setIsGroupLoading(false);
+      }
+    }
+  };
+
+  const loadInvitations = async (
+    nextUserId: string,
+    options?: { showLoading?: boolean },
+  ) => {
+    const { showLoading = true } = options ?? {};
+
+    if (showLoading) {
+      setIsInvitationLoading(true);
+    }
+    setInvitationErrorMessage("");
+
+    try {
+      const invitationList = await getGroupInvitations(nextUserId);
+
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      setInvitations(invitationList ?? []);
+    } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      console.error(error);
+      if (error instanceof AxiosError) {
+        setInvitationErrorMessage(
+          error.response?.data?.message ?? "받은 초대를 불러오지 못했습니다.",
+        );
+      } else {
+        setInvitationErrorMessage("받은 초대를 불러오지 못했습니다.");
+      }
+    } finally {
+      if (showLoading && isMountedRef.current) {
+        setIsInvitationLoading(false);
+      }
+    }
   };
 
   useEffect(() => {
-    let isMounted = true;
+    isMountedRef.current = true;
 
     const initialize = async () => {
       try {
-        setIsLoading(true);
         setErrorMessage("");
-        await loadData();
+        setGroupErrorMessage("");
+        setInvitationErrorMessage("");
+
+        const profileResponse = await getMyProfile();
+        const profile = profileResponse.data;
+
+        if (!profile.userKey) {
+          throw new Error("금융 userKey가 없습니다.");
+        }
+
+        if (!isMountedRef.current) {
+          return;
+        }
+
+        setProfileName(profile.name || "사용자");
+        setProfileUserId(profile.userId || "");
+        setUserKey(profile.userKey);
+
+        const requests: Promise<unknown>[] = [loadGroups(profile.userKey)];
+
+        if (profile.userId) {
+          requests.push(loadInvitations(profile.userId));
+        } else {
+          setIsInvitationLoading(false);
+          setInvitationErrorMessage(
+            "사용자 ID를 확인할 수 없어 받은 초대를 불러오지 못했습니다.",
+          );
+        }
+
+        await Promise.allSettled(requests);
       } catch (error) {
-        if (!isMounted) {
+        if (!isMountedRef.current) {
           return;
         }
 
         console.error(error);
-        setErrorMessage("모임 목록을 불러오지 못했습니다.");
+        setErrorMessage("모임 관리 정보를 불러오지 못했습니다.");
         setGroups([]);
         setInvitations([]);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setIsGroupLoading(false);
+        setIsInvitationLoading(false);
       }
     };
 
     void initialize();
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
     };
   }, []);
 
@@ -233,6 +315,7 @@ const GroupAccountListPage = () => {
     try {
       setSubmittingInvitationId(invitationId);
       setErrorMessage("");
+      setInvitationErrorMessage("");
 
       if (action === "accept") {
         await acceptGroupInvitation(invitationId, { userKey });
@@ -240,7 +323,25 @@ const GroupAccountListPage = () => {
         await rejectGroupInvitation(invitationId, { userKey });
       }
 
-      await loadData();
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      setInvitations((current) =>
+        current.filter((invitation) => invitation.id !== invitationId),
+      );
+
+      const refreshRequests: Promise<unknown>[] = [
+        loadGroups(userKey, { showLoading: false }),
+      ];
+
+      if (profileUserId) {
+        refreshRequests.push(
+          loadInvitations(profileUserId, { showLoading: false }),
+        );
+      }
+
+      await Promise.allSettled(refreshRequests);
     } catch (error) {
       console.error(error);
 
@@ -252,7 +353,9 @@ const GroupAccountListPage = () => {
         setErrorMessage("초대 처리 중 오류가 발생했습니다.");
       }
     } finally {
-      setSubmittingInvitationId(null);
+      if (isMountedRef.current) {
+        setSubmittingInvitationId(null);
+      }
     }
   };
 
@@ -300,9 +403,13 @@ const GroupAccountListPage = () => {
               </span>
             </div>
 
-            {isLoading ? (
+            {isInvitationLoading ? (
               <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
                 초대 목록을 불러오는 중입니다.
+              </div>
+            ) : invitationErrorMessage ? (
+              <div className="rounded-[24px] border border-[#F2D4D4] bg-[#FFF7F7] px-5 py-6 text-center text-[14px] font-medium text-[#C15D5D]">
+                {invitationErrorMessage}
               </div>
             ) : invitations.length ? (
               <div className="space-y-3">
@@ -337,9 +444,13 @@ const GroupAccountListPage = () => {
               </span>
             </div>
 
-            {isLoading ? (
+            {isGroupLoading ? (
               <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
                 모임 목록을 불러오는 중입니다.
+              </div>
+            ) : groupErrorMessage ? (
+              <div className="rounded-[24px] border border-[#F2D4D4] bg-[#FFF7F7] px-5 py-6 text-center text-[14px] font-medium text-[#C15D5D]">
+                {groupErrorMessage}
               </div>
             ) : groups.length ? (
               <div className="space-y-4">
