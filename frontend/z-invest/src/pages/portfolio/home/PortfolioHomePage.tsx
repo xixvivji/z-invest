@@ -772,42 +772,46 @@ const PortfolioHomePage = () => {
                   holding.changeDirection === "UP" || holding.profitRate >= 0;
 
                 return (
-                  <article
+                  <Link
                     key={holding.stockCode}
-                    className="flex items-center justify-between rounded-[24px] border border-slate-100 bg-white px-4 py-3.5 shadow-[0_6px_18px_rgba(51,65,85,0.04)]"
+                    to={`/stock/${holding.stockCode}`}
+                    aria-label={`${holding.stockName} 종목 상세 보기`}
+                    className="block rounded-[24px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
                   >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-normal ${getAvatarTone(
-                          holding.stockCode,
-                        )}`}
-                      >
-                        {getAvatarLabel(holding.stockName)}
+                    <article className="flex items-center justify-between rounded-[24px] border border-slate-100 bg-white px-4 py-3.5 shadow-[0_6px_18px_rgba(51,65,85,0.04)] transition-colors hover:bg-slate-50">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-normal ${getAvatarTone(
+                            holding.stockCode,
+                          )}`}
+                        >
+                          {getAvatarLabel(holding.stockName)}
+                        </div>
+
+                        <div>
+                          <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
+                            {holding.stockName}
+                          </p>
+                          <p className="mt-0.5 text-[12px] font-normal text-slate-400">
+                            {`${holding.quantity.toLocaleString()}주 보유`}
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
+                      <div className="text-right">
                         <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
-                          {holding.stockName}
+                          {formatCurrency(holding.evaluationAmount)}
                         </p>
-                        <p className="mt-0.5 text-[12px] font-normal text-slate-400">
-                          {`${holding.quantity.toLocaleString()}주 보유`}
+                        <p
+                          className={`mt-0.5 text-[13px] font-normal ${
+                            isPositive ? "text-red" : "text-secondary"
+                          }`}
+                        >
+                          {formatSignedRate(holding.profitRate)}
                         </p>
                       </div>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
-                        {formatCurrency(holding.evaluationAmount)}
-                      </p>
-                      <p
-                        className={`mt-0.5 text-[13px] font-normal ${
-                          isPositive ? "text-red" : "text-secondary"
-                        }`}
-                      >
-                        {formatSignedRate(holding.profitRate)}
-                      </p>
-                    </div>
-                  </article>
+                    </article>
+                  </Link>
                 );
               })
             )}
