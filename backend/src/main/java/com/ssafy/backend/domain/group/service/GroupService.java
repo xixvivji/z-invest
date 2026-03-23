@@ -34,6 +34,7 @@ import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
 import com.ssafy.backend.domain.member.entity.Member;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
+import com.ssafy.backend.domain.notification.service.PushNotificationService;
 import com.ssafy.backend.domain.profile.entity.UserFollow;
 import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
 import com.ssafy.backend.global.s3.S3Uploader;
@@ -82,6 +83,7 @@ public class GroupService {
     private final AppUserResolver appUserResolver;
     private final S3Uploader s3Uploader;
     private final SimpMessagingTemplate messagingTemplate;
+    private final PushNotificationService pushNotificationService;
 
     @Transactional
     public GroupCreateResponse createGroup(GroupCreateRequest request) {
@@ -361,6 +363,12 @@ public class GroupService {
                 "모임 초대가 도착했습니다",
                 group.getGroupName() + " 모임에 초대되었습니다."
         );
+        pushNotificationService.sendGroupNotificationToUserKey(
+                invitee.getUserKey(),
+                "모임 초대가 도착했습니다",
+                group.getGroupName() + " 모임에 초대되었습니다.",
+                "/group-account/list"
+        );
 
         return invitation;
     }
@@ -415,6 +423,12 @@ public class GroupService {
                 "모임 초대가 수락되었습니다",
                 member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임에 참여했습니다."
         );
+        pushNotificationService.sendGroupNotificationToUserKey(
+                invitation.getGroup().getLeaderUserKey(),
+                "모임 초대가 수락되었습니다",
+                member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임에 참여했습니다.",
+                "/group-account?groupId=" + invitation.getGroup().getId()
+        );
 
         return groupMember;
     }
@@ -441,6 +455,12 @@ public class GroupService {
                 "GROUP_INVITATION_REJECTED",
                 "모임 초대가 거절되었습니다",
                 member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임 초대를 거절했습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKey(
+                invitation.getGroup().getLeaderUserKey(),
+                "모임 초대가 거절되었습니다",
+                member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임 초대를 거절했습니다.",
+                "/group-account?groupId=" + invitation.getGroup().getId()
         );
     }
 
@@ -488,6 +508,12 @@ public class GroupService {
                 "GROUP_DISSOLUTION_STARTED",
                 "모임 해산 투표가 시작되었습니다",
                 group.getGroupName() + " 모임의 해산 투표가 시작되었습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 해산 투표가 시작되었습니다",
+                group.getGroupName() + " 모임의 해산 투표가 시작되었습니다.",
+                "/group-account/dissolution-vote?groupId=" + group.getId()
         );
 
         return vote;
@@ -549,6 +575,12 @@ public class GroupService {
                 "GROUP_DISSOLUTION_APPROVED",
                 "모임 해산이 확정되었습니다",
                 group.getGroupName() + " 모임 해산이 확정되고 잔액이 분배되었습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 해산이 확정되었습니다",
+                group.getGroupName() + " 모임 해산이 확정되고 잔액이 분배되었습니다.",
+                "/group-account/list"
         );
     }
 
@@ -642,6 +674,12 @@ public class GroupService {
                 "GROUP_DISSOLUTION_REJECTED",
                 "모임 해산 투표가 종료되었습니다",
                 group.getGroupName() + " 모임 해산 투표가 부결되었습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 해산 투표가 종료되었습니다",
+                group.getGroupName() + " 모임 해산 투표가 부결되었습니다.",
+                "/group-account?groupId=" + group.getId()
         );
     }
 
