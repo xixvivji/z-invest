@@ -279,4 +279,7 @@ class NewsCache:
         if datetime.now() - updated_at > timedelta(minutes=ttl_minutes):
             return None
 
-        return json.loads(row["json_text"])
+        try:
+            return json.loads(row["json_text"])
+        except (TypeError, json.JSONDecodeError):
+            return None

@@ -5,6 +5,7 @@ from datetime import datetime
 from functools import lru_cache
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -51,6 +52,8 @@ from .scoring import (
     source_label_from_url,
     split_summary_points,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _read_int_env(name: str, default: int) -> int:
@@ -117,9 +120,12 @@ class ReportService:
         trade_mode = _text(request.tradeMode, "buy").lower()
         cache_key = self._cache_key("trade", request.model_dump(exclude={"forceRefresh"}))
         if not request.forceRefresh:
-            cached = self.cache.load_cache("trade", cache_key, self.settings.trade_ttl_minutes)
-            if cached is not None:
-                return TradeReportResponse.model_validate(cached)
+            try:
+                cached = self.cache.load_cache("trade", cache_key, self.settings.trade_ttl_minutes)
+                if cached is not None:
+                    return TradeReportResponse.model_validate(cached)
+            except Exception as exc:
+                logger.warning("Ignoring invalid trade cache for key=%s: %s", cache_key, exc)
 
         news_items = self._load_news(stock_name, request.forceRefresh)
         risk_score = self._trade_risk_score(request=request, news_items=news_items)
@@ -155,9 +161,12 @@ class ReportService:
         stock_name = _stock_name(request.stockCode, request.stockName)
         cache_key = self._cache_key("shortform", request.model_dump(exclude={"forceRefresh"}))
         if not request.forceRefresh:
-            cached = self.cache.load_cache("shortform", cache_key, self.settings.shortform_ttl_minutes)
-            if cached is not None:
-                return ShortformReportResponse.model_validate(cached)
+            try:
+                cached = self.cache.load_cache("shortform", cache_key, self.settings.shortform_ttl_minutes)
+                if cached is not None:
+                    return ShortformReportResponse.model_validate(cached)
+            except Exception as exc:
+                logger.warning("Ignoring invalid shortform cache for key=%s: %s", cache_key, exc)
 
         news_items = self._load_news(stock_name, request.forceRefresh)
         flow_total = (request.foreignNetBuyQuantity or 0) + (request.institutionNetBuyQuantity or 0)
@@ -229,9 +238,12 @@ class ReportService:
         stock_name = _stock_name(request.stockCode, request.stockName)
         cache_key = self._cache_key("stock-detail", request.model_dump(exclude={"forceRefresh"}))
         if not request.forceRefresh:
-            cached = self.cache.load_cache("stock-detail", cache_key, self.settings.stock_detail_ttl_minutes)
-            if cached is not None:
-                return StockDetailReportResponse.model_validate(cached)
+            try:
+                cached = self.cache.load_cache("stock-detail", cache_key, self.settings.stock_detail_ttl_minutes)
+                if cached is not None:
+                    return StockDetailReportResponse.model_validate(cached)
+            except Exception as exc:
+                logger.warning("Ignoring invalid stock-detail cache for key=%s: %s", cache_key, exc)
 
         news_items = self._load_news(stock_name, request.forceRefresh)
         position_percent = band_position_percent(
