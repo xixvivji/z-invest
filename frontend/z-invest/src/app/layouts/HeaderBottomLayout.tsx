@@ -44,6 +44,11 @@ const HeaderBottomLayout = () => {
     isProfileRoute && openMenuLocationKey === location.key;
   const hasPageLevelHeader =
     isInvestRoute || isGroupAccountRoute || isGroupPortfolioRoute;
+  const mainContentClassName = hasPageLevelHeader
+    ? isInvestRoute || isGroupPortfolioRoute || isGroupAccountListRoute
+      ? ""
+      : "pb-32"
+    : "pb-32 pt-14";
 
   return (
     <div className="relative min-h-screen bg-transparent">
@@ -134,15 +139,7 @@ const HeaderBottomLayout = () => {
         </>
       ) : null}
 
-      <main
-        className={
-          hasPageLevelHeader
-            ? isGroupPortfolioRoute || isGroupAccountListRoute
-              ? ""
-              : "pb-32"
-            : "pb-32 pt-14"
-        }
-      >
+      <main className={mainContentClassName}>
         <Outlet />
       </main>
       <BottomTab />
