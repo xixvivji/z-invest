@@ -108,9 +108,7 @@ public class TransferFacadeService {
         if (!(headerObj instanceof Map<?, ?> header) || !"H0000".equals(stringValue(header.get("responseCode")))) {
             throw BusinessException.of(
                     ErrorCode.UNPROCESSABLE_ENTITY,
-                    headerObj instanceof Map<?, ?> errorHeader
-                            ? firstString(errorHeader, "responseMessage")
-                            : "Transfer request failed."
+                    resolveTransferErrorMessage(response, headerObj)
             );
         }
 
@@ -260,5 +258,40 @@ public class TransferFacadeService {
         } catch (NumberFormatException ignored) {
             return 0L;
         }
+    }
+
+    private String resolveTransferErrorMessage(Object response, Object headerObj) {
+        if (headerObj instanceof Map<?, ?> errorHeader) {
+            String message = firstString(
+                    errorHeader,
+                    "responseMessage",
+                    "responseMsg",
+                    "msg1",
+                    "message"
+            );
+            if (message != null && !message.isBlank()) {
+                return message;
+            }
+
+            String responseCode = firstString(errorHeader, "responseCode", "code");
+            if (responseCode != null && !responseCode.isBlank()) {
+                return "송금 요청이 거절되었습니다. (" + responseCode + ")";
+            }
+        }
+
+        if (response instanceof Map<?, ?> responseMap) {
+            String message = firstString(
+                    responseMap,
+                    "responseMessage",
+                    "responseMsg",
+                    "msg1",
+                    "message"
+            );
+            if (message != null && !message.isBlank()) {
+                return message;
+            }
+        }
+
+        return "송금 요청이 거절되었습니다.";
     }
 }
