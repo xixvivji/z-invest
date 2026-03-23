@@ -450,6 +450,21 @@ public class DemandDepositService {
         return val != null ? val.toString() : null;
     }
 
+    private String lookupLocalRecipientName(String accountNo) {
+        return accountRepository.findByAccountNo(accountNo)
+                .map(account -> memberRepository.findByUserKey(account.getUserKey())
+                        .map(member -> {
+                            if (member.getAppUser() != null
+                                    && member.getAppUser().getName() != null
+                                    && !member.getAppUser().getName().isBlank()) {
+                                return member.getAppUser().getName();
+                            }
+                            return member.getUserName();
+                        })
+                        .orElse(null))
+                .orElse(null);
+    }
+
     private long loadBalance(String userKey, String accountNo) {
         Map<String, Object> response = getBalance(userKey, accountNo);
         return extractBalance(response);
