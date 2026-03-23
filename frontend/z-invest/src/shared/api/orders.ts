@@ -52,6 +52,17 @@ export interface StockOrderCreateRequest {
   price?: number | null;
 }
 
+export interface StockOrderUpdateRequest {
+  quantity: number;
+  price?: number | null;
+}
+
+export interface StockOrderCancelResult {
+  orderId: number;
+  status: OrderStatus | string;
+  message: string;
+}
+
 export interface StockOrderPreview {
   stockCode: string;
   stockName: string;
@@ -89,5 +100,20 @@ export async function createOrder(
   payload: StockOrderCreateRequest,
 ): Promise<StockOrder> {
   const res = await base.post(`v1/invest/orders/${stockCode}`, payload);
+  return res.data?.data;
+}
+
+export async function updateOrder(
+  orderId: number,
+  payload: StockOrderUpdateRequest,
+): Promise<StockOrder> {
+  const res = await base.patch(`v1/invest/orders/${orderId}`, payload);
+  return res.data?.data;
+}
+
+export async function cancelOrder(
+  orderId: number,
+): Promise<StockOrderCancelResult> {
+  const res = await base.delete(`v1/invest/orders/${orderId}`);
   return res.data?.data;
 }

@@ -6,11 +6,13 @@ import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
 import com.ssafy.backend.domain.invest.account.service.InvestmentAccountCashService;
 import com.ssafy.backend.domain.invest.account.service.InvestmentAccountService;
 import com.ssafy.backend.domain.invest.holding.service.HoldingService;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderCancelResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderCreateRequest;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderExecutionResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderOverviewResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderPreviewResponse;
 import com.ssafy.backend.domain.invest.order.dto.StockOrderResponse;
+import com.ssafy.backend.domain.invest.order.dto.StockOrderUpdateRequest;
 import com.ssafy.backend.domain.invest.order.entity.OrderSide;
 import com.ssafy.backend.domain.invest.order.entity.OrderSource;
 import com.ssafy.backend.domain.invest.order.entity.OrderStatus;
@@ -144,20 +146,81 @@ public class StockOrderService {
         }
 
         StockOrder savedOrder = stockOrderRepository.save(stockOrder);
-        if (savedOrder.getStatus() == OrderStatus.FILLED) {
-            stockOrderExecutionRepository.save(
-                    StockOrderExecution.builder()
-                            .stockOrder(savedOrder)
-                            .quantity(savedOrder.getExecutedQuantity())
-                            .price(savedOrder.getExecutedPrice())
-                            .amount(savedOrder.getAmount())
-                            .externalExecutionId(savedOrder.getExternalOrderId())
-                            .message(savedOrder.getMessage())
-                            .executedAt(savedOrder.getExecutedAt())
-                            .build()
-            );
-        }
+        saveExecutionIfFilled(savedOrder);
         return StockOrderResponse.from(savedOrder);
+    }
+
+    @Transactional
+    public StockOrderResponse updateOrder(String userId, Long orderId, StockOrderUpdateRequest request) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        StockOrder order = getOwnedOrder(appUser, orderId);
+        validateModifiable(order);
+
+        if (request.getQuantity() <= 0L) {
+            throw BusinessException.of(ErrorCode.INVALID_INPUT_VALUE, "Order quantity must be greater than zero.");
+        }
+        if (request.getPrice() == null || request.getPrice() <= 0L) {
+            throw BusinessException.of(ErrorCode.INVALID_INPUT_VALUE, "Limit order price must be greater than zero.");
+        }
+
+        StockOrderCreateRequest normalizedRequest = new StockOrderCreateRequest();
+        normalizedRequest.setSide(order.getSide());
+        normalizedRequest.setOrderType(order.getOrderType());
+        normalizedRequest.setQuantity(request.getQuantity());
+        normalizedRequest.setPrice(request.getPrice());
+
+        long marketPrice = getCurrentMarketPrice(order.getStock());
+        if (shouldFillImmediately(normalizedRequest, marketPrice)) {
+            fillExistingOrder(appUser, order, normalizedRequest, marketPrice);
+        } else {
+            order.setQuantity(normalizedRequest.getQuantity());
+            order.setPrice(normalizedRequest.getPrice());
+            order.setAmount(normalizedRequest.getPrice() * normalizedRequest.getQuantity());
+            order.setStatus(OrderStatus.PENDING);
+            order.setExecutedQuantity(0L);
+            order.setExecutedPrice(0L);
+            order.setExecutedAt(null);
+            order.setMessage(buildPendingMessage(normalizedRequest));
+        }
+
+        StockOrder savedOrder = stockOrderRepository.save(order);
+        saveExecutionIfFilled(savedOrder);
+        return StockOrderResponse.from(savedOrder);
+    }
+
+    @Transactional
+    public StockOrderCancelResponse cancelOrder(String userId, Long orderId) {
+        AppUser appUser = appUserResolver.resolve(userId);
+        StockOrder order = getOwnedOrder(appUser, orderId);
+        validateModifiable(order);
+
+        order.setStatus(OrderStatus.CANCELED);
+        order.setMessage("주문이 취소되었습니다.");
+        order.setExecutedAt(null);
+        stockOrderRepository.save(order);
+
+        return StockOrderCancelResponse.builder()
+                .orderId(order.getId())
+                .status(order.getStatus().name())
+                .message(order.getMessage())
+                .build();
+    }
+
+    private void saveExecutionIfFilled(StockOrder savedOrder) {
+        if (savedOrder.getStatus() != OrderStatus.FILLED) {
+            return;
+        }
+        stockOrderExecutionRepository.save(
+                StockOrderExecution.builder()
+                        .stockOrder(savedOrder)
+                        .quantity(savedOrder.getExecutedQuantity())
+                        .price(savedOrder.getExecutedPrice())
+                        .amount(savedOrder.getAmount())
+                        .externalExecutionId(savedOrder.getExternalOrderId())
+                        .message(savedOrder.getMessage())
+                        .executedAt(savedOrder.getExecutedAt())
+                        .build()
+        );
     }
 
     private StockOrder executeBuy(
@@ -251,6 +314,34 @@ public class StockOrderService {
                 .build();
     }
 
+    private void fillExistingOrder(
+            AppUser appUser,
+            StockOrder order,
+            StockOrderCreateRequest request,
+            long executionPrice
+    ) {
+        long executedAmount = executionPrice * request.getQuantity();
+        Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
+
+        if (request.getSide() == OrderSide.BUY) {
+            investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount);
+            holdingService.applyExecutedBuy(appUser, order.getStock(), request.getQuantity(), executionPrice);
+        } else {
+            validateSellable(appUser, order.getStock(), request.getQuantity());
+            holdingService.applyExecutedSell(appUser, order.getStock(), request.getQuantity());
+            investmentAccountService.increaseCashBalance(order.getInvestmentAccount(), executedAmount);
+        }
+
+        order.setQuantity(request.getQuantity());
+        order.setPrice(storedPrice);
+        order.setAmount(executedAmount);
+        order.setStatus(OrderStatus.FILLED);
+        order.setExecutedQuantity(request.getQuantity());
+        order.setExecutedPrice(executionPrice);
+        order.setMessage(buildFilledMessage(request.getSide() == OrderSide.BUY ? "buy" : "sell", request.getOrderType(), executionPrice));
+        order.setExecutedAt(LocalDateTime.now());
+    }
+
     private void validateSellable(AppUser appUser, Stock stock, long quantity) {
         var holding = holdingService.getHolding(appUser, stock);
         if (holding == null || holding.getQuantity() < quantity) {
@@ -301,17 +392,15 @@ public class StockOrderService {
             boolean orderable
     ) {
         if (!orderable) {
-            return "주문 가능 금액 또는 수량이 부족합니다.";
+            return "주문 가능 금액이 부족합니다.";
         }
-
         if (request.getOrderType() == OrderType.MARKET) {
             return "시장가 주문은 현재가 기준으로 즉시 체결됩니다.";
         }
-
         if (immediatelyFillable) {
-            return "현재 가격 조건을 충족해 즉시 체결 가능한 지정가 주문입니다.";
+            return "현재 시세와 조건이 맞아 즉시 체결될 수 있습니다.";
         }
-        return "현재 가격 조건을 아직 충족하지 않아 대기 주문으로 접수됩니다.";
+        return "현재 시세와 조건이 맞지 않아 대기 주문으로 접수됩니다.";
     }
 
     private String buildFilledMessage(String action, OrderType orderType, long executionPrice) {
@@ -335,5 +424,19 @@ public class StockOrderService {
         }
         return stockRepository.findByCodeAndMarketAndActiveTrue(normalizedCode, SERVICE_MARKET)
                 .orElseThrow(() -> new NotFoundException("Stock not found."));
+    }
+
+    private StockOrder getOwnedOrder(AppUser appUser, Long orderId) {
+        return stockOrderRepository.findByIdAndAppUser(orderId, appUser)
+                .orElseThrow(() -> new NotFoundException("Order not found."));
+    }
+
+    private void validateModifiable(StockOrder order) {
+        if (!(order.getStatus() == OrderStatus.PENDING || order.getStatus() == OrderStatus.SUBMITTED)) {
+            throw BusinessException.of(ErrorCode.CONFLICT, "Only pending orders can be changed.");
+        }
+        if (order.getOrderType() != OrderType.LIMIT) {
+            throw BusinessException.of(ErrorCode.CONFLICT, "Only limit orders can be changed.");
+        }
     }
 }
