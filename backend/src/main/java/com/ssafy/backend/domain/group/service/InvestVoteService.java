@@ -14,6 +14,7 @@ import com.ssafy.backend.domain.group.repository.GroupRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
+import com.ssafy.backend.domain.notification.service.PushNotificationService;
 import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -37,6 +38,7 @@ public class InvestVoteService {
     private final GroupMemberRepository groupMemberRepository;
     private final MemberRepository memberRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final PushNotificationService pushNotificationService;
 
     @Transactional
     public InvestVote propose(
@@ -90,6 +92,12 @@ public class InvestVoteService {
                 "GROUP_INVEST_PROPOSED",
                 "모임 투자 투표가 시작되었습니다",
                 group.getGroupName() + " 모임에서 " + stockName + " 투자 제안 투표가 시작되었습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 투자 투표가 시작되었습니다",
+                group.getGroupName() + " 모임에서 " + stockName + " 투자 제안 투표가 시작되었습니다.",
+                "/group-account/vote-progress?voteId=" + vote.getId() + "&groupId=" + group.getId()
         );
 
         return vote;
@@ -165,6 +173,12 @@ public class InvestVoteService {
                 "모임 투자 투표가 진행 중입니다",
                 group.getGroupName() + " 모임 투자 투표 현황이 업데이트되었습니다."
         );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 투자 투표가 진행 중입니다",
+                group.getGroupName() + " 모임 투자 투표 현황이 업데이트되었습니다.",
+                "/group-account/vote-progress?voteId=" + vote.getId() + "&groupId=" + group.getId()
+        );
     }
 
     @Transactional
@@ -199,6 +213,12 @@ public class InvestVoteService {
                     "GROUP_INVEST_EXECUTION_CANCELED",
                     "모임 투자 실행이 취소되었습니다",
                     group.getGroupName() + " 모임 투자 실행이 리더에 의해 취소되었습니다."
+            );
+            pushNotificationService.sendGroupNotificationToUserKeys(
+                    groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                    "모임 투자 실행이 취소되었습니다",
+                    group.getGroupName() + " 모임 투자 실행이 리더에 의해 취소되었습니다.",
+                    "/group-account?groupId=" + group.getId()
             );
             return;
         }
@@ -286,6 +306,12 @@ public class InvestVoteService {
                 "모임 투자 제안이 부결되었습니다",
                 vote.getGroup().getGroupName() + " 모임 투자 제안이 부결되었습니다."
         );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(vote.getGroup()).stream().map(GroupMember::getUserKey).toList(),
+                "모임 투자 제안이 부결되었습니다",
+                vote.getGroup().getGroupName() + " 모임 투자 제안이 부결되었습니다.",
+                "/group-account?groupId=" + vote.getGroup().getId()
+        );
     }
 
     private void markAwaitingExecutionConfirm(InvestVote vote) {
@@ -318,6 +344,12 @@ public class InvestVoteService {
                 "GROUP_INVEST_VOTE_APPROVED",
                 "모임 투자 제안이 만장일치 승인되었습니다",
                 vote.getGroup().getGroupName() + " 모임 투자 제안이 승인되어 리더 확인을 기다리고 있습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(vote.getGroup()).stream().map(GroupMember::getUserKey).toList(),
+                "모임 투자 제안이 만장일치 승인되었습니다",
+                vote.getGroup().getGroupName() + " 모임 투자 제안이 승인되어 리더 확인을 기다리고 있습니다.",
+                "/group-account/confirm-invest?voteId=" + vote.getId()
         );
     }
 
@@ -354,6 +386,12 @@ public class InvestVoteService {
                 "GROUP_INVEST_EXECUTED",
                 "모임 투자가 실행되었습니다",
                 group.getGroupName() + " 모임에서 " + vote.getStockName() + " 투자가 실행되었습니다."
+        );
+        pushNotificationService.sendGroupNotificationToUserKeys(
+                groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
+                "모임 투자가 실행되었습니다",
+                group.getGroupName() + " 모임에서 " + vote.getStockName() + " 투자가 실행되었습니다.",
+                "/portfolio/group?groupId=" + group.getId()
         );
     }
 

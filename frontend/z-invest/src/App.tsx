@@ -1,10 +1,10 @@
 import { AppRouter } from "./app/router/AppRouter";
-import GroupNotificationListener from "./widgets/group-notification/GroupNotificationListener";
+import PushNotificationBootstrap from "./widgets/push-notification/PushNotificationBootstrap";
 
 function App() {
   return (
     <>
-      <GroupNotificationListener />
+      <PushNotificationBootstrap />
       <AppRouter />
     </>
   );
