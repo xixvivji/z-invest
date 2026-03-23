@@ -9,10 +9,12 @@ import {
 import type { GroupDissolutionVoteDetailResponse } from "@/shared/api/group_account";
 import {
   getGroupDissolutionVoteDetail,
+  getGroupHome,
   proposeGroupDissolution,
   voteGroupDissolution,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
+import { Button } from "@/shared/ui/button/Button";
 import { Header } from "@/widgets/header/Header";
 
 function parseGroupId(value: string | null) {
@@ -37,23 +39,34 @@ function getVoteStatusTone(voteStatus: string) {
 const GroupAccountDissolutionVotePage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const [userKey, setUserKey] = useState<string | null>(null);
   const [voteDetail, setVoteDetail] =
     useState<GroupDissolutionVoteDetailResponse | null>(null);
+  const [isLeaderFallback, setIsLeaderFallback] = useState(false);
+  const [groupNameFallback, setGroupNameFallback] = useState("모임");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [groupNameFallback, setGroupNameFallback] = useState("모임");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const groupId = parseGroupId(searchParams.get("groupId"));
   const myMember = voteDetail?.members.find((member) => member.userKey === userKey);
   const myVoteStatus = myMember?.voteStatus ?? "PENDING";
-  const isLeader = myMember?.role === "LEADER";
+  const isLeader = myMember?.role === "LEADER" || isLeaderFallback;
   const canVote =
     voteDetail?.status === "IN_PROGRESS" &&
     !!userKey &&
     myVoteStatus === "PENDING" &&
     !isSubmitting;
+  const canPropose =
+    !!groupId &&
+    !!userKey &&
+    isLeader &&
+    !isSubmitting &&
+    (!voteDetail || voteDetail.status === "REJECTED");
+  const isApproved = voteDetail?.status === "APPROVED";
+  const isRejected = voteDetail?.status === "REJECTED";
   const progress =
     !voteDetail || voteDetail.totalMembers === 0
       ? 0
@@ -63,6 +76,7 @@ const GroupAccountDissolutionVotePage = () => {
     const detail = await getGroupDissolutionVoteDetail(nextGroupId, nextUserKey);
     setVoteDetail(detail);
     setGroupNameFallback(detail.groupName);
+    return detail;
   };
 
   useEffect(() => {
@@ -70,7 +84,7 @@ const GroupAccountDissolutionVotePage = () => {
 
     const initialize = async () => {
       if (!groupId) {
-        setErrorMessage("모임 정보가 올바르지 않습니다.");
+        setErrorMessage("모임 정보를 찾을 수 없습니다.");
         setIsLoading(false);
         return;
       }
@@ -78,31 +92,53 @@ const GroupAccountDissolutionVotePage = () => {
       try {
         setIsLoading(true);
         setErrorMessage("");
+        setSuccessMessage("");
 
         const profileResponse = await getMyProfile();
         const nextUserKey = profileResponse.data.userKey;
-        const nextGroupName = profileResponse.data.name ?? "모임";
 
         if (!nextUserKey) {
           throw new Error("userKey is missing.");
         }
 
-        if (!isMounted) return;
+        const groupHome = await getGroupHome(groupId, nextUserKey);
+
+        if (!isMounted) {
+          return;
+        }
 
         setUserKey(nextUserKey);
-        setGroupNameFallback(nextGroupName);
-        await loadDetail(nextUserKey, groupId);
-      } catch (error) {
-        if (!isMounted) return;
+        setGroupNameFallback(groupHome.groupName || "모임");
+        setIsLeaderFallback(groupHome.leader);
 
-        if (error instanceof AxiosError && error.response?.status === 400) {
-          setVoteDetail(null);
-          setErrorMessage("");
+        try {
+          await loadDetail(nextUserKey, groupId);
+        } catch (error) {
+          if (
+            error instanceof AxiosError &&
+            error.response?.status === 400 &&
+            isMounted
+          ) {
+            setVoteDetail(null);
+            return;
+          }
+
+          throw error;
+        }
+      } catch (error) {
+        if (!isMounted) {
           return;
         }
 
         console.error(error);
-        setErrorMessage("모임 해산 투표 정보를 불러오지 못했습니다.");
+        if (error instanceof AxiosError) {
+          setErrorMessage(
+            error.response?.data?.message ??
+              "모임 해산 투표 정보를 불러오지 못했습니다.",
+          );
+        } else {
+          setErrorMessage("모임 해산 투표 정보를 불러오지 못했습니다.");
+        }
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -118,54 +154,78 @@ const GroupAccountDissolutionVotePage = () => {
   }, [groupId]);
 
   const handlePropose = async () => {
-    if (!groupId || !userKey || isSubmitting) return;
+    if (!groupId || !userKey || !canPropose) {
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       setErrorMessage("");
+      setSuccessMessage("");
+
       await proposeGroupDissolution(groupId, {
         leaderUserKey: userKey,
         deadlineDays: 3,
       });
       await loadDetail(userKey, groupId);
+      setSuccessMessage("모임 해산 투표가 시작되었습니다.");
     } catch (error) {
       console.error(error);
       if (error instanceof AxiosError) {
         setErrorMessage(
-          error.response?.data?.message ?? "해산 투표를 시작하지 못했습니다.",
+          error.response?.data?.message ?? "모임 해산 투표 시작에 실패했습니다.",
         );
-        return;
+      } else {
+        setErrorMessage("모임 해산 투표 시작에 실패했습니다.");
       }
-      setErrorMessage("해산 투표를 시작하지 못했습니다.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleVote = async (agreed: boolean) => {
-    if (!voteDetail || !userKey || !canVote) return;
+    if (!voteDetail || !userKey || !canVote) {
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       setErrorMessage("");
+      setSuccessMessage("");
+
       await voteGroupDissolution(voteDetail.voteId, { userKey, agreed });
-      await loadDetail(userKey, voteDetail.groupId);
+      const updatedDetail = await loadDetail(userKey, voteDetail.groupId);
+
+      if (updatedDetail.status === "APPROVED") {
+        navigate("/group-account/list", {
+          replace: true,
+          state: { successMessage: "모임 해산이 완료되었습니다." },
+        });
+        return;
+      }
+
+      if (updatedDetail.status === "REJECTED") {
+        setSuccessMessage("해산 투표가 거절되었습니다.");
+        return;
+      }
+
+      setSuccessMessage("투표가 반영되었습니다.");
     } catch (error) {
       console.error(error);
       if (error instanceof AxiosError) {
         setErrorMessage(
-          error.response?.data?.message ?? "투표를 제출하지 못했습니다.",
+          error.response?.data?.message ?? "해산 투표 처리에 실패했습니다.",
         );
-        return;
+      } else {
+        setErrorMessage("해산 투표 처리에 실패했습니다.");
       }
-      setErrorMessage("투표를 제출하지 못했습니다.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="bg-white">
+    <div className="min-h-screen bg-white">
       <Header
         title="모임 해산 투표"
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
@@ -178,9 +238,15 @@ const GroupAccountDissolutionVotePage = () => {
           </div>
         ) : null}
 
+        {successMessage ? (
+          <div className="rounded-[20px] border border-[#D6ECD6] bg-[#F5FFF5] px-4 py-3 text-[13px] font-medium text-[#4B8F55]">
+            {successMessage}
+          </div>
+        ) : null}
+
         {isLoading ? (
           <section className="rounded-[20px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
-            해산 투표 현황을 불러오는 중입니다.
+            해산 투표 정보를 불러오는 중입니다.
           </section>
         ) : !voteDetail ? (
           <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-6 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
@@ -188,27 +254,33 @@ const GroupAccountDissolutionVotePage = () => {
               모임 해산 투표
             </h1>
             <p className="mt-3 text-[14px] font-medium leading-6 text-[#8B90A0]">
-              아직 진행 중인 해산 투표가 없습니다. 리더가 먼저 해산 투표를
-              시작할 수 있고, 모든 멤버가 동의해야 모임이 해산됩니다.
+              아직 진행 중인 해산 투표가 없습니다. 리더는 해산 투표를 새로
+              시작할 수 있고, 멤버는 리더가 투표를 시작한 뒤 참여할 수
+              있습니다.
             </p>
 
             <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={isLeader ? () => void handlePropose() : () => navigate(-1)}
-                disabled={isSubmitting}
-                className={`flex h-12 flex-1 items-center justify-center rounded-full text-[15px] font-semibold ${
-                  isLeader
-                    ? "bg-[#D15D5D] text-white disabled:opacity-50"
-                    : "bg-[#ECEAF3] text-[#5E6475]"
-                }`}
-              >
-                {isLeader
-                  ? isSubmitting
-                    ? "시작 중..."
-                    : "해산 투표 시작"
-                  : "뒤로 가기"}
-              </button>
+              {isLeader ? (
+                <Button
+                  type="button"
+                  width="full"
+                  onClick={() => void handlePropose()}
+                  className="h-12 rounded-full bg-[#D15D5D] text-white disabled:opacity-50"
+                  disabled={!canPropose}
+                >
+                  {isSubmitting ? "제안 중..." : "그룹 해산 제안"}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  width="full"
+                  variant="secondary"
+                  onClick={() => navigate(-1)}
+                  className="h-12 rounded-full"
+                >
+                  돌아가기
+                </Button>
+              )}
             </div>
           </section>
         ) : (
@@ -222,13 +294,13 @@ const GroupAccountDissolutionVotePage = () => {
                   </h1>
                 </div>
                 <span className="rounded-full bg-[#FFF1F0] px-3 py-1 text-[12px] font-semibold text-[#D15D5D]">
-                  {voteDetail.status}
+                  {getVoteStatusLabel(voteDetail.status)}
                 </span>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-3 text-[13px]">
                 <div className="rounded-[16px] bg-[#F8F9FC] px-4 py-4">
-                  <p className="font-medium text-[#98A2B3]">마감일</p>
+                  <p className="font-medium text-[#98A2B3]">마감 시각</p>
                   <p className="mt-2 font-semibold text-[#20253A]">
                     {formatDateTime(voteDetail.deadline)}
                   </p>
@@ -240,6 +312,18 @@ const GroupAccountDissolutionVotePage = () => {
                   </p>
                 </div>
               </div>
+
+              {isApproved ? (
+                <div className="mt-4 rounded-[16px] bg-[#F5FFF5] px-4 py-4 text-[14px] font-medium text-[#4B8F55]">
+                  해산 투표가 승인되어 모임이 해산되었습니다.
+                </div>
+              ) : null}
+
+              {isRejected ? (
+                <div className="mt-4 rounded-[16px] bg-[#FFF7F7] px-4 py-4 text-[14px] font-medium text-[#C15D5D]">
+                  해산 투표가 거절되었습니다.
+                </div>
+              ) : null}
             </section>
 
             <section className="rounded-[24px] border border-[#E7E5DF] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(44,49,67,0.04)]">
@@ -293,31 +377,60 @@ const GroupAccountDissolutionVotePage = () => {
                 ))}
               </div>
 
-              {myVoteStatus !== "PENDING" ? (
+              {myVoteStatus !== "PENDING" && voteDetail.status === "IN_PROGRESS" ? (
                 <p className="mt-5 text-center text-[13px] font-medium text-[#8B90A0]">
                   내 투표: {getVoteStatusLabel(myVoteStatus)}
                 </p>
               ) : null}
 
-              <div className="mt-7 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => void handleVote(true)}
-                  disabled={!canVote}
-                  className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="text-[16px] font-extrabold">찬성</span>
-                </button>
+              {voteDetail.status === "IN_PROGRESS" ? (
+                <div className="mt-7 grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleVote(true)}
+                    disabled={!canVote}
+                    className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] bg-secondary text-[#111111] shadow-[0_10px_18px_rgba(168,215,125,0.32)] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="text-[16px] font-extrabold">찬성</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => void handleVote(false)}
-                  disabled={!canVote}
-                  className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] border border-[#DFE0E5] bg-[#E8E8EB] text-[#111111] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="text-[16px] font-extrabold">반대</span>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleVote(false)}
+                    disabled={!canVote}
+                    className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[16px] border border-[#DFE0E5] bg-[#E8E8EB] text-[#111111] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="text-[16px] font-extrabold">반대</span>
+                  </button>
+                </div>
+              ) : null}
+
+              {isRejected && isLeader ? (
+                <div className="mt-6">
+                  <Button
+                    type="button"
+                    width="full"
+                    onClick={() => void handlePropose()}
+                    className="h-12 rounded-full bg-[#D15D5D] text-white disabled:opacity-50"
+                    disabled={!canPropose}
+                  >
+                    {isSubmitting ? "재제안 중..." : "다시 해산 제안"}
+                  </Button>
+                </div>
+              ) : null}
+
+              {isApproved ? (
+                <div className="mt-6">
+                  <Button
+                    type="button"
+                    width="full"
+                    onClick={() => navigate("/group-account/list")}
+                    className="h-12 rounded-full"
+                  >
+                    모임 목록으로 이동
+                  </Button>
+                </div>
+              ) : null}
             </section>
           </>
         )}
