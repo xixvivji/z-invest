@@ -45,6 +45,7 @@ export interface ProfileHomeProfileViewModel {
   financialLinkedLabel: string;
   accountCards: ProfileHomeAccountCardViewModel[];
   hasTransferableAccount: boolean;
+  feeDiscountCount: number;
 }
 
 export interface ProfileHomeShortformCardViewModel {
@@ -193,6 +194,7 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
     financialLinkedLabel,
     accountCards,
     hasTransferableAccount: Boolean(profile.primaryAccount?.accountNo),
+    feeDiscountCount: profile.feeDiscountCount ?? 0,
   };
 };
 

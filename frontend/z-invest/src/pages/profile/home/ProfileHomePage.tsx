@@ -1,5 +1,5 @@
 import { useEffect, useState, type TouchEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
@@ -46,6 +46,7 @@ const ACCOUNT_CARD_THEMES = {
 } as const;
 
 const ProfileHomePage = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabId>("mine");
   const [currentAccountIndex, setCurrentAccountIndex] = useState(0);
   const [accountTouchStartX, setAccountTouchStartX] = useState<number | null>(
@@ -183,9 +184,19 @@ const ProfileHomePage = () => {
                 </div>
               </div>
             </div>
-            {/* <div className="absolute bottom-1 right-0 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-white bg-[#1c2237] text-[11px] font-extrabold text-white shadow-lg">
-              Z
-            </div> */}
+
+            {/* 수수료 무료 혜택 뱃지 */}
+            {profile && profile.feeDiscountCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate("/quiz")}
+                title={`수수료 무료 거래 ${profile.feeDiscountCount}회 남음`}
+                className="absolute -top-2 -right-2 flex min-w-[28px] items-center justify-center gap-0.5 rounded-full bg-[linear-gradient(135deg,#FFD700,#FF8C00)] px-2 py-1 text-[11px] font-extrabold text-white shadow-[0_4px_10px_rgba(255,140,0,0.5)] border-2 border-white"
+              >
+                <span className="text-[10px]">🏷️</span>
+                <span>{profile.feeDiscountCount}</span>
+              </button>
+            )}
           </div>
 
           <h2 className="mt-4 text-[30px] font-semibold tracking-[-0.04em] text-[#1d2033]">
@@ -195,12 +206,25 @@ const ProfileHomePage = () => {
             {profileHandle}
           </p>
 
-          <Link
-            to="/profile/edit"
-            className="mt-5 inline-flex h-10 min-w-[124px] items-center justify-center rounded-full bg-gray-100 px-6 text-[13px] font-bold text-[#2a2d40] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
-          >
-            프로필 편집
-          </Link>
+          <div className="mt-5 flex items-center gap-2">
+            <Link
+              to="/profile/edit"
+              className="inline-flex h-10 min-w-[124px] items-center justify-center rounded-full bg-gray-100 px-6 text-[13px] font-bold text-[#2a2d40] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+            >
+              프로필 편집
+            </Link>
+            {/* 수수료 혜택 요약 버튼 */}
+            {profile && profile.feeDiscountCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate("/quiz")}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#FFF3CD,#FFE085)] px-4 text-[13px] font-bold text-[#7a5000] shadow-sm border border-[#FFD700]/50"
+              >
+                <span>🏷️</span>
+                <span>무료 {profile.feeDiscountCount}회</span>
+              </button>
+            )}
+          </div>
 
           {profileError ? (
             <div className="mt-3 flex items-center gap-2 text-[12px] font-medium text-[#de5b5b]">
