@@ -60,6 +60,13 @@ public class OrderBookController {
         return ResponseEntity.ok(orderBookService.diagnoseConnection());
     }
 
+    @PostMapping("/mock-mode/toggle")
+    @Operation(summary = "[임시] mock 모드 런타임 토글")
+    public ResponseEntity<Map<String, Object>> toggleMockMode() {
+        boolean current = orderBookService.toggleMockOverride();
+        return ResponseEntity.ok(Map.of("mockMode", current));
+    }
+
     @PostMapping("/approval-key")
     @Operation(summary = "한국투자증권 Approval Key 발급")
     public ResponseEntity<Map<String, Object>> getApprovalKey() {

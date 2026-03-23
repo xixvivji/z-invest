@@ -9,6 +9,7 @@ import {
   removeFavorite,
   type StockFavorite,
 } from "@/shared/api/favorites";
+import { getStockPrice, type StockPrice } from "@/shared/api/stock";
 import {
   createOrder,
   previewOrder,
@@ -29,6 +30,8 @@ type TradeLocationState = {
   stockName?: string;
   market?: string;
   currentPrice?: number;
+  changeAmount?: number;
+  changeRate?: number;
   upperLimitPrice?: number;
   lowerLimitPrice?: number;
 };
@@ -57,6 +60,27 @@ const StockBuySellPage = () => {
   const [quantity, setQuantity] = useState("1");
   const [isFavorite, setIsFavorite] = useState(false);
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
+  const [stockPrice, setStockPrice] = useState<StockPrice | undefined>(undefined);
+  const [mockMode, setMockMode] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
+    fetch(`${apiBase}/market/status`)
+      .then((r) => r.json())
+      .then((d) => setMockMode(d.mockMode))
+      .catch(() => {});
+  }, []);
+
+  const toggleMockMode = async () => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
+    const token = localStorage.getItem("accessToken");
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, { method: "POST", headers });
+    const data = await res.json();
+    setMockMode(data.mockMode);
+  };
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderableCash, setOrderableCash] = useState(0);
   const [holdingQuantity, setHoldingQuantity] = useState(0);
@@ -69,6 +93,29 @@ const StockBuySellPage = () => {
     setBuyPrice(initialPrice);
     setOrderType("LIMIT");
   }, [initialPrice, stockCode]);
+
+  useEffect(() => {
+    if (!stockCode) {
+      setStockPrice(undefined);
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchPrice = () => {
+      getStockPrice(stockCode)
+        .then((data) => { if (isMounted) setStockPrice(data); })
+        .catch(() => {});
+    };
+
+    fetchPrice();
+    const intervalId = setInterval(fetchPrice, 5000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [stockCode]);
 
   useEffect(() => {
     if (!stockCode) {
@@ -284,8 +331,11 @@ const StockBuySellPage = () => {
 
       <main className="mx-auto flex h-screen w-full max-w-[360px] flex-col overflow-hidden bg-white pt-14">
         <section className="shrink-0">
+          <StockPriceSection price={stockPrice} />
+          <OrderModeTabs mode={mode} onChange={setMode} />
           <StockPriceSection />
           <OrderModeTabs mode={mode} onChange={handleChangeMode} />
+
         </section>
 
         <section
@@ -295,7 +345,7 @@ const StockBuySellPage = () => {
           <div className="w-[150px] shrink-0 overflow-y-auto border-r border-[#e4e6ec] px-2 py-2">
             <StockOrderBook
               stockCode={stockCode || undefined}
-              currentPrice={tradeState?.currentPrice}
+              currentPrice={stockPrice?.currentPrice ?? tradeState?.currentPrice}
               upperLimitPrice={tradeState?.upperLimitPrice}
               lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
@@ -338,6 +388,17 @@ const StockBuySellPage = () => {
           confirmDisabled={!canSubmit}
         />
       ) : null}
+
+      {/* 임시 개발용: mock 모드 토글 */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <button
+          type="button"
+          onClick={toggleMockMode}
+          className="rounded bg-gray-800 px-3 py-1.5 text-xs text-white opacity-70 hover:opacity-100"
+        >
+          {mockMode === null ? "[DEV] mock 토글" : `[DEV] mock: ${mockMode ? "ON" : "OFF"}`}
+        </button>
+      </div>
     </div>
   );
 };

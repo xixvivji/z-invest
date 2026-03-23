@@ -8,6 +8,8 @@ import java.util.List;
 public class OrderBook {
     private String stockCode;
     private String time;
+    /** 현재가 (실시간 업데이트용) */
+    private long currentPrice;
     /** sell orders: index 0 = best ask (lowest price), index 9 = highest ask */
     private List<PriceLevel> asks;
     /** buy orders: index 0 = best bid (highest price), index 9 = lowest bid */
