@@ -1,56 +1,72 @@
 package com.ssafy.backend.domain.admin.service;
 
+import com.ssafy.backend.domain.admin.dto.AdminLoginRequest;
 import com.ssafy.backend.domain.admin.entity.Admin;
 import com.ssafy.backend.domain.admin.repository.AdminRepository;
-
-
+import com.ssafy.backend.global.security.JwtTokenProvider;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.util.Map;
-
-/**
- * 📌 AdminService 구현체
- * 👉 실제 비즈니스 로직 처리하는 곳
- */
-@Service // 👉 Spring이 관리하는 서비스 클래스
-@RequiredArgsConstructor // 👉 생성자 자동 생성 (Repository 주입)
+@Service
+@RequiredArgsConstructor
 public class AdminServiceImpl implements AdminService {
 
     private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
 
-    /**
-     * 📌 회원가입 로직
-     */
     @Override
     public ResponseEntity<?> signup(Map<String, Object> param) {
-
-        // 1️⃣ Map에서 데이터 꺼내기
         String email = (String) param.get("email");
         String password = (String) param.get("password");
         String name = (String) param.get("name");
 
-        // 2️⃣ 기본값 검증
-        if (email == null || password == null || name == null) {
-            return ResponseEntity.badRequest().body("필수값 누락");
+        if (!StringUtils.hasText(email) || !StringUtils.hasText(password) || !StringUtils.hasText(name)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "필수값이 누락되었습니다."));
         }
 
-        // 3️⃣ 이메일 중복 체크
         if (adminRepository.existsByEmail(email)) {
-            return ResponseEntity.badRequest().body("이미 존재하는 이메일");
+            return ResponseEntity.badRequest().body(Map.of("message", "이미 존재하는 관리자 이메일입니다."));
         }
 
-        // 4️⃣ Entity로 변환
         Admin admin = new Admin();
-        admin.setEmail(email);
-        admin.setPassword(password); // ⚠️ 나중에 암호화 필요
-        admin.setName(name);
-
-        // 5️⃣ DB 저장
+        admin.setEmail(email.trim());
+        admin.setPassword(passwordEncoder.encode(password));
+        admin.setName(name.trim());
         adminRepository.save(admin);
 
-        // 6️⃣ 결과 반환
-        return ResponseEntity.ok("회원가입 성공");
+        return ResponseEntity.ok(Map.of("message", "관리자 회원가입이 완료되었습니다."));
+    }
+
+    @Override
+    public ResponseEntity<?> login(AdminLoginRequest request) {
+        if (request == null || !StringUtils.hasText(request.getId()) || !StringUtils.hasText(request.getPassword())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "아이디와 비밀번호를 입력해주세요."));
+        }
+
+        Admin admin = adminRepository.findByEmail(request.getId().trim()).orElse(null);
+        if (admin == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "관리자 계정을 찾을 수 없습니다."));
+        }
+
+        boolean passwordMatched = passwordEncoder.matches(request.getPassword(), admin.getPassword())
+                || request.getPassword().equals(admin.getPassword());
+        if (!passwordMatched) {
+            return ResponseEntity.status(401).body(Map.of("message", "비밀번호가 올바르지 않습니다."));
+        }
+
+        String token = jwtTokenProvider.createAccessToken(admin.getId().toString());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("token", token);
+        body.put("adminId", admin.getId());
+        body.put("email", admin.getEmail());
+        body.put("name", admin.getName());
+        body.put("message", "로그인에 성공했습니다.");
+        return ResponseEntity.ok(body);
     }
 }

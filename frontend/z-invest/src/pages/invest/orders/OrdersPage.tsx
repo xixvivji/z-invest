@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { StockSearchResult } from "@/shared/api/stock";
 import {
+  cancelOrder,
   getOrderExecutions,
   getOrders,
+  updateOrder,
   type OrderExecution,
   type OrderSide,
   type OrderStatus,
@@ -25,13 +27,18 @@ type SearchFilter = {
 
 type OrderRow = {
   id: string;
+  orderId: number;
   stockCode: string;
   name: string;
   side: RowSide;
   statusLabel: string;
   time: string;
   priceLabel: string;
+  quantityLabel: string;
   dateKey: string;
+  quantity: number;
+  requestedPrice: number | null;
+  canEdit: boolean;
 };
 
 const PENDING_ORDER_STATUSES = new Set<OrderStatus>([
@@ -52,7 +59,6 @@ const formatDateKey = (date: Date) => {
 };
 
 const formatDateText = (dateKey: string) => dateKey.replaceAll("-", ".");
-
 const parseDate = (value: string) => new Date(value);
 
 const formatOrderTime = (value: string) =>
@@ -63,17 +69,18 @@ const formatOrderTime = (value: string) =>
   }).format(parseDate(value));
 
 const formatPriceLabel = (price: number) => `${price.toLocaleString()}원`;
-
+const formatQuantityLabel = (quantity: number) => `${quantity.toLocaleString()}주`;
 const mapSide = (side: OrderSide): RowSide => (side === "BUY" ? "buy" : "sell");
 
 const mapPendingStatusLabel = (status: OrderStatus) => {
-  if (status === "PARTIALLY_FILLED") return "부분체결";
-  if (status === "SUBMITTED") return "주문접수";
-  return "미체결";
+  if (status === "PARTIALLY_FILLED") return "부분 체결";
+  if (status === "SUBMITTED") return "주문 접수";
+  return "대기 중";
 };
 
 const toPendingOrder = (item: StockOrder): OrderRow => ({
   id: String(item.orderId),
+  orderId: item.orderId,
   stockCode: item.stockCode,
   name: item.stockName,
   side: mapSide(item.side),
@@ -85,18 +92,27 @@ const toPendingOrder = (item: StockOrder): OrderRow => ({
       : item.orderType === "MARKET"
         ? "시장가"
         : "-",
+  quantityLabel: formatQuantityLabel(item.quantity),
   dateKey: formatDateKey(parseDate(item.orderedAt)),
+  quantity: item.quantity,
+  requestedPrice: item.requestedPrice,
+  canEdit: item.orderType === "LIMIT",
 });
 
 const toFilledOrder = (item: OrderExecution): OrderRow => ({
   id: String(item.executionId),
+  orderId: item.orderId,
   stockCode: item.stockCode,
   name: item.stockName,
   side: mapSide(item.side),
-  statusLabel: "체결완료",
+  statusLabel: "체결 완료",
   time: formatOrderTime(item.executedAt),
   priceLabel: formatPriceLabel(item.price),
+  quantityLabel: formatQuantityLabel(item.quantity),
   dateKey: formatDateKey(parseDate(item.executedAt)),
+  quantity: item.quantity,
+  requestedPrice: item.price,
+  canEdit: false,
 });
 
 const filterRows = (
@@ -130,7 +146,6 @@ const groupRowsByDate = (rows: OrderRow[]) =>
     if (!acc[order.dateKey]) {
       acc[order.dateKey] = [];
     }
-
     acc[order.dateKey].push(order);
     return acc;
   }, {});
@@ -146,6 +161,9 @@ function OrderRows({
   sideFilter,
   onChangePeriodFilter,
   onChangeSideFilter,
+  actionLoadingOrderId,
+  onEditPendingOrder,
+  onCancelPendingOrder,
 }: {
   variant: OrderStatusTab;
   onOpenStockSearch: () => void;
@@ -157,6 +175,9 @@ function OrderRows({
   sideFilter: SideFilter;
   onChangePeriodFilter: (value: PeriodFilter) => void;
   onChangeSideFilter: (value: SideFilter) => void;
+  actionLoadingOrderId: number | null;
+  onEditPendingOrder: (order: OrderRow) => void;
+  onCancelPendingOrder: (order: OrderRow) => void;
 }) {
   const todayKey = formatDateKey(new Date());
   const yesterday = new Date();
@@ -224,7 +245,7 @@ function OrderRows({
           onClick={onOpenStockSearch}
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
-          {searchFilter ? `종목: ${searchFilter.label}` : "종목"}
+          {searchFilter ? `종목: ${searchFilter.label}` : "종목 검색"}
           <span
             className="h-3 w-3 bg-current"
             style={getIconStyle("/icons/header/search.svg")}
@@ -243,7 +264,7 @@ function OrderRows({
       ) : !hasResult ? (
         <div className="mb-6 rounded-xl border border-[#E5E7EF] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#8E94A8]">
           {searchFilter
-            ? `${tabLabel} 주문 내에 ${searchFilter.label} 종목이 없습니다.`
+            ? `${searchFilter.label} 종목의 ${tabLabel} 주문이 없습니다.`
             : `조건에 맞는 ${tabLabel} 주문이 없습니다.`}
         </div>
       ) : null}
@@ -258,31 +279,57 @@ function OrderRows({
                 {groupedRows[sectionKey].map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-start justify-between border-b border-[#EFF1F5] py-5 last:border-b-0"
+                    className="border-b border-[#EFF1F5] py-5 last:border-b-0"
                   >
-                    <div className="min-w-0">
-                      <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                        {item.name}
-                      </p>
-                      <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
-                        {item.time} · {item.statusLabel}
-                      </p>
+                    <div className="flex items-start justify-between">
+                      <div className="min-w-0">
+                        <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                          {item.name}
+                        </p>
+                        <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
+                          {item.time} · {item.statusLabel}
+                        </p>
+                        <p className="mt-1 text-[12px] font-semibold text-[#6B7280]">
+                          {item.quantityLabel}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
+                          {item.priceLabel}
+                        </p>
+                        <p
+                          className={cx(
+                            "mt-2 text-[12px] font-bold",
+                            item.side === "buy"
+                              ? "text-[#5E5AF0]"
+                              : "text-[#F26E63]",
+                          )}
+                        >
+                          {item.side === "buy" ? "매수" : "매도"}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#232638]">
-                        {item.priceLabel}
-                      </p>
-                      <p
-                        className={cx(
-                          "mt-2 text-[12px] font-bold",
-                          item.side === "buy"
-                            ? "text-[#5E5AF0]"
-                            : "text-[#F26E63]",
-                        )}
-                      >
-                        {item.side === "buy" ? "매수" : "매도"}
-                      </p>
-                    </div>
+
+                    {variant === "pending" && item.canEdit ? (
+                      <div className="mt-4 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onEditPendingOrder(item)}
+                          disabled={actionLoadingOrderId === item.orderId}
+                          className="rounded-full border border-[#D9DDE8] px-4 py-2 text-[12px] font-semibold text-[#2A2D40] disabled:opacity-50"
+                        >
+                          수정
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onCancelPendingOrder(item)}
+                          disabled={actionLoadingOrderId === item.orderId}
+                          className="rounded-full border border-[#F2D8D7] px-4 py-2 text-[12px] font-semibold text-[#D95F59] disabled:opacity-50"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -306,38 +353,33 @@ const OrdersPage = () => {
   const [filledLoading, setFilledLoading] = useState(true);
   const [pendingError, setPendingError] = useState<string | null>(null);
   const [filledError, setFilledError] = useState<string | null>(null);
+  const [actionLoadingOrderId, setActionLoadingOrderId] = useState<number | null>(null);
+
+  const loadOrders = async () => {
+    const [ordersResult, executionsResult] = await Promise.allSettled([
+      getOrders(),
+      getOrderExecutions(),
+    ]);
+
+    if (ordersResult.status === "fulfilled") {
+      setOrders(ordersResult.value);
+      setPendingError(null);
+    } else {
+      setPendingError("미체결 주문을 불러오지 못했습니다.");
+    }
+    setPendingLoading(false);
+
+    if (executionsResult.status === "fulfilled") {
+      setFilledOrders(executionsResult.value);
+      setFilledError(null);
+    } else {
+      setFilledError("체결 내역을 불러오지 못했습니다.");
+    }
+    setFilledLoading(false);
+  };
 
   useEffect(() => {
-    let isMounted = true;
-
-    const loadOrders = async () => {
-      const [ordersResult, executionsResult] = await Promise.allSettled([
-        getOrders(),
-        getOrderExecutions(),
-      ]);
-
-      if (!isMounted) return;
-
-      if (ordersResult.status === "fulfilled") {
-        setOrders(ordersResult.value);
-      } else {
-        setPendingError("미체결 주문을 불러오지 못했습니다.");
-      }
-      setPendingLoading(false);
-
-      if (executionsResult.status === "fulfilled") {
-        setFilledOrders(executionsResult.value);
-      } else {
-        setFilledError("체결 주문을 불러오지 못했습니다.");
-      }
-      setFilledLoading(false);
-    };
-
     void loadOrders();
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
   const pendingRows = useMemo(
@@ -348,10 +390,7 @@ const OrdersPage = () => {
     [orders],
   );
 
-  const filledRows = useMemo(
-    () => filledOrders.map(toFilledOrder),
-    [filledOrders],
-  );
+  const filledRows = useMemo(() => filledOrders.map(toFilledOrder), [filledOrders]);
 
   const filteredPendingRows = useMemo(
     () => filterRows(pendingRows, searchFilter, periodFilter, sideFilter),
@@ -363,17 +402,70 @@ const OrdersPage = () => {
     [filledRows, searchFilter, periodFilter, sideFilter],
   );
 
+  const handleEditPendingOrder = async (order: OrderRow) => {
+    const quantityInput = window.prompt("수정할 주문 수량을 입력하세요.", String(order.quantity));
+    if (!quantityInput) return;
+    const quantity = Number(quantityInput);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      alert("수량은 1 이상이어야 합니다.");
+      return;
+    }
+
+    const priceInput = window.prompt(
+      "수정할 지정가를 입력하세요.",
+      String(order.requestedPrice ?? ""),
+    );
+    if (!priceInput) return;
+    const price = Number(priceInput);
+    if (!Number.isFinite(price) || price <= 0) {
+      alert("지정가는 1원 이상이어야 합니다.");
+      return;
+    }
+
+    try {
+      setActionLoadingOrderId(order.orderId);
+      const updated = await updateOrder(order.orderId, { quantity, price });
+      const filledImmediately = updated.status === "FILLED";
+      alert(
+        filledImmediately
+          ? "주문 수정 후 즉시 체결되었습니다."
+          : "미체결 주문이 수정되었습니다.",
+      );
+      await loadOrders();
+    } catch (error: any) {
+      alert(error?.response?.data?.message ?? "주문 수정에 실패했습니다.");
+    } finally {
+      setActionLoadingOrderId(null);
+    }
+  };
+
+  const handleCancelPendingOrder = async (order: OrderRow) => {
+    const confirmed = window.confirm("이 미체결 주문을 취소할까요?");
+    if (!confirmed) return;
+
+    try {
+      setActionLoadingOrderId(order.orderId);
+      const result = await cancelOrder(order.orderId);
+      alert(result.message || "주문이 취소되었습니다.");
+      await loadOrders();
+    } catch (error: any) {
+      alert(error?.response?.data?.message ?? "주문 취소에 실패했습니다.");
+    } finally {
+      setActionLoadingOrderId(null);
+    }
+  };
+
   return (
     <div className="min-h-[calc(100vh-74px)] bg-white">
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
-        title="주문내역"
+        title="주문 내역"
         leftContent={
           <button
             type="button"
             onClick={() => navigate("/invest/holdings")}
             className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
-            aria-label="뒤로가기"
+            aria-label="뒤로 가기"
           >
             <span
               className="h-5 w-5 bg-current"
@@ -439,6 +531,9 @@ const OrdersPage = () => {
             sideFilter={sideFilter}
             onChangePeriodFilter={setPeriodFilter}
             onChangeSideFilter={setSideFilter}
+            actionLoadingOrderId={actionLoadingOrderId}
+            onEditPendingOrder={handleEditPendingOrder}
+            onCancelPendingOrder={handleCancelPendingOrder}
           />
         ) : (
           <OrderRows
@@ -452,6 +547,9 @@ const OrdersPage = () => {
             sideFilter={sideFilter}
             onChangePeriodFilter={setPeriodFilter}
             onChangeSideFilter={setSideFilter}
+            actionLoadingOrderId={actionLoadingOrderId}
+            onEditPendingOrder={handleEditPendingOrder}
+            onCancelPendingOrder={handleCancelPendingOrder}
           />
         )}
       </main>

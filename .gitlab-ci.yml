@@ -325,8 +325,9 @@ deploy:
     - docker exec z-invest-nginx-proxy nginx -s reload
     - echo "Traffic successfully switched to $TARGET"
 
-    # 5. 구버전 삭제
-    - docker rm -f backend-$OLD frontend-$OLD ai-$OLD || true
+    # 5. 구버전 업데이트
+    - docker compose up -d backend-$OLD frontend-$OLD ai-$OLD
+
 
 ############################
 # NOTIFY
