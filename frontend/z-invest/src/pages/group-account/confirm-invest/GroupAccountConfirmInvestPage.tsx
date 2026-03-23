@@ -13,6 +13,9 @@ import {
 import { getMyProfile } from "@/shared/api/profile";
 import confirmIcon from "@/shared/assets/icons/confirm.svg";
 import { Button } from "@/shared/ui/button/Button";
+import {
+  isKoreanStockTradingTime,
+} from "@/shared/lib/market/tradingWindow";
 
 function parseVoteId(value: string | null) {
   if (!value) return null;
@@ -30,13 +33,27 @@ const GroupAccountConfirmInvestPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [tradingAvailable, setTradingAvailable] = useState(
+    isKoreanStockTradingTime(),
+  );
 
   const voteId = parseVoteId(searchParams.get("voteId"));
   const canConfirm =
     !!voteDetail &&
     !!userKey &&
     voteDetail.proposerUserKey !== "" &&
-    voteDetail.status === "AWAITING_EXECUTION_CONFIRM";
+    voteDetail.status === "AWAITING_EXECUTION_CONFIRM" &&
+    tradingAvailable;
+
+  useEffect(() => {
+    const syncTradingWindow = () => {
+      setTradingAvailable(isKoreanStockTradingTime());
+    };
+
+    syncTradingWindow();
+    const intervalId = window.setInterval(syncTradingWindow, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;

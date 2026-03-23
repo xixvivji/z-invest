@@ -224,6 +224,8 @@ public class GroupService {
                             .stockCode(vote.getStockCode())
                             .stockName(vote.getStockName())
                             .amount(vote.getAmount())
+                            .orderType(vote.getOrderType())
+                            .limitPrice(vote.getLimitPrice())
                             .status(vote.getStatus().name())
                             .proposerUserKey(vote.getProposerUserKey())
                             .agreedCount(agreedCount)

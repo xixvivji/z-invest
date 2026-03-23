@@ -13,8 +13,15 @@ import com.ssafy.backend.domain.group.repository.GroupMemberRepository;
 import com.ssafy.backend.domain.group.repository.GroupRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRecordRepository;
 import com.ssafy.backend.domain.group.repository.InvestVoteRepository;
+import com.ssafy.backend.domain.invest.order.entity.OrderType;
 import com.ssafy.backend.domain.member.repository.MemberRepository;
 import com.ssafy.backend.domain.notification.service.PushNotificationService;
+import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
+import com.ssafy.backend.domain.stock.entity.MarketType;
+import com.ssafy.backend.domain.stock.entity.Stock;
+import com.ssafy.backend.domain.stock.repository.StockRepository;
+import com.ssafy.backend.domain.stock.service.StockMarketDataService;
+import com.ssafy.backend.domain.stock.service.StockTradingWindowService;
 import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -31,12 +38,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j
 public class InvestVoteService {
+    private static final MarketType SERVICE_MARKET = MarketType.KOSPI;
 
     private final InvestVoteRepository investVoteRepository;
     private final InvestVoteRecordRepository investVoteRecordRepository;
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final MemberRepository memberRepository;
+    private final StockRepository stockRepository;
+    private final StockMarketDataService stockMarketDataService;
+    private final StockTradingWindowService stockTradingWindowService;
     private final SimpMessagingTemplate messagingTemplate;
     private final PushNotificationService pushNotificationService;
 
@@ -48,10 +59,14 @@ public class InvestVoteService {
             String stockCode,
             String stockName,
             Long amount,
+            OrderType orderType,
+            Long limitPrice,
             String reason
     ) {
         Group group = getActiveGroup(groupId);
         validateGroupMember(group, proposerUserKey);
+        OrderType normalizedOrderType = orderType == null ? OrderType.MARKET : orderType;
+        validateOrderType(normalizedOrderType, limitPrice);
 
         long balance = group.getCashBalance();
         if (balance < amount) {
@@ -66,6 +81,8 @@ public class InvestVoteService {
                         .stockCode(stockCode)
                         .stockName(stockName)
                         .amount(amount)
+                        .orderType(normalizedOrderType)
+                        .limitPrice(normalizedOrderType == OrderType.LIMIT ? limitPrice : null)
                         .reason(reason)
                         .status(VoteStatus.IN_PROGRESS)
                         .build()
@@ -80,6 +97,8 @@ public class InvestVoteService {
         payload.put("stockCode", stockCode);
         payload.put("stockName", stockName);
         payload.put("amount", amount);
+        payload.put("orderType", normalizedOrderType.name());
+        payload.put("limitPrice", normalizedOrderType == OrderType.LIMIT ? limitPrice : null);
         payload.put("reason", reason == null ? "" : reason);
         payload.put("proposer", proposerUserKey);
         payload.put("totalMembers", totalMembers);
@@ -271,6 +290,8 @@ public class InvestVoteService {
                 .stockCode(vote.getStockCode())
                 .stockName(vote.getStockName())
                 .amount(vote.getAmount())
+                .orderType(vote.getOrderType())
+                .limitPrice(vote.getLimitPrice())
                 .reason(vote.getReason() == null ? "" : vote.getReason())
                 .proposerUserKey(vote.getProposerUserKey())
                 .status(vote.getStatus().name())
@@ -354,14 +375,43 @@ public class InvestVoteService {
     }
 
     private void executeInvestment(InvestVote vote, Group group) {
+        if (!stockTradingWindowService.isTradingAvailableNow()) {
+            throw new IllegalStateException(stockTradingWindowService.getTradingWindowMessage());
+        }
+
+        Stock stock = stockRepository.findByCodeAndMarketAndActiveTrue(vote.getStockCode(), SERVICE_MARKET)
+                .orElseThrow(() -> new IllegalArgumentException("Stock not found for execution."));
+        StockPriceResponse currentPrice = stockMarketDataService.getCurrentPrice(stock);
+        long executionPrice = currentPrice.getCurrentPrice();
+        if (executionPrice <= 0L) {
+            throw new IllegalStateException("Failed to resolve current market price for group investment.");
+        }
+
+        if (vote.getOrderType() == OrderType.LIMIT) {
+            Long limitPrice = vote.getLimitPrice();
+            if (limitPrice == null || limitPrice <= 0L) {
+                throw new IllegalStateException("Limit group investment requires a valid price.");
+            }
+            if (executionPrice > limitPrice) {
+                throw new IllegalStateException("현재가가 지정가보다 높아 아직 체결할 수 없습니다.");
+            }
+        }
+
+        long affordableQuantity = vote.getAmount() / executionPrice;
+        if (affordableQuantity <= 0L) {
+            throw new IllegalStateException("현재가 기준으로 매수 가능한 수량이 없습니다.");
+        }
+
+        long executedAmount = affordableQuantity * executionPrice;
         long balance = group.getCashBalance();
-        if (balance < vote.getAmount()) {
+        if (balance < executedAmount) {
             throw new IllegalStateException("Not enough group cash balance at execution time. current balance: " + balance);
         }
 
-        group.setCashBalance(group.getCashBalance() - vote.getAmount());
+        group.setCashBalance(group.getCashBalance() - executedAmount);
         groupRepository.save(group);
 
+        vote.setAmount(executedAmount);
         vote.setStatus(VoteStatus.EXECUTED);
         vote.setCompletedAt(LocalDateTime.now());
         investVoteRepository.save(vote);
@@ -374,7 +424,9 @@ public class InvestVoteService {
                         "groupId", group.getId(),
                         "stockCode", vote.getStockCode(),
                         "stockName", vote.getStockName(),
-                        "amount", vote.getAmount(),
+                        "amount", executedAmount,
+                        "quantity", affordableQuantity,
+                        "executionPrice", executionPrice,
                         "cashBalance", group.getCashBalance(),
                         "status", vote.getStatus().name(),
                         "message", "The group investment was executed successfully."
@@ -426,6 +478,8 @@ public class InvestVoteService {
                 .stockCode(vote.getStockCode())
                 .stockName(vote.getStockName())
                 .amount(vote.getAmount())
+                .orderType(vote.getOrderType())
+                .limitPrice(vote.getLimitPrice())
                 .status(vote.getStatus().name())
                 .proposerUserKey(vote.getProposerUserKey())
                 .agreedCount(agreedCount)
@@ -441,6 +495,12 @@ public class InvestVoteService {
             return "PENDING";
         }
         return voteMap.get(userKey) ? "APPROVED" : "REJECTED";
+    }
+
+    private void validateOrderType(OrderType orderType, Long limitPrice) {
+        if (orderType == OrderType.LIMIT && (limitPrice == null || limitPrice <= 0L)) {
+            throw new IllegalArgumentException("Limit order requires a positive price.");
+        }
     }
 
     private void notifyGroupMembers(Group group, String event, String title, String body) {

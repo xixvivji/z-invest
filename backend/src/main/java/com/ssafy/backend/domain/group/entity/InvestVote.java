@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.group.entity;
 
 import com.ssafy.backend.domain.group.entity.enums.VoteStatus;
+import com.ssafy.backend.domain.invest.order.entity.OrderType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,6 +52,13 @@ public class InvestVote {
 
     @Column(nullable = false)
     private Long amount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private OrderType orderType = OrderType.MARKET;
+
+    private Long limitPrice;
 
     @Column(length = 500)
     private String reason;

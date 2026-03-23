@@ -37,6 +37,8 @@ export interface GroupHomeProposal {
   stockCode: string;
   stockName: string;
   amount: number;
+  orderType: "MARKET" | "LIMIT";
+  limitPrice: number | null;
   status: string;
   proposerUserKey: string;
   agreedCount: number;
@@ -52,6 +54,8 @@ export interface GroupInvestVoteSummary {
   stockCode: string;
   stockName: string;
   amount: number;
+  orderType: "MARKET" | "LIMIT";
+  limitPrice: number | null;
   status: string;
   proposerUserKey: string;
   agreedCount: number;
@@ -114,6 +118,8 @@ export interface CreateGroupInvestVoteRequest {
   stockCode: string;
   stockName: string;
   amount: number;
+  orderType: "MARKET" | "LIMIT";
+  limitPrice?: number | null;
   reason?: string;
 }
 
@@ -124,6 +130,8 @@ export interface CreateGroupInvestVoteResponse {
   stockCode: string;
   stockName: string;
   amount: number;
+  orderType: "MARKET" | "LIMIT";
+  limitPrice: number | null;
   status: string;
 }
 
@@ -142,6 +150,8 @@ export interface GroupVoteDetailResponse {
   stockCode: string;
   stockName: string;
   amount: number;
+  orderType: "MARKET" | "LIMIT";
+  limitPrice: number | null;
   reason: string;
   proposerUserKey: string;
   status: string;

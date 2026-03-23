@@ -24,6 +24,11 @@ import StockOrderBook from "@/widgets/stock-orderbook/StockOrderBook";
 import StockOrderForm from "@/widgets/stock-order-form/StockOrderForm";
 import BuySubmitBar from "@/features/tradeStock/BuySubmitBar";
 import AiTradeDecisionModal from "@/widgets/aiReport/AiTradeDecisionModal";
+import {
+  getKoreanStockTradingWindowMessage,
+  getNextKoreanTradingWindowLabel,
+  isKoreanStockTradingTime,
+} from "@/shared/lib/market/tradingWindow";
 
 type TradeLocationState = {
   stockCode?: string;
@@ -62,13 +67,38 @@ const StockBuySellPage = () => {
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
   const [stockPrice, setStockPrice] = useState<StockPrice | undefined>(undefined);
   const [mockMode, setMockMode] = useState<boolean | null>(null);
+  const [tradingAvailable, setTradingAvailable] = useState(
+    isKoreanStockTradingTime(),
+  );
+  const [tradingWindowMessage, setTradingWindowMessage] = useState(
+    getKoreanStockTradingWindowMessage(),
+  );
 
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
     fetch(`${apiBase}/market/status`)
       .then((r) => r.json())
-      .then((d) => setMockMode(d.mockMode))
+      .then((d) => {
+        setMockMode(d.mockMode);
+        if (typeof d.tradingAvailable === "boolean") {
+          setTradingAvailable(d.tradingAvailable);
+        }
+        if (typeof d.tradingWindowMessage === "string") {
+          setTradingWindowMessage(d.tradingWindowMessage);
+        }
+      })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const syncTradingWindow = () => {
+      setTradingAvailable(isKoreanStockTradingTime());
+      setTradingWindowMessage(getKoreanStockTradingWindowMessage());
+    };
+
+    syncTradingWindow();
+    const intervalId = window.setInterval(syncTradingWindow, 60_000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
   const toggleMockMode = async () => {
@@ -209,7 +239,12 @@ const StockBuySellPage = () => {
   const canSubmit =
     Boolean(stockCode) &&
     (orderType === "MARKET" || effectivePrice > 0) &&
-    (Number(quantity.replaceAll(",", "")) || 0) > 0;
+    (Number(quantity.replaceAll(",", "")) || 0) > 0 &&
+    tradingAvailable;
+
+  const submitHelperText = tradingAvailable
+    ? undefined
+    : `${tradingWindowMessage} ${getNextKoreanTradingWindowLabel()}`;
 
   const handleChangeMode = (nextMode: TradeMode) => {
     setMode(nextMode);
@@ -371,6 +406,8 @@ const StockBuySellPage = () => {
               <BuySubmitBar
                 mode={mode}
                 onClick={() => setIsTradeReportOpen(true)}
+                disabled={!canSubmit}
+                helperText={submitHelperText}
               />
             </div>
           </div>
