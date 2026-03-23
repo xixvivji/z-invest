@@ -7,6 +7,7 @@ import com.ssafy.backend.domain.group.dto.GroupFundRequest;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
 import com.ssafy.backend.domain.group.dto.GroupImageUpdateRequest;
 import com.ssafy.backend.domain.group.dto.GroupInvitationActionRequest;
+import com.ssafy.backend.domain.group.dto.GroupInvitationCancelRequest;
 import com.ssafy.backend.domain.group.dto.GroupInviteRequest;
 import com.ssafy.backend.domain.group.service.GroupService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -208,6 +209,11 @@ public class GroupController {
         return groupService.getMyPendingInvitations(userId);
     }
 
+    @GetMapping("/{groupId}/sent-invitations")
+    public Object getPendingSentInvitations(@PathVariable Long groupId, @RequestParam String leaderUserKey) {
+        return groupService.getPendingSentInvitations(leaderUserKey, groupId);
+    }
+
     @Operation(
             summary = "그룹 초대 수락",
             description = """
@@ -237,6 +243,15 @@ public class GroupController {
     ) {
         groupService.rejectInvitation(request.userKey(), invitationId);
         return Map.of("result", "rejected");
+    }
+
+    @PostMapping("/invitations/{invitationId}/cancel")
+    public Object cancelInvitation(
+            @PathVariable Long invitationId,
+            @Valid @RequestBody GroupInvitationCancelRequest request
+    ) {
+        groupService.cancelInvitation(request.leaderUserKey(), invitationId);
+        return Map.of("result", "canceled");
     }
 
     @Operation(

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type TouchEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
-import type { InviteFriendItem } from "@/pages/group-account/shared/groupAccountTypes";
+import type {
+  InviteFriendItem,
+  SentInviteItem,
+} from "@/pages/group-account/shared/groupAccountTypes";
 import {
   formatDate,
   formatDateTime,
@@ -24,7 +27,9 @@ import {
   getGroupHome,
   getGroupImagePresignedUrl,
   getGroupInviteCandidates,
+  getPendingSentGroupInvitations,
   inviteGroupMember,
+  cancelGroupInvitation,
   updateGroupImage,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
@@ -70,6 +75,7 @@ const GroupAccountHomePage = () => {
   const [inviteCandidates, setInviteCandidates] = useState<InviteFriendItem[]>(
     [],
   );
+  const [sentInvites, setSentInvites] = useState<SentInviteItem[]>([]);
   const [inviteSearchQuery, setInviteSearchQuery] = useState("");
   const [isInviting, setIsInviting] = useState(false);
   const [isUpdatingImage, setIsUpdatingImage] = useState(false);
@@ -226,6 +232,7 @@ const GroupAccountHomePage = () => {
     if (!inviteModalOpen) {
       setInviteSearchQuery("");
       setInviteCandidates([]);
+      setSentInvites([]);
       return;
     }
 
@@ -249,6 +256,34 @@ const GroupAccountHomePage = () => {
               avatarUrl: candidate.avatarUrl,
             })),
           );
+
+          if (currentGroup && userKey && currentGroup.leaderUserKey === userKey) {
+            const pendingInvitations = await getPendingSentGroupInvitations(
+              currentGroup.groupId,
+              userKey,
+            );
+
+            if (!isMounted) {
+              return;
+            }
+
+            setSentInvites(
+              pendingInvitations.map((invitation) => ({
+                invitationId: invitation.id,
+                id: invitation.inviteeUserId,
+                name: invitation.inviteeName || invitation.inviteeUserId,
+                handle:
+                  invitation.inviteeHandle || `@${invitation.inviteeUserId}`,
+                avatarUrl: invitation.inviteeAvatarUrl,
+              })),
+            );
+            setInvitedIds(
+              pendingInvitations.map((invitation) => invitation.inviteeUserId),
+            );
+          } else {
+            setSentInvites([]);
+            setInvitedIds([]);
+          }
         } catch (error) {
           if (!isMounted) {
             return;
@@ -256,6 +291,8 @@ const GroupAccountHomePage = () => {
 
           console.error(error);
           setInviteCandidates([]);
+          setSentInvites([]);
+          setInvitedIds([]);
         }
       })();
     }, 300);
@@ -264,7 +301,7 @@ const GroupAccountHomePage = () => {
       isMounted = false;
       window.clearTimeout(timeoutId);
     };
-  }, [inviteModalOpen, inviteSearchQuery]);
+  }, [currentGroup, inviteModalOpen, inviteSearchQuery, userKey]);
 
   const changeGroup = (groupId: number) => {
     setCurrentGroupId(groupId);
@@ -315,6 +352,19 @@ const GroupAccountHomePage = () => {
       });
 
       setInvitedIds((prev) => [...prev, friendId]);
+      const pendingInvitations = await getPendingSentGroupInvitations(
+        currentGroup.groupId,
+        userKey,
+      );
+      setSentInvites(
+        pendingInvitations.map((invitation) => ({
+          invitationId: invitation.id,
+          id: invitation.inviteeUserId,
+          name: invitation.inviteeName || invitation.inviteeUserId,
+          handle: invitation.inviteeHandle || `@${invitation.inviteeUserId}`,
+          avatarUrl: invitation.inviteeAvatarUrl,
+        })),
+      );
       setSuccessMessage("초대를 보냈습니다.");
     } catch (error: unknown) {
       console.error(error);
@@ -329,6 +379,56 @@ const GroupAccountHomePage = () => {
           ? (error as { response: { data: { message: string } } }).response.data
               .message
           : "초대 요청에 실패했습니다. 잠시 후 다시 시도해주세요.";
+
+      setErrorMessage(message);
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+  const handleCancelInvite = async (invitationId: number) => {
+    if (!currentGroup || !userKey || isInviting) {
+      return;
+    }
+
+    try {
+      setIsInviting(true);
+      setErrorMessage("");
+      setSuccessMessage("");
+
+      await cancelGroupInvitation(invitationId, { leaderUserKey: userKey });
+
+      const pendingInvitations = await getPendingSentGroupInvitations(
+        currentGroup.groupId,
+        userKey,
+      );
+
+      setSentInvites(
+        pendingInvitations.map((invitation) => ({
+          invitationId: invitation.id,
+          id: invitation.inviteeUserId,
+          name: invitation.inviteeName || invitation.inviteeUserId,
+          handle: invitation.inviteeHandle || `@${invitation.inviteeUserId}`,
+          avatarUrl: invitation.inviteeAvatarUrl,
+        })),
+      );
+      setInvitedIds(
+        pendingInvitations.map((invitation) => invitation.inviteeUserId),
+      );
+      setSuccessMessage("보낸 초대를 취소했습니다.");
+    } catch (error: unknown) {
+      console.error(error);
+
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: unknown }).response === "object" &&
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message
+          ? (error as { response: { data: { message: string } } }).response.data
+              .message
+          : "초대 취소 중 오류가 발생했습니다.";
 
       setErrorMessage(message);
     } finally {
@@ -861,10 +961,14 @@ const GroupAccountHomePage = () => {
       <InviteMembersModal
         open={inviteModalOpen}
         friends={inviteCandidates}
+        sentInvites={sentInvites}
         invitedIds={invitedIds}
         memberIds={currentGroupDetail?.members.map((member) => member.userId) ?? []}
         onToggleInvite={(friendId) => {
           void toggleInvite(friendId);
+        }}
+        onCancelInvite={(invitationId) => {
+          void handleCancelInvite(invitationId);
         }}
         onSearchChange={setInviteSearchQuery}
         onClose={() => {
