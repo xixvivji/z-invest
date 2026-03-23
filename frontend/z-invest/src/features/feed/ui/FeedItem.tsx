@@ -129,7 +129,18 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
 
     let cancelled = false;
 
-    getShortformAiReport(id)
+    const loadReport = async () => {
+      const reportData = await getShortformAiReport(id);
+      const missingRiskNewsUrl = reportData.riskNews?.some((item) => !item.url);
+
+      if (missingRiskNewsUrl) {
+        return getShortformAiReport(id, true);
+      }
+
+      return reportData;
+    };
+
+    loadReport()
       .then((reportData) => {
         if (!cancelled) {
           setRemoteAiReportData(reportData);

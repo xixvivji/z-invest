@@ -56,6 +56,9 @@ class ShortformGenerateRequest(BaseModel):
     stockName: str | None = ""
     title: str | None = ""
     aiSummary: str | None = ""
+    sttSummary1: str | None = ""
+    sttSummary2: str | None = ""
+    sttSummary3: str | None = ""
     sector: str | None = ""
     currentPrice: int | None = 0
     changeRate: float | None = None
@@ -136,6 +139,7 @@ class RiskNewsItem(BaseModel):
     source: str
     publishedAt: str
     tone: str
+    url: str | None = ""
 
 
 class ShortformReportResponse(BaseModel):

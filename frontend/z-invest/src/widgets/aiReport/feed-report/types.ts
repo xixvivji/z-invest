@@ -17,6 +17,7 @@ export interface AiRiskNewsItem {
   source: string;
   publishedAt: string;
   tone: "positive" | "negative";
+  url?: string;
 }
 
 export interface FeedAiReportData {

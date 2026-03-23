@@ -2,6 +2,9 @@ import type { ShortformAiReportResponse } from "@/shared/api/ai-report";
 import { samsungFeedAiReportMock } from "./mockAiReport";
 import type { FeedAiReportData } from "./types";
 
+const SHORTFORM_BEGINNER_ANALYSIS_TITLE = "종목 심층 분석 (초보자용)";
+const SHORTFORM_RISK_NEWS_TITLE = "최신 뉴스 & 리스크";
+
 interface BuildFeedAiReportDataOptions {
   reportData?: ShortformAiReportResponse;
   stockName?: string;
@@ -38,6 +41,12 @@ function buildStockLabel(stockName?: string, stockCode?: string) {
   return samsungFeedAiReportMock.stockLabel;
 }
 
+function filterIndicatorCards(
+  cards: FeedAiReportData["indicatorCards"] | undefined,
+) {
+  return (cards ?? []).filter((card) => !card.title.includes("숏폼 반응"));
+}
+
 export function buildFeedAiReportData({
   reportData,
   stockName,
@@ -54,20 +63,15 @@ export function buildFeedAiReportData({
     stockLabel:
       reportData?.stockLabel ?? buildStockLabel(stockName, stockCode),
     videoSummary:
-      reportData?.videoSummary && reportData.videoSummary.length > 0
-        ? reportData.videoSummary
-        : normalizedVideoSummaries.length > 0
-          ? normalizedVideoSummaries.map((text) => ({ text }))
-          : [{ text: getFallbackVideoSummaryText(sttStatus) }],
-    beginnerAnalysisTitle:
-      reportData?.beginnerAnalysisTitle ??
-      samsungFeedAiReportMock.beginnerAnalysisTitle,
+      normalizedVideoSummaries.length > 0
+        ? normalizedVideoSummaries.map((text) => ({ text }))
+        : [{ text: getFallbackVideoSummaryText(sttStatus) }],
+    beginnerAnalysisTitle: SHORTFORM_BEGINNER_ANALYSIS_TITLE,
     indicatorCards:
-      reportData?.indicatorCards && reportData.indicatorCards.length > 0
-        ? reportData.indicatorCards
-        : samsungFeedAiReportMock.indicatorCards,
-    riskNewsTitle:
-      reportData?.riskNewsTitle ?? samsungFeedAiReportMock.riskNewsTitle,
+      filterIndicatorCards(reportData?.indicatorCards).length > 0
+        ? filterIndicatorCards(reportData?.indicatorCards)
+        : filterIndicatorCards(samsungFeedAiReportMock.indicatorCards),
+    riskNewsTitle: SHORTFORM_RISK_NEWS_TITLE,
     riskNews:
       reportData?.riskNews && reportData.riskNews.length > 0
         ? reportData.riskNews
