@@ -18,7 +18,7 @@ const profileMenuItems = [
     id: "support",
     label: "고객센터",
     icon: "center" as const,
-    onClick: () => {},
+    onClick: (navigate: ReturnType<typeof useNavigate>) => navigate("/faq"),
   },
   {
     id: "settings",

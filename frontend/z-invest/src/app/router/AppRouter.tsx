@@ -77,6 +77,9 @@ import InvestmentTestResultPage from "@/pages/investment-test/result/InvestmentT
 // admin
 import AdminLoginPage from "@/pages/admin/AdminLoginPage";
 
+// faq
+import FaqPage from "@/pages/faq/FaqPage";
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -107,6 +110,7 @@ export function AppRouter() {
 
         {/* Header Layout */}
         <Route element={<HeaderLayout />}>
+          <Route path="/faq" element={<FaqPage />} />
           {/* account open */}
           <Route
             path="/account-open/step1"
