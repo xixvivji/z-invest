@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
       }
 
       localStorage.setItem("accessToken", data.token);
-      navigate("/admin");
+      navigate("/faq");
     } catch (error) {
       console.error(error);
       alert("서버 오류가 발생했습니다.");
