@@ -3,12 +3,12 @@
 -- 1. 질문(Question) 데이터 삽입
 -- axis: risk(위험선호), longTerm(장기투자), tech(기술친화), dividend(배당선호), social(사회공헌), market(시장민감)
 INSERT INTO investment_question (id, axis, content, sequence) VALUES 
-(1, 'risk', '급격한 시장 변동이 있을 때,\n당신의 반응은?', 1),
-(2, 'longTerm', '주식 투자 시 선호하는\n보유 기간은?', 2),
-(3, 'tech', '새로운 IT 기술이 출시되면\n어떤 생각이 드나요?', 3),
-(4, 'dividend', '투자의 주된 목적은\n무엇인가요?', 4),
-(5, 'social', '투자할 기업을 고를 때\nESG(사회적 가치)는?', 5),
-(6, 'market', '매일 뉴스나 지표를\n얼마나 확인하시나요?', 6);
+(1, 'risk', '급격한 시장 변동이 있을 때, 당신의 반응은?', 1),
+(2, 'longTerm', '주식 투자 시 선호하는 보유 기간은?', 2),
+(3, 'tech', '새로운 IT 기술이 출시되면 어떤 생각이 드나요?', 3),
+(4, 'dividend', '투자의 주된 목적은 무엇인가요?', 4),
+(5, 'social', '투자할 기업을 고를 때 ESG(사회적 가치)는?', 5),
+(6, 'market', '매일 뉴스나 지표를 얼마나 확인하시나요?', 6);
 
 -- 2. 선택지(Option) 데이터 삽입
 -- 위험선호 (Question 1)
