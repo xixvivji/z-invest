@@ -6,17 +6,24 @@ import com.ssafy.backend.domain.aireport.dto.TradeReportResponse;
 import com.ssafy.backend.global.config.AiReportProperties;
 import com.ssafy.backend.global.exception.ServiceUnavailableException;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
-@RequiredArgsConstructor
 public class AiReportClient {
     private final RestTemplate restTemplate;
     private final AiReportProperties aiReportProperties;
+
+    public AiReportClient(
+            @Qualifier("aiReportRestTemplate") RestTemplate restTemplate,
+            AiReportProperties aiReportProperties
+    ) {
+        this.restTemplate = restTemplate;
+        this.aiReportProperties = aiReportProperties;
+    }
 
     public TradeReportResponse generateTradeReport(TradeGenerateRequest request) {
         return post("/ai/reports/trade", request, TradeReportResponse.class);

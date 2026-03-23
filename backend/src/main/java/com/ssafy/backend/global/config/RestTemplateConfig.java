@@ -9,12 +9,28 @@ import org.springframework.web.client.RestTemplate;
 
 @Configuration
 public class RestTemplateConfig {
+    private final AiReportProperties aiReportProperties;
+
+    public RestTemplateConfig(AiReportProperties aiReportProperties) {
+        this.aiReportProperties = aiReportProperties;
+    }
 
     @Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout((int) Duration.ofSeconds(5).toMillis());
         requestFactory.setReadTimeout((int) Duration.ofSeconds(20).toMillis());
+
+        return builder
+                .requestFactory(() -> requestFactory)
+                .build();
+    }
+
+    @Bean("aiReportRestTemplate")
+    public RestTemplate aiReportRestTemplate(RestTemplateBuilder builder) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout((int) Duration.ofSeconds(aiReportProperties.getConnectTimeoutSeconds()).toMillis());
+        requestFactory.setReadTimeout((int) Duration.ofSeconds(aiReportProperties.getReadTimeoutSeconds()).toMillis());
 
         return builder
                 .requestFactory(() -> requestFactory)
