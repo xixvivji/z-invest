@@ -166,6 +166,10 @@ export function AppRouter() {
             path="/account/settings/limit"
             element={<ChangeTransferLimitPage />}
           />
+          <Route
+            path="/account/settings/limit/:accountId"
+            element={<ChangeTransferLimitPage />}
+          />
 
           {/* transfer */}
           <Route path="/transfer/select" element={<TransferSelectPage />} />

@@ -3,6 +3,7 @@ package com.ssafy.backend.domain.account.service;
 import com.ssafy.backend.domain.account.client.SsafyDemandDepositClient;
 import com.ssafy.backend.domain.account.dto.AccountManagementResponse;
 import com.ssafy.backend.domain.account.dto.AccountSummaryResponse;
+import com.ssafy.backend.domain.account.dto.TransferLimitResponse;
 import com.ssafy.backend.domain.account.dto.TransferCompletionResponse;
 import com.ssafy.backend.domain.account.dto.TransferRecentRecipientResponse;
 import com.ssafy.backend.domain.account.dto.TransferRecentTransactionResponse;
@@ -109,6 +110,39 @@ public class DemandDepositService {
                 .accountType(account.getAccountType().name())
                 .currency(account.getCurrency())
                 .balance(loadBalance(userKey, accountNo))
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    public TransferLimitResponse getTransferLimit(String userKey, String accountNo) {
+        Account account = getOwnedAccount(userKey, accountNo);
+        Map<String, Object> response = client.getAccount(userKey, accountNo);
+        Object rec = client.getRec(response);
+
+        String oneTimeTransferLimit = "";
+        String dailyTransferLimit = "";
+        if (rec instanceof Map<?, ?> rawMap) {
+            Map<String, Object> recMap = (Map<String, Object>) rawMap;
+            oneTimeTransferLimit = firstString(
+                    recMap,
+                    "oneTimeTransferLimit",
+                    "singleTransactionLimit",
+                    "perTransactionLimit",
+                    "onceTransferLimit"
+            );
+            dailyTransferLimit = firstString(
+                    recMap,
+                    "dailyTransferLimit",
+                    "oneDayTransferLimit",
+                    "dayTransferLimit"
+            );
+        }
+
+        return TransferLimitResponse.builder()
+                .accountNo(account.getAccountNo())
+                .accountName(account.getAccountName())
+                .oneTimeTransferLimit(oneTimeTransferLimit == null ? "" : oneTimeTransferLimit)
+                .dailyTransferLimit(dailyTransferLimit == null ? "" : dailyTransferLimit)
                 .build();
     }
 

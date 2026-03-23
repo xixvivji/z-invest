@@ -91,6 +91,12 @@ public class DemandDepositController {
         return service.getAccountManagement(userKey, accountNo);
     }
 
+    @Operation(summary = "이체 한도 조회", description = "선택한 계좌의 현재 1회/1일 이체 한도를 조회합니다.")
+    @GetMapping("/ui/accounts/{accountNo}/transfer-limit")
+    public Object getTransferLimit(@RequestParam String userKey, @PathVariable String accountNo) {
+        return service.getTransferLimit(userKey, accountNo);
+    }
+
     @Operation(summary = "계좌 별칭 변경", description = "로컬 DB에 저장된 계좌 별칭을 변경합니다.")
     @PatchMapping("/ui/accounts/{accountNo}/nickname")
     public Object updateAccountNickname(

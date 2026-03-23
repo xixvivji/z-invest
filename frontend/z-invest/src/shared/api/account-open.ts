@@ -38,6 +38,19 @@ export interface UpdateAccountNicknameParams {
   accountName: string;
 }
 
+export interface TransferLimitResponse {
+  accountNo: string;
+  accountName: string;
+  oneTimeTransferLimit: string;
+  dailyTransferLimit: string;
+}
+
+export interface UpdateTransferLimitParams {
+  accountNo: string;
+  oneTimeTransferLimit: string;
+  dailyTransferLimit: string;
+}
+
 export interface DemandDepositAccountSummary {
   id: number;
   accountNo: string;
@@ -244,6 +257,77 @@ export const updateAccountNickname = async ({
       {
         userKey,
         accountName: normalizedAccountName,
+      },
+    );
+
+    return data;
+  } catch (error) {
+    const message = getAccountOpenErrorMessage(error);
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw error;
+  }
+};
+
+export const getTransferLimit = async (accountNo: string) => {
+  const normalizedAccountNo = accountNo.trim();
+
+  if (!normalizedAccountNo) {
+    throw new Error("Account number is required.");
+  }
+
+  try {
+    const userKey = await getOrProvisionAccountOpenUserKey();
+    const { data } = await base.get<TransferLimitResponse>(
+      `/demand-deposit/ui/accounts/${encodeURIComponent(normalizedAccountNo)}/transfer-limit`,
+      {
+        params: { userKey },
+      },
+    );
+
+    return data;
+  } catch (error) {
+    const message = getAccountOpenErrorMessage(error);
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw error;
+  }
+};
+
+export const updateTransferLimit = async ({
+  accountNo,
+  oneTimeTransferLimit,
+  dailyTransferLimit,
+}: UpdateTransferLimitParams) => {
+  const normalizedAccountNo = accountNo.trim();
+  const normalizedOneTimeLimit = oneTimeTransferLimit.replace(/[^\d]/g, "");
+  const normalizedDailyLimit = dailyTransferLimit.replace(/[^\d]/g, "");
+
+  if (!normalizedAccountNo) {
+    throw new Error("Account number is required.");
+  }
+
+  if (!normalizedOneTimeLimit) {
+    throw new Error("One-time transfer limit is required.");
+  }
+
+  if (!normalizedDailyLimit) {
+    throw new Error("Daily transfer limit is required.");
+  }
+
+  try {
+    const userKey = await getOrProvisionAccountOpenUserKey();
+    const { data } = await base.post(
+      "/demand-deposit/account/transfer-limit",
+      {
+        userKey,
+        accountNo: normalizedAccountNo,
+        oneTimeTransferLimit: normalizedOneTimeLimit,
+        dailyTransferLimit: normalizedDailyLimit,
       },
     );
 
