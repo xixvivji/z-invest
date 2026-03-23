@@ -1,40 +1,146 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
+const ACCESS_TOKEN_KEY = "accessToken";
+const REFRESH_TOKEN_KEY = "refreshToken";
+
+type RefreshTokenResponse = {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  userId: number;
+  email: string;
+  name: string;
+};
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
+
+let refreshRequest: Promise<string | null> | null = null;
 
 const base = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "/api", // 환경변수 우선, 없으면 /api
+  baseURL: API_BASE_URL,
   timeout: 10000,
 });
 
-// 요청 인터셉터: accessToken이 있으면 Authorization 헤더 자동 추가
+const refreshClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+});
+
+const clearStoredTokens = () => {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+};
+
+const isAuthPage = () => {
+  const pathname = window.location.pathname;
+
+  return (
+    pathname === "/login" ||
+    pathname === "/admin/login" ||
+    pathname === "/"
+  );
+};
+
+const redirectToLogin = () => {
+  if (!isAuthPage()) {
+    window.location.href = "/login";
+  }
+};
+
+const setAuthorizationHeader = (
+  config: Pick<RetryableRequestConfig, "headers">,
+  accessToken: string,
+) => {
+  const nextHeaders = config.headers ?? {};
+  (nextHeaders as Record<string, string>).Authorization =
+    `Bearer ${accessToken}`;
+  config.headers = nextHeaders;
+};
+
+const requestNewAccessToken = async (): Promise<string | null> => {
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+
+  if (!refreshToken) {
+    return null;
+  }
+
+  const { data } = await refreshClient.post<RefreshTokenResponse>(
+    "v1/auth/refresh",
+    { refreshToken },
+  );
+
+  if (!data?.accessToken || !data?.refreshToken) {
+    return null;
+  }
+
+  localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+
+  return data.accessToken;
+};
+
+const getRefreshedAccessToken = async () => {
+  if (!refreshRequest) {
+    refreshRequest = requestNewAccessToken().finally(() => {
+      refreshRequest = null;
+    });
+  }
+
+  return refreshRequest;
+};
+
 base.interceptors.request.use(
   (config) => {
-    const accessToken = localStorage.getItem("accessToken");
+    const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+
     if (accessToken) {
-      config.headers = config.headers || {};
-      config.headers["Authorization"] = `Bearer ${accessToken}`;
+      setAuthorizationHeader(config, accessToken);
     }
+
     return config;
   },
   (error) => Promise.reject(error),
 );
 
-// 응답 인터셉터: 401 응답 시 만료된 토큰 제거 후 로그인 페이지로 이동
 base.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("refreshToken");
-      const pathname = window.location.pathname;
-      const isAuthPage =
-        pathname === "/login" ||
-        pathname === "/admin/login" ||
-        pathname === "/";
+  async (error) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const requestUrl = originalRequest?.url ?? "";
+    const isRefreshRequest =
+      typeof requestUrl === "string" && requestUrl.includes("v1/auth/refresh");
 
-      if (!isAuthPage) {
-        window.location.href = "/login";
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isRefreshRequest
+    ) {
+      originalRequest._retry = true;
+
+      try {
+        const nextAccessToken = await getRefreshedAccessToken();
+
+        if (nextAccessToken) {
+          setAuthorizationHeader(originalRequest, nextAccessToken);
+          return base(originalRequest);
+        }
+      } catch {
+        clearStoredTokens();
+        redirectToLogin();
+        return Promise.reject(error);
       }
+
+      clearStoredTokens();
+      redirectToLogin();
+    } else if (error.response?.status === 401) {
+      clearStoredTokens();
+      redirectToLogin();
     }
+
     return Promise.reject(error);
   },
 );

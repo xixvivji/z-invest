@@ -1,28 +1,72 @@
+import { isAxiosError } from "axios";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import {
-  followUser,
-  getPublicProfile,
-  unfollowUser,
-  type ProfileResponse,
-} from "@/shared/api/profile";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import type { ShortformProfileItemResponse } from "@/entities/shortform/model/shortform";
 import {
   getPublicPortfolioDashboard,
   getPublicPortfolioSummary,
   type PortfolioDashboardResponse,
   type PortfolioSummaryResponse,
 } from "@/shared/api/portfolio";
+import {
+  followUser,
+  getPublicProfile,
+  unfollowUser,
+  type ProfileResponse,
+} from "@/shared/api/profile";
+import { fetchUserProfileShortforms } from "@/shared/api/shortform";
+import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
 type TabId = "feed" | "portfolio";
 
+type UserProfileShortformCard = {
+  id: string;
+  thumbnail: string | null;
+  viewsText: string;
+};
+
+const PUBLIC_PROFILE_SHORTFORM_PAGE_SIZE = 12;
+const profileNumberFormatter = new Intl.NumberFormat("ko-KR");
+
 function parseAppUserId(value: string | null): number | null {
   if (!value) return null;
+
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function formatCount(value: number) {
+  return profileNumberFormatter.format(value);
+}
+
+function mapShortformCard(
+  item: ShortformProfileItemResponse,
+): UserProfileShortformCard {
+  return {
+    id: item.shortformId,
+    thumbnail: item.thumbnailUrl || null,
+    viewsText: formatCount(item.viewCount),
+  };
+}
+
+function getApiErrorMessage(error: unknown, fallbackMessage: string) {
+  if (
+    isAxiosError<{ message?: string }>(error) &&
+    typeof error.response?.data?.message === "string"
+  ) {
+    return error.response.data.message;
+  }
+
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+
+  return fallbackMessage;
+}
+
 const UserProfilePage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabId>("portfolio");
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [summary, setSummary] = useState<PortfolioSummaryResponse | null>(null);
@@ -32,6 +76,11 @@ const UserProfilePage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isFollowSubmitting, setIsFollowSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [feedItems, setFeedItems] = useState<UserProfileShortformCard[]>([]);
+  const [isFeedLoading, setIsFeedLoading] = useState(false);
+  const [feedErrorMessage, setFeedErrorMessage] = useState("");
+  const [feedInitialized, setFeedInitialized] = useState(false);
+  const [hasMoreFeedItems, setHasMoreFeedItems] = useState(false);
 
   const appUserId = parseAppUserId(searchParams.get("appUserId"));
 
@@ -57,6 +106,7 @@ const UserProfilePage = () => {
           ]);
 
         if (!mounted) return;
+
         setProfile(profileResponse.data);
         setSummary(summaryResponse);
         setDashboard(dashboardResponse);
@@ -72,10 +122,61 @@ const UserProfilePage = () => {
     };
 
     void load();
+
     return () => {
       mounted = false;
     };
   }, [appUserId]);
+
+  useEffect(() => {
+    setFeedItems([]);
+    setIsFeedLoading(false);
+    setFeedErrorMessage("");
+    setFeedInitialized(false);
+    setHasMoreFeedItems(false);
+  }, [appUserId]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadFeed = async () => {
+      if (!appUserId || activeTab !== "feed" || feedInitialized || isFeedLoading) {
+        return;
+      }
+
+      try {
+        setIsFeedLoading(true);
+        setFeedErrorMessage("");
+
+        const response = await fetchUserProfileShortforms({
+          userId: appUserId,
+          size: PUBLIC_PROFILE_SHORTFORM_PAGE_SIZE,
+        });
+
+        if (!mounted) return;
+
+        setFeedItems(response.data.items.map(mapShortformCard));
+        setHasMoreFeedItems(Boolean(response.data.hasMore));
+      } catch (error) {
+        console.error(error);
+        if (!mounted) return;
+        setFeedErrorMessage(
+          getApiErrorMessage(error, "상대방 피드를 불러오지 못했습니다."),
+        );
+      } finally {
+        if (mounted) {
+          setIsFeedLoading(false);
+          setFeedInitialized(true);
+        }
+      }
+    };
+
+    void loadFeed();
+
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, appUserId, feedInitialized, isFeedLoading]);
 
   const topHoldingNames = useMemo(
     () => dashboard?.topHoldings.slice(0, 3).map((item) => item.stockName) ?? [],
@@ -109,6 +210,15 @@ const UserProfilePage = () => {
     } finally {
       setIsFollowSubmitting(false);
     }
+  };
+
+  const handleFeedCardClick = (shortformId: string) => {
+    navigate("/feed", {
+      state: {
+        initialShortformId: shortformId,
+        initialFeedTab: "RECOMMEND",
+      },
+    });
   };
 
   if (isLoading) {
@@ -239,13 +349,65 @@ const UserProfilePage = () => {
           </section>
 
           {activeTab === "feed" ? (
-            <section className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50 px-5 py-10 text-center">
-              <h3 className="text-[16px] font-semibold text-slate-900">
-                피드 화면은 추후 연결 예정입니다
-              </h3>
-              <p className="mt-2 text-[13px] leading-6 text-slate-500">
-                공개 프로필과 포트폴리오 API는 연결되어 있고, 피드는 다음 단계에서 이어붙이면 됩니다.
-              </p>
+            <section className="space-y-4 pt-5">
+              {isFeedLoading ? (
+                <div className="grid grid-cols-2 gap-4">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="aspect-[9/16] animate-pulse rounded-2xl bg-[#edf0f6]"
+                    />
+                  ))}
+                </div>
+              ) : null}
+
+              {!isFeedLoading && feedErrorMessage ? (
+                <article className="rounded-[22px] border border-[#f1d4d4] bg-[#fff7f7] px-5 py-4 text-center">
+                  <p className="text-[14px] font-semibold text-[#bf4d4d]">
+                    상대방 피드를 불러오지 못했습니다.
+                  </p>
+                  <p className="mt-2 text-[12px] leading-5 text-[#8f6161]">
+                    {feedErrorMessage}
+                  </p>
+                </article>
+              ) : null}
+
+              {!isFeedLoading &&
+              !feedErrorMessage &&
+              feedInitialized &&
+              feedItems.length === 0 ? (
+                <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-5 py-6 text-center">
+                  <p className="text-[14px] font-semibold text-[#4a4f63]">
+                    아직 업로드한 영상이 없습니다.
+                  </p>
+                </article>
+              ) : null}
+
+              {!isFeedLoading && !feedErrorMessage && feedItems.length > 0 ? (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    {feedItems.map((card) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => handleFeedCardClick(card.id)}
+                        className="block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-2xl"
+                        aria-label="숏폼 재생하기"
+                      >
+                        <FeedCard
+                          thumbnail={card.thumbnail}
+                          views={card.viewsText}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  {hasMoreFeedItems ? (
+                    <p className="text-center text-[12px] font-medium text-[#8e92a1]">
+                      더 많은 영상이 다음 페이지에 남아 있습니다.
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
             </section>
           ) : (
             <section className="space-y-4 pt-5">

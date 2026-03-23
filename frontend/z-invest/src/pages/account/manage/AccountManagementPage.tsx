@@ -1,9 +1,10 @@
 import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import changeLimitIcon from "@/shared/assets/icons/change_limit.svg";
 import deleteAddressIcon from "@/shared/assets/icons/delete_address.svg";
 import passwordIcon from "@/shared/assets/icons/password.svg";
+import { closeDemandDepositAccount } from "@/shared/api/account-open";
 import { getMyProfile, type ProfileResponse } from "@/shared/api/profile";
 import type { ApiResponse } from "@/shared/type/api";
 
@@ -21,6 +22,7 @@ type AccountManagementViewModel = {
   kind: AccountManagementCardKind;
   name: string;
   badge: string;
+  rawAccountNumber: string;
   accountNumber: string;
   supportText: string;
   valueLabel: string;
@@ -146,6 +148,7 @@ const buildAccountItems = (
       kind: "primary",
       name: profile.primaryAccount.accountName || "대표 계좌",
       badge: profile.primaryAccount.accountType || "대표",
+      rawAccountNumber: profile.primaryAccount.accountNo,
       accountNumber: formatAccountNumber(profile.primaryAccount.accountNo),
       supportText: "연결된 입출금 대표 계좌",
       valueLabel: "잔액",
@@ -159,6 +162,7 @@ const buildAccountItems = (
       kind: "investment",
       name: profile.investmentAccount.investmentAccountName || "투자 계좌",
       badge: formatInvestmentStatus(profile.investmentAccount.status),
+      rawAccountNumber: profile.investmentAccount.investmentAccountNo,
       accountNumber: formatAccountNumber(
         profile.investmentAccount.investmentAccountNo,
       ),
@@ -228,9 +232,13 @@ function MenuIcon({
 }
 
 const AccountManagementPage = () => {
+  const navigate = useNavigate();
   const { accountId } = useParams();
   const [profileState, setProfileState] =
     useState<LoadableState<ProfileResponse>>(initialProfileState);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const [closeSuccess, setCloseSuccess] = useState<string | null>(null);
+  const [isClosingAccount, setIsClosingAccount] = useState(false);
 
   const requestedAccountId = isAccountManagementAccountId(accountId)
     ? accountId
@@ -284,6 +292,46 @@ const AccountManagementPage = () => {
     return accountItems[0];
   }, [accountItems, requestedAccountId]);
 
+  const handleCloseAccount = async () => {
+    if (!selectedAccount || isClosingAccount) {
+      return;
+    }
+
+    setCloseError(null);
+    setCloseSuccess(null);
+
+    if (selectedAccount.kind !== "primary") {
+      setCloseError("입출금 대표 계좌만 해지할 수 있습니다.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "계좌를 해지할까요? 잔액이 남아 있으면 먼저 다른 계좌로 옮겨 주세요.",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setIsClosingAccount(true);
+
+      const response = await closeDemandDepositAccount({
+        accountNo: selectedAccount.rawAccountNumber,
+      });
+
+      setCloseSuccess(
+        response.responseMessage || "계좌 해지가 완료되었습니다.",
+      );
+      await loadProfile();
+      navigate("/account/manage", { replace: true });
+    } catch (error) {
+      setCloseError(getErrorMessage(error));
+    } finally {
+      setIsClosingAccount(false);
+    }
+  };
+
   const cardTheme =
     selectedAccount?.kind === "investment"
       ? {
@@ -307,6 +355,18 @@ const AccountManagementPage = () => {
 
   return (
     <section className="h-[calc(100dvh-56px)] overflow-y-auto bg-white px-5 pb-10 pt-8">
+      {closeSuccess ? (
+        <section className="mb-6 rounded-[20px] border border-[#D6ECD6] bg-[#F5FFF5] px-5 py-4 text-[14px] font-medium text-[#4B8F55] shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
+          {closeSuccess}
+        </section>
+      ) : null}
+
+      {closeError ? (
+        <section className="mb-6 rounded-[20px] border border-[#F1D4D4] bg-[#FFF7F7] px-5 py-4 text-[14px] font-medium text-[#BF4D4D] shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
+          {closeError}
+        </section>
+      ) : null}
+
       {profileState.loading ? (
         <section className="rounded-[20px] border border-[#E5E7EF] bg-gray-100 px-6 py-5 shadow-[0_8px_18px_rgba(31,35,52,0.03)]">
           <div className="h-7 w-40 animate-pulse rounded-full bg-white/80" />
@@ -411,13 +471,27 @@ const AccountManagementPage = () => {
       <div className="mt-10 border-t border-[#E8EAF0] pt-10">
         <button
           type="button"
-          className="inline-flex items-center gap-3 text-[17px] font-normal text-red"
+          onClick={() => {
+            void handleCloseAccount();
+          }}
+          disabled={isClosingAccount}
+          className="inline-flex items-center gap-3 text-[17px] font-normal text-red disabled:opacity-50"
         >
           <span className="flex h-5 w-5 items-center justify-center text-red">
             <MenuIcon type="delete" />
           </span>
-          계좌 해지 하기
+          {isClosingAccount ? "계좌 해지 처리 중..." : "계좌 해지 하기"}
         </button>
+
+        {selectedAccount?.kind === "investment" ? (
+          <p className="mt-3 text-[12px] leading-5 text-[#8B90A0]">
+            현재 해지 API는 입출금 대표 계좌에만 연결되어 있습니다.
+          </p>
+        ) : (
+          <p className="mt-3 text-[12px] leading-5 text-[#8B90A0]">
+            잔액이 남아 있으면 해지가 거절될 수 있습니다.
+          </p>
+        )}
       </div>
     </section>
   );

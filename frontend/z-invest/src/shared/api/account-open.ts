@@ -51,6 +51,11 @@ export interface UpdateTransferLimitParams {
   dailyTransferLimit: string;
 }
 
+export interface CloseDemandDepositAccountParams {
+  accountNo: string;
+  refundAccountNo?: string | null;
+}
+
 export interface DemandDepositAccountSummary {
   id: number;
   accountNo: string;
@@ -330,6 +335,46 @@ export const updateTransferLimit = async ({
         dailyTransferLimit: normalizedDailyLimit,
       },
     );
+
+    return data;
+  } catch (error) {
+    const message = getAccountOpenErrorMessage(error);
+    if (message) {
+      throw new Error(message);
+    }
+
+    throw error;
+  }
+};
+
+export const closeDemandDepositAccount = async ({
+  accountNo,
+  refundAccountNo,
+}: CloseDemandDepositAccountParams): Promise<CreateAccountOpenResponse> => {
+  const normalizedAccountNo = accountNo.trim();
+  const normalizedRefundAccountNo = refundAccountNo?.trim() || undefined;
+
+  if (!normalizedAccountNo) {
+    throw new Error("Account number is required.");
+  }
+
+  try {
+    const userKey = await getOrProvisionAccountOpenUserKey();
+    const { data } = await base.post<CreateAccountOpenResponse>(
+      "/demand-deposit/account/close",
+      {
+        userKey,
+        accountNo: normalizedAccountNo,
+        refundAccountNo: normalizedRefundAccountNo,
+      },
+    );
+
+    const responseCode = getAccountOpenResponseCode(data);
+    if (responseCode && responseCode !== "H0000") {
+      throw new Error(
+        getAccountOpenResponseMessage(data) ?? "계좌 해지에 실패했습니다.",
+      );
+    }
 
     return data;
   } catch (error) {
