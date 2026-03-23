@@ -1,80 +1,134 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
+import { investmentApi } from "@/shared/api/investmentApi";
 
-type TestOption = {
-  id: string;
+type Axis = "risk" | "longTerm" | "tech" | "dividend" | "market" | "social";
+
+interface Option {
+  id: number;
   title: string;
   description: string;
+  score: number;
   tone: "blue" | "red";
-  icon: "trend" | "drop";
-};
-
-const options: TestOption[] = [
-  {
-    id: "buy-opportunity",
-    title: "오히려 좋아!",
-    description: "저가 매수 기회다",
-    tone: "blue",
-    icon: "trend",
-  },
-  {
-    id: "sell-now",
-    title: "불안해서 잠이 안 와요...",
-    description: "일단 매도!",
-    tone: "red",
-    icon: "drop",
-  },
-];
-
-function TrendIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-7 w-7"
-      aria-hidden="true"
-    >
-      <path d="M4 16 9 11l3 3 7-7" />
-      <path d="M14 7h5v5" />
-    </svg>
-  );
+  icon: string;
 }
 
-function DropIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-7 w-7"
-      aria-hidden="true"
-    >
-      <path d="M12 3.5c2.5 3.5 6 7.2 6 11a6 6 0 1 1-12 0c0-3.8 3.5-7.5 6-11Z" />
-      <path d="M9.5 16.5c.4 1 1.3 1.8 2.5 2" />
-    </svg>
-  );
+interface Question {
+  id: number;
+  axis: Axis;
+  content: string;
+  options: Option[];
 }
 
 const InvestmentTest1Page = () => {
   const navigate = useNavigate();
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [scores, setScores] = useState<Record<Axis, number[]>>({
+    risk: [],
+    longTerm: [],
+    tech: [],
+    dividend: [],
+    market: [],
+    social: [],
+  });
+
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const data = await investmentApi.getQuestions();
+        if (Array.isArray(data)) {
+          setQuestions(data);
+        }
+      } catch (error) {
+        console.error("질문 로딩 실패", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchQuestions();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex h-[100dvh] items-center justify-center bg-white font-['Manrope',sans-serif]">
+        <div className="text-center">
+          <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-[#7D7BEF] border-t-transparent mx-auto"></div>
+          <p className="text-slate-500 font-medium">질문을 불러오고 있습니다...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex h-[100dvh] items-center justify-center bg-white p-6 text-center font-['Manrope',sans-serif]">
+        <div>
+          <p className="mb-6 text-slate-600 text-lg">등록된 테스트 문항이 없습니다.<br/>잠시 후 다시 시도해주세요.</p>
+          <button 
+            onClick={() => navigate("/profile")}
+            className="rounded-full bg-[#7D7BEF] px-8 py-3 font-bold text-white shadow-lg"
+          >
+            돌아가기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const currentQuestion = questions[currentIdx];
+
+  // 안전장치: 현재 질문이나 옵션이 없는 경우 방지
+  if (!currentQuestion || !currentQuestion.options) {
+    return null;
+  }
+
+  const handleOptionClick = async (score: number) => {
+    const axis = currentQuestion.axis;
+    const updatedScores = {
+      ...scores,
+      [axis]: [...scores[axis], score]
+    };
+    
+    setScores(updatedScores);
+
+    if (currentIdx < questions.length - 1) {
+      setCurrentIdx(currentIdx + 1);
+    } else {
+      await submitResults(updatedScores);
+    }
+  };
+
+  const submitResults = async (finalScores: Record<Axis, number[]>) => {
+    const avg = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b) / arr.length : 0.5;
+
+    const result = {
+      riskPreference: avg(finalScores.risk),
+      longTermInvestment: avg(finalScores.longTerm),
+      techAffinity: avg(finalScores.tech),
+      dividendPreference: avg(finalScores.dividend),
+      marketSensitivity: avg(finalScores.market),
+      socialContribution: avg(finalScores.social),
+      personaName: "냉철한 데이터 분석가",
+      personaDescription: "데이터에 기반한 철저한 분석을 통해 위험을 최소화하고 안정적인 수익을 추구하는 스타일입니다."
+    };
+
+    try {
+      await investmentApi.saveResult(result);
+      navigate("/investment-test/result");
+    } catch (error) {
+      console.error("결과 저장 실패", error);
+      alert("결과 저장 중 오류가 발생했습니다.");
+    }
+  };
 
   return (
     <>
-      <Header
-        title={
-          <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">
-            투자 성향 테스트
-          </span>
-        }
+      <Header 
+        title={<span className="text-[17px] font-semibold text-slate-900">투자 성향 테스트</span>}
         borderColor="border-[#ECEFF5]"
-        backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
       />
 
       <div className="h-[100dvh] bg-[#F6F6F8] font-['Manrope',sans-serif] text-slate-900">
@@ -83,62 +137,45 @@ const InvestmentTest1Page = () => {
             <section className="mb-6">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#7D7BEF]">
-                  Question 3
+                  Question {currentIdx + 1}
                 </p>
-                <p className="text-[14px] font-medium text-slate-400">3 / 10</p>
+                <p className="text-[14px] font-medium text-slate-400">
+                  {currentIdx + 1} / {questions.length}
+                </p>
               </div>
 
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className="h-full rounded-full bg-[#7D7BEF] transition-all duration-500"
-                  style={{ width: "30%" }}
+                  style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
                 />
               </div>
             </section>
 
             <section className="flex flex-1 items-center justify-center px-4">
               <div className="mx-auto max-w-[320px] text-center">
-                <h1 className="text-[25px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
-                  급격한 시장 변동이 있을 때,
-                  <br />
-                  <span className="text-[#7D7BEF]">당신의 반응은?</span>
+                <h1 className="whitespace-pre-line text-[25px] font-normal leading-[1.3] tracking-[-0.04em] text-slate-900">
+                  {currentQuestion.content}
                 </h1>
               </div>
             </section>
 
             <section className="flex flex-col gap-4">
-              {options.map((option) => {
-                const isBlue = option.tone === "blue";
-
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => navigate("/investment-test/result")}
-                    className="group flex min-h-[140px] flex-col items-center justify-center gap-4 rounded-[28px] border-2 border-slate-100 bg-white px-5 py-4 text-center transition-all hover:border-[#7D7BEF]"
-                    aria-label={`${option.title} 선택`}
-                  >
-                    <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
-                        isBlue
-                          ? "bg-blue-100 text-blue-600"
-                          : "bg-red-100 text-red-500"
-                      }`}
-                    >
-                      {option.icon === "trend" ? <TrendIcon /> : <DropIcon />}
-                    </div>
-
-                    <div className="flex min-w-0 flex-col items-center text-center">
-                      <span className="text-[18px] font-normal text-slate-900 transition-colors group-hover:text-[#7D7BEF]">
-                        {option.title}
-                      </span>
-                      <span className="mt-1 text-[13px] text-slate-500">
-                        {option.description}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+              {currentQuestion.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleOptionClick(option.score)}
+                  className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-slate-100 bg-white px-5 py-4 text-center transition-all hover:border-[#7D7BEF]"
+                >
+                  <span className="text-[18px] font-normal text-slate-900 transition-colors group-hover:text-[#7D7BEF]">
+                    {option.title}
+                  </span>
+                  <span className="text-[13px] text-slate-500">
+                    {option.description}
+                  </span>
+                </button>
+              ))}
             </section>
           </main>
         </div>
