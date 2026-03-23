@@ -355,6 +355,13 @@ public class GroupService {
                 )
         );
 
+        sendUserNotification(
+                invitee.getUserKey(),
+                "GROUP_INVITATION_RECEIVED",
+                "모임 초대가 도착했습니다",
+                group.getGroupName() + " 모임에 초대되었습니다."
+        );
+
         return invitation;
     }
 
@@ -402,6 +409,13 @@ public class GroupService {
                 )
         );
 
+        sendUserNotification(
+                invitation.getGroup().getLeaderUserKey(),
+                "GROUP_INVITATION_ACCEPTED",
+                "모임 초대가 수락되었습니다",
+                member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임에 참여했습니다."
+        );
+
         return groupMember;
     }
 
@@ -421,6 +435,13 @@ public class GroupService {
 
         invitation.setStatus(InvitationStatus.REJECTED);
         invitationRepository.save(invitation);
+
+        sendUserNotification(
+                invitation.getGroup().getLeaderUserKey(),
+                "GROUP_INVITATION_REJECTED",
+                "모임 초대가 거절되었습니다",
+                member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임 초대를 거절했습니다."
+        );
     }
 
     @Transactional
@@ -460,6 +481,13 @@ public class GroupService {
                         "agreedCount", 0,
                         "status", vote.getStatus().name()
                 )
+        );
+
+        notifyGroupMembers(
+                group,
+                "GROUP_DISSOLUTION_STARTED",
+                "모임 해산 투표가 시작되었습니다",
+                group.getGroupName() + " 모임의 해산 투표가 시작되었습니다."
         );
 
         return vote;
@@ -514,6 +542,13 @@ public class GroupService {
                         "agreedCount", agreedCount,
                         "status", vote.getStatus().name()
                 )
+        );
+
+        notifyGroupMembers(
+                group,
+                "GROUP_DISSOLUTION_APPROVED",
+                "모임 해산이 확정되었습니다",
+                group.getGroupName() + " 모임 해산이 확정되고 잔액이 분배되었습니다."
         );
     }
 
@@ -600,6 +635,13 @@ public class GroupService {
                         "status", vote.getStatus().name(),
                         "message", "그룹 해산이 확정되었습니다."
                 )
+        );
+
+        notifyGroupMembers(
+                group,
+                "GROUP_DISSOLUTION_REJECTED",
+                "모임 해산 투표가 종료되었습니다",
+                group.getGroupName() + " 모임 해산 투표가 부결되었습니다."
         );
     }
 
@@ -712,6 +754,27 @@ public class GroupService {
             return "PENDING";
         }
         return Boolean.TRUE.equals(voteMap.get(userKey)) ? "APPROVED" : "REJECTED";
+    }
+
+    private void notifyGroupMembers(Group group, String event, String title, String body) {
+        groupMemberRepository.findByGroup(group).forEach(member ->
+                sendUserNotification(member.getUserKey(), event, title, body)
+        );
+    }
+
+    private void sendUserNotification(String userKey, String event, String title, String body) {
+        if (!StringUtils.hasText(userKey)) {
+            return;
+        }
+        messagingTemplate.convertAndSend(
+                "/topic/notifications/" + userKey,
+                Map.of(
+                        "event", event,
+                        "title", title,
+                        "body", body,
+                        "timestamp", LocalDateTime.now().toString()
+                )
+        );
     }
 
     private GroupHomeMemberResponse toGroupHomeMemberResponse(Group group, GroupMember member) {

@@ -1,7 +1,13 @@
 import { AppRouter } from "./app/router/AppRouter";
+import GroupNotificationListener from "./widgets/group-notification/GroupNotificationListener";
 
 function App() {
-  return <AppRouter />;
+  return (
+    <>
+      <GroupNotificationListener />
+      <AppRouter />
+    </>
+  );
 }
 
 export default App;
