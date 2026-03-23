@@ -118,6 +118,7 @@ public class ProfileQueryService {
                 .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, appUser))
                 .primaryAccount(primaryAccount)
                 .investmentAccount(investmentAccount)
+                .feeDiscountCount(appUser.getFeeDiscountCount())
                 .build();
     }
 

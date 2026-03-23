@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.invest.order.service;
 
 import com.ssafy.backend.domain.auth.entity.AppUser;
+import com.ssafy.backend.domain.auth.repository.AppUserRepository;
 import com.ssafy.backend.domain.auth.service.AppUserResolver;
 import com.ssafy.backend.domain.invest.account.entity.InvestmentAccount;
 import com.ssafy.backend.domain.invest.account.service.InvestmentAccountCashService;
@@ -41,10 +42,12 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class StockOrderService {
     private static final MarketType SERVICE_MARKET = MarketType.KOSPI;
+    private static final double FEE_RATE = 0.001; // 0.1% 기본 수수료
 
     private final StockOrderRepository stockOrderRepository;
     private final StockOrderExecutionRepository stockOrderExecutionRepository;
     private final AppUserResolver appUserResolver;
+    private final AppUserRepository appUserRepository;
     private final StockRepository stockRepository;
     private final HoldingService holdingService;
     private final StockMarketDataService stockMarketDataService;
@@ -111,8 +114,9 @@ public class StockOrderService {
         boolean immediatelyFillable = shouldFillImmediately(request, marketPrice);
         long estimatedExecutionPrice = resolvePreviewExecutionPrice(request, marketPrice);
         long estimatedAmount = estimatedExecutionPrice * request.getQuantity();
+        long estimatedFee = request.getSide() == OrderSide.BUY ? calculateFee(appUser, estimatedAmount) : 0L;
         long orderableCash = investmentAccount.getCashBalance();
-        boolean orderable = request.getSide() == OrderSide.SELL || orderableCash >= estimatedAmount;
+        boolean orderable = request.getSide() == OrderSide.SELL || orderableCash >= estimatedAmount + estimatedFee;
 
         return StockOrderPreviewResponse.builder()
                 .stockCode(stock.getCode())
@@ -232,8 +236,19 @@ public class StockOrderService {
     ) {
         long executedAmount = executionPrice * request.getQuantity();
         Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
-        investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount);
+        boolean discountApplied = appUser.getFeeDiscountCount() > 0;
+        long fee = discountApplied ? 0L : Math.round(executedAmount * FEE_RATE);
+
+        // 잔액 사전 검증 (수수료 포함)
+        if (investmentAccount.getCashBalance() < executedAmount + fee) {
+            throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "주문 가능 금액이 부족합니다.");
+        }
+
+        investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount + fee);
         holdingService.applyExecutedBuy(appUser, stock, request.getQuantity(), executionPrice);
+        if (discountApplied) {
+            consumeFeeDiscount(appUser);
+        }
 
         return StockOrder.builder()
                 .appUser(appUser)
@@ -264,8 +279,15 @@ public class StockOrderService {
         validateSellable(appUser, stock, request.getQuantity());
         long executedAmount = executionPrice * request.getQuantity();
         Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
+        boolean discountApplied = appUser.getFeeDiscountCount() > 0;
+        long fee = discountApplied ? 0L : Math.round(executedAmount * FEE_RATE);
+        long netReceived = executedAmount - fee;
+
         holdingService.applyExecutedSell(appUser, stock, request.getQuantity());
-        investmentAccountService.increaseCashBalance(investmentAccount, executedAmount);
+        investmentAccountService.increaseCashBalance(investmentAccount, netReceived);
+        if (discountApplied) {
+            consumeFeeDiscount(appUser);
+        }
 
         return StockOrder.builder()
                 .appUser(appUser)
@@ -322,14 +344,23 @@ public class StockOrderService {
     ) {
         long executedAmount = executionPrice * request.getQuantity();
         Long storedPrice = request.getOrderType() == OrderType.MARKET ? executionPrice : request.getPrice();
+        boolean discountApplied = appUser.getFeeDiscountCount() > 0;
+        long fee = discountApplied ? 0L : Math.round(executedAmount * FEE_RATE);
 
         if (request.getSide() == OrderSide.BUY) {
-            investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount);
+            InvestmentAccount investmentAccount = order.getInvestmentAccount();
+            if (investmentAccount.getCashBalance() < executedAmount + fee) {
+                throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "주문 가능 금액이 부족합니다.");
+            }
+            investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount + fee);
             holdingService.applyExecutedBuy(appUser, order.getStock(), request.getQuantity(), executionPrice);
         } else {
             validateSellable(appUser, order.getStock(), request.getQuantity());
             holdingService.applyExecutedSell(appUser, order.getStock(), request.getQuantity());
-            investmentAccountService.increaseCashBalance(order.getInvestmentAccount(), executedAmount);
+            investmentAccountService.increaseCashBalance(order.getInvestmentAccount(), executedAmount - fee);
+        }
+        if (discountApplied) {
+            consumeFeeDiscount(appUser);
         }
 
         order.setQuantity(request.getQuantity());
@@ -429,6 +460,20 @@ public class StockOrderService {
     private StockOrder getOwnedOrder(AppUser appUser, Long orderId) {
         return stockOrderRepository.findByIdAndAppUser(orderId, appUser)
                 .orElseThrow(() -> new NotFoundException("Order not found."));
+    }
+
+    private long calculateFee(AppUser appUser, long amount) {
+        if (appUser.getFeeDiscountCount() > 0) {
+            return 0L;
+        }
+        return Math.round(amount * FEE_RATE);
+    }
+
+    private void consumeFeeDiscount(AppUser appUser) {
+        if (appUser.getFeeDiscountCount() > 0) {
+            appUser.setFeeDiscountCount(appUser.getFeeDiscountCount() - 1);
+            appUserRepository.save(appUser);
+        }
     }
 
     private void validateModifiable(StockOrder order) {

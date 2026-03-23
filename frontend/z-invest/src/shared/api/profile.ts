@@ -35,6 +35,7 @@ export interface ProfileResponse {
   followedByMe: boolean;
   primaryAccount: ProfileAccountSummaryResponse | null;
   investmentAccount?: ProfileInvestmentAccountResponse | null;
+  feeDiscountCount?: number;
 }
 
 export interface ProfileUpdateRequest {
