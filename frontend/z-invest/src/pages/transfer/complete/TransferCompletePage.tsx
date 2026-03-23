@@ -18,9 +18,8 @@ const TransferCompletePage = () => {
       return;
     }
 
-    navigate(
-      query.accountNo ? `/transfer/history/${query.accountNo}` : "/transfer/history",
-    );
+    // 무조건 해당 유저의 프로필 페이지로 이동 (accountNo 사용)
+    navigate(`/profile`); // 계좌번호를 기반으로 프로필 페이지로 이동
   };
 
   return (
@@ -67,7 +66,8 @@ const TransferCompletePage = () => {
             </div>
           ) : query.transactionDate || query.transactionTime ? (
             <p className="mt-3 text-[12px] text-[#8F97AA]">
-              {query.transactionDate || "-"} {formatTransactionTime(query.transactionTime)}
+              {query.transactionDate || "-"}{" "}
+              {formatTransactionTime(query.transactionTime)}
             </p>
           ) : null}
         </div>
