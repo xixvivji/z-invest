@@ -4,6 +4,7 @@ import FeedItem from "@/features/feed/ui/FeedItem";
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { fetchShortformFeed } from "@/shared/api/shortform";
+import { getQuizStatus } from "@/shared/api/quiz";
 
 const FEED_MUTE_PREFERENCE_KEY = "feed-muted-preference";
 
@@ -21,6 +22,7 @@ const FeedHomePage = () => {
   const [activeTab, setActiveTab] = useState<TabType>("RECOMMEND");
   const [feeds, setFeeds] = useState<ShortformFeedItemResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [quizCompletedToday, setQuizCompletedToday] = useState<boolean | null>(null);
   const [activeFeedId, setActiveFeedId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(readFeedMutePreference);
   const feedContainerRef = useRef<HTMLElement | null>(null);
@@ -36,6 +38,12 @@ const FeedHomePage = () => {
       })
       .finally(() => setLoading(false));
   }, [activeTab]);
+
+  useEffect(() => {
+    getQuizStatus()
+      .then((res) => setQuizCompletedToday(res.data.completedToday))
+      .catch(() => setQuizCompletedToday(false));
+  }, []);
 
   useEffect(() => {
     visibilityRatiosRef.current = {};
@@ -136,12 +144,28 @@ const FeedHomePage = () => {
             </button>
           ))}
         </nav>
-        <button
-          className="p-2 active:scale-90 transition-transform"
-          onClick={handleSearch}
-        >
-          {renderIcon(searchIconPath, "text-white", "w-6 h-6")}
-        </button>
+        <div className="flex items-center gap-1">
+          {/* 데일리 퀴즈 버튼 */}
+          <button
+            onClick={() => !quizCompletedToday && navigate("/quiz")}
+            disabled={quizCompletedToday === true}
+            className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition-all active:scale-90 ${
+              quizCompletedToday
+                ? "bg-white/10 text-white/40 cursor-not-allowed"
+                : "bg-[#FFD700]/90 text-[#1d2033] shadow-[0_2px_8px_rgba(255,215,0,0.4)] hover:bg-[#FFD700]"
+            }`}
+          >
+            <span className="text-[14px]">{quizCompletedToday ? "✅" : "🧠"}</span>
+            <span>{quizCompletedToday ? "완료" : "퀴즈"}</span>
+          </button>
+
+          <button
+            className="p-2 active:scale-90 transition-transform"
+            onClick={handleSearch}
+          >
+            {renderIcon(searchIconPath, "text-white", "w-6 h-6")}
+          </button>
+        </div>
       </header>
 
       {loading ? (
