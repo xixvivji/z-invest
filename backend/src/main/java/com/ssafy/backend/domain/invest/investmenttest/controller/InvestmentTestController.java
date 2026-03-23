@@ -34,9 +34,12 @@ public class InvestmentTestController {
      */
     @PostMapping("/result")
     public ResponseEntity<InvestmentTestResponse> saveResult(
-            @AuthenticationPrincipal(expression = "sub") String userId,
+            @AuthenticationPrincipal String userId,
             @RequestBody InvestmentTestRequest request) {
 
+        if (userId == null || userId.isBlank()) {
+            return ResponseEntity.status(401).build();
+        }
         AppUser appUser = appUserRepository.findById(Long.parseLong(userId))
                 .orElseThrow(() -> new RuntimeException("유저 없음"));
 
@@ -49,8 +52,15 @@ public class InvestmentTestController {
      */
     @GetMapping("/me")
     public ResponseEntity<InvestmentTestResponse> getMyPropensity(
-            @AuthenticationPrincipal AppUser appUser) {
-        
+            @AuthenticationPrincipal String userId) {
+
+        if (userId == null || userId.isBlank()) {
+            return ResponseEntity.status(401).build();
+        }
+
+        AppUser appUser = appUserRepository.findById(Long.parseLong(userId))
+                .orElseThrow(() -> new RuntimeException("유저 없음"));
+
         InvestmentTestResponse response = service.getPropensity(appUser);
         if (response == null) {
             return ResponseEntity.noContent().build();
