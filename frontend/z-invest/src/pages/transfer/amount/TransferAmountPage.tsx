@@ -104,7 +104,9 @@ const TransferAmountPage = () => {
       return;
     }
 
-    void loadDepositSetup();
+    (async () => {
+      await loadDepositSetup();
+    })();
   }, [isDepositMode, loadDepositSetup]);
 
   const linkedAccount = useMemo(() => {
@@ -213,7 +215,10 @@ const TransferAmountPage = () => {
     Boolean(depositSetupState.data?.linkedCashAccountNo) &&
     !linkedAccount;
   const canSubmit =
-    Boolean(account) && hasRecipient && amount > 0 && amount <= (account?.balance ?? 0);
+    Boolean(account) &&
+    hasRecipient &&
+    amount > 0 &&
+    amount <= (account?.balance ?? 0);
   const formattedInput = useMemo(
     () => (amount > 0 ? formatNumber(amount) : ""),
     [amount],
@@ -351,7 +356,7 @@ const TransferAmountPage = () => {
     <section className="flex min-h-[calc(100vh-56px)] flex-col overflow-x-hidden overflow-y-auto bg-white">
       <div className="px-10 pt-3 max-[380px]:px-6 max-[380px]:pt-2">
         <div
-          className={`rounded-[24px] border px-5 py-4 text-center max-[380px]:px-4 max-[380px]:py-3 ${
+          className={`rounded-[24px] border px-5 py-8 text-center max-[380px]:px-4 max-[380px]:py-5 ${
             isDepositMode
               ? "border-[#DDE7FF] bg-[#F5F8FF]"
               : "border-[#E5E8F0] bg-secondary/10"
@@ -371,73 +376,70 @@ const TransferAmountPage = () => {
         </div>
       </div>
 
-      <div className="px-5 pt-8 max-[380px]:px-4 max-[380px]:pt-4">
-        <div className="flex flex-col">
-          <div className="text-center">
-            <div className="min-h-[56px] max-[380px]:min-h-[44px]">
-              <p
-                className={`text-[28px] font-extrabold tracking-[-0.04em] max-[380px]:text-[24px] ${
-                  amount > 0 ? "text-[#232638]" : "text-[#C4CBD9]"
-                }`}
-              >
-                {amount > 0 ? `${formattedInput}원` : amountLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-[22px] border border-[#E8EBF1] bg-white px-4 py-4 shadow-[0_4px_12px_rgba(32,36,53,0.03)] max-[380px]:mt-3 max-[380px]:px-3.5 max-[380px]:py-3">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-[13px] font-semibold text-[#7C86A0]">
-                  {isDepositMode ? "연결 입출금계좌" : "출금 계좌"}
-                </p>
-                <p className="mt-2 text-[15px] font-medium text-[#2C3040] max-[380px]:mt-1.5 max-[380px]:text-[14px]">
-                  {account.accountName}
-                </p>
-                <p className="mt-1 text-[12px] text-[#8D94A7] max-[380px]:text-[11px]">
-                  {formatAccountNo(account.accountNo)}
-                </p>
-              </div>
-              <p className="text-[15px] font-medium tracking-[-0.03em] text-[#232638] max-[380px]:text-[14px]">
-                {formatKRW(account.balance)}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-4 gap-3 max-[380px]:mt-3 max-[380px]:gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickAdd(10_000)}
-              className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
+      {/* 금액 입력 영역을 세로 중앙에 배치 */}
+      <div className="flex flex-col flex-grow justify-center px-5 max-[380px]:px-4">
+        <div className="text-center">
+          <div className="min-h-[80px] max-[380px]:min-h-[60px] flex items-center justify-center">
+            <p
+              className={`text-[32px] font-extrabold tracking-[-0.04em] max-[380px]:text-[26px] ${
+                amount > 0 ? "text-[#232638]" : "text-[#C4CBD9]"
+              }`}
             >
-              +1만
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickAdd(50_000)}
-              className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
-            >
-              +5만
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickAdd(100_000)}
-              className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
-            >
-              +10만
-            </button>
-            <button
-              type="button"
-              onClick={() => setAmount(account.balance)}
-              className="h-8 rounded-full bg-secondary/30 text-[13px] font-bold text-secondary max-[380px]:h-7 max-[380px]:text-[12px]"
-            >
-              전액
-            </button>
+              {amount > 0 ? `${formattedInput}원` : amountLabel}
+            </p>
           </div>
         </div>
       </div>
 
       <div className="mt-auto bg-white px-5 pb-4 max-[380px]:px-4 max-[380px]:pb-3">
+        <div className="mb-3 rounded-[22px] border border-[#E8EBF1] bg-white px-4 py-4 shadow-[0_4px_12px_rgba(32,36,53,0.03)] max-[380px]:mb-2 max-[380px]:px-3.5 max-[380px]:py-3">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[13px] font-semibold text-[#7C86A0]">
+                {isDepositMode ? "연결 입출금계좌" : "출금 계좌"}
+              </p>
+              <p className="mt-2 text-[15px] font-medium text-[#2C3040] max-[380px]:mt-1.5 max-[380px]:text-[14px]">
+                {account.accountName}
+              </p>
+              <p className="mt-1 text-[12px] text-[#8D94A7] max-[380px]:text-[11px]">
+                {formatAccountNo(account.accountNo)}
+              </p>
+            </div>
+            <p className="text-[15px] font-medium tracking-[-0.03em] text-[#232638] max-[380px]:text-[14px]">
+              {formatKRW(account.balance)}
+            </p>
+          </div>
+        </div>
+        <div className="mb-3 grid grid-cols-4 gap-3 max-[380px]:mb-2 max-[380px]:gap-2">
+          <button
+            type="button"
+            onClick={() => handleQuickAdd(10_000)}
+            className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
+          >
+            +1만
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickAdd(50_000)}
+            className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
+          >
+            +5만
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickAdd(100_000)}
+            className="h-8 rounded-full bg-[#F0F2F7] text-[13px] font-bold text-[#666D80] max-[380px]:h-7 max-[380px]:text-[12px]"
+          >
+            +10만
+          </button>
+          <button
+            type="button"
+            onClick={() => setAmount(account.balance)}
+            className="h-8 rounded-full bg-secondary/30 text-[13px] font-bold text-secondary max-[380px]:h-7 max-[380px]:text-[12px]"
+          >
+            전액
+          </button>
+        </div>
         <div className="grid w-full grid-cols-3 border-t border-[#ECEEF3] pt-2 max-[380px]:pt-1">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"].map(
             (key) => (
