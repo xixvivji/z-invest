@@ -31,6 +31,7 @@ type OrderRow = {
   statusLabel: string;
   time: string;
   priceLabel: string;
+  quantityLabel: string;
   dateKey: string;
 };
 
@@ -63,13 +64,14 @@ const formatOrderTime = (value: string) =>
   }).format(parseDate(value));
 
 const formatPriceLabel = (price: number) => `${price.toLocaleString()}원`;
+const formatQuantityLabel = (quantity: number) => `${quantity.toLocaleString()}주`;
 
 const mapSide = (side: OrderSide): RowSide => (side === "BUY" ? "buy" : "sell");
 
 const mapPendingStatusLabel = (status: OrderStatus) => {
-  if (status === "PARTIALLY_FILLED") return "부분체결";
-  if (status === "SUBMITTED") return "주문접수";
-  return "미체결";
+  if (status === "PARTIALLY_FILLED") return "부분 체결";
+  if (status === "SUBMITTED") return "주문 접수";
+  return "대기 중";
 };
 
 const toPendingOrder = (item: StockOrder): OrderRow => ({
@@ -85,6 +87,7 @@ const toPendingOrder = (item: StockOrder): OrderRow => ({
       : item.orderType === "MARKET"
         ? "시장가"
         : "-",
+  quantityLabel: formatQuantityLabel(item.quantity),
   dateKey: formatDateKey(parseDate(item.orderedAt)),
 });
 
@@ -93,9 +96,10 @@ const toFilledOrder = (item: OrderExecution): OrderRow => ({
   stockCode: item.stockCode,
   name: item.stockName,
   side: mapSide(item.side),
-  statusLabel: "체결완료",
+  statusLabel: "체결 완료",
   time: formatOrderTime(item.executedAt),
   priceLabel: formatPriceLabel(item.price),
+  quantityLabel: formatQuantityLabel(item.quantity),
   dateKey: formatDateKey(parseDate(item.executedAt)),
 });
 
@@ -130,7 +134,6 @@ const groupRowsByDate = (rows: OrderRow[]) =>
     if (!acc[order.dateKey]) {
       acc[order.dateKey] = [];
     }
-
     acc[order.dateKey].push(order);
     return acc;
   }, {});
@@ -243,7 +246,7 @@ function OrderRows({
       ) : !hasResult ? (
         <div className="mb-6 rounded-xl border border-[#E5E7EF] bg-white px-4 py-4 text-center text-[13px] font-semibold text-[#8E94A8]">
           {searchFilter
-            ? `${tabLabel} 주문 내에 ${searchFilter.label} 종목이 없습니다.`
+            ? `${searchFilter.label} 종목의 ${tabLabel} 주문이 없습니다.`
             : `조건에 맞는 ${tabLabel} 주문이 없습니다.`}
         </div>
       ) : null}
@@ -266,6 +269,9 @@ function OrderRows({
                       </p>
                       <p className="mt-1 text-[13px] leading-5 text-[#8E94A8]">
                         {item.time} · {item.statusLabel}
+                      </p>
+                      <p className="mt-1 text-[12px] font-semibold text-[#6B7280]">
+                        {item.quantityLabel}
                       </p>
                     </div>
                     <div className="text-right">
@@ -328,7 +334,7 @@ const OrdersPage = () => {
       if (executionsResult.status === "fulfilled") {
         setFilledOrders(executionsResult.value);
       } else {
-        setFilledError("체결 주문을 불러오지 못했습니다.");
+        setFilledError("체결 내역을 불러오지 못했습니다.");
       }
       setFilledLoading(false);
     };
@@ -367,13 +373,13 @@ const OrdersPage = () => {
     <div className="min-h-[calc(100vh-74px)] bg-white">
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
-        title="주문내역"
+        title="주문 내역"
         leftContent={
           <button
             type="button"
             onClick={() => navigate("/invest/holdings")}
             className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
-            aria-label="뒤로가기"
+            aria-label="뒤로 가기"
           >
             <span
               className="h-5 w-5 bg-current"

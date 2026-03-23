@@ -49,6 +49,7 @@ const StockBuySellPage = () => {
       : "";
 
   const [mode, setMode] = useState<TradeMode>(pathMode);
+  const [orderType, setOrderType] = useState<OrderType>("LIMIT");
   const [buyPrice, setBuyPrice] = useState(initialPrice);
   const [quantity, setQuantity] = useState("1");
   const [isFavorite, setIsFavorite] = useState(false);
@@ -61,7 +62,8 @@ const StockBuySellPage = () => {
 
   useEffect(() => {
     setBuyPrice(initialPrice);
-  }, [initialPrice]);
+    setOrderType("LIMIT");
+  }, [initialPrice, stockCode]);
 
   useEffect(() => {
     if (!stockCode) {
@@ -109,8 +111,16 @@ const StockBuySellPage = () => {
 
   const canSubmit =
     Boolean(stockCode) &&
-    (Number(buyPrice.replaceAll(",", "")) || 0) > 0 &&
+    (orderType === "MARKET" || (Number(buyPrice.replaceAll(",", "")) || 0) > 0) &&
     (Number(quantity.replaceAll(",", "")) || 0) > 0;
+
+  const handleChangeMode = (nextMode: TradeMode) => {
+    setMode(nextMode);
+    navigate(nextMode === "buy" ? "/stock/buy" : "/stock/sell", {
+      state: tradeState ?? undefined,
+      replace: true,
+    });
+  };
 
   const handleSubmitTrade = async () => {
     if (!stockCode || !canSubmit || isSubmitting) return;
@@ -118,7 +128,7 @@ const StockBuySellPage = () => {
     const parsedPrice = Number(buyPrice.replaceAll(",", "")) || 0;
     const parsedQuantity = Number(quantity.replaceAll(",", "")) || 0;
     const side: OrderSide = mode === "buy" ? "BUY" : "SELL";
-    const orderType: OrderType = "LIMIT";
+    const payloadPrice = orderType === "MARKET" ? null : parsedPrice;
 
     setIsSubmitting(true);
     try {
@@ -126,7 +136,7 @@ const StockBuySellPage = () => {
         side,
         orderType,
         quantity: parsedQuantity,
-        price: parsedPrice,
+        price: payloadPrice,
       });
 
       if (!preview.orderable) {
@@ -134,14 +144,22 @@ const StockBuySellPage = () => {
         return;
       }
 
-      const created = await createOrder(stockCode, {
+      await createOrder(stockCode, {
         side,
         orderType,
         quantity: parsedQuantity,
-        price: parsedPrice,
+        price: payloadPrice,
       });
 
-      alert(created.message || "주문이 접수되었습니다.");
+      alert(
+        orderType === "MARKET"
+          ? mode === "buy"
+            ? `${parsedQuantity.toLocaleString()}주 시장가 매수 주문이 완료되었습니다.`
+            : `${parsedQuantity.toLocaleString()}주 시장가 매도 주문이 완료되었습니다.`
+          : mode === "buy"
+            ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매수 주문이 완료되었습니다.`
+            : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매도 주문이 완료되었습니다.`,
+      );
       setIsTradeReportOpen(false);
       navigate("/invest/orders");
     } catch (error: unknown) {
@@ -199,7 +217,7 @@ const StockBuySellPage = () => {
       <main className="mx-auto flex h-screen w-full max-w-[360px] flex-col overflow-hidden bg-white pt-14">
         <section className="shrink-0">
           <StockPriceSection />
-          <OrderModeTabs mode={mode} onChange={setMode} />
+          <OrderModeTabs mode={mode} onChange={handleChangeMode} />
         </section>
 
         <section
@@ -220,8 +238,10 @@ const StockBuySellPage = () => {
             <div className="min-h-0 flex-1 overflow-hidden px-3 py-2">
               <StockOrderForm
                 mode={mode}
+                orderType={orderType}
                 buyPrice={buyPrice}
                 quantity={quantity}
+                onOrderTypeChange={setOrderType}
                 onBuyPriceChange={setBuyPrice}
                 onQuantityChange={setQuantity}
               />

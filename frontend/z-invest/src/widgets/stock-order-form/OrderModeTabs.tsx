@@ -9,7 +9,7 @@ export default function OrderModeTabs({ mode, onChange }: OrderModeTabsProps) {
   const isBuy = mode === "buy";
 
   return (
-    <div className="mt-0 mb-1 flex items-center justify-center gap-2 text-sm">
+    <div className="mb-1 mt-0 flex items-center justify-center gap-2 text-sm">
       <button
         type="button"
         onClick={() => onChange("buy")}
