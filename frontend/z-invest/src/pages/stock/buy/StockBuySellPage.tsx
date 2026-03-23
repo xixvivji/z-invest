@@ -177,8 +177,8 @@ const StockBuySellPage = () => {
   };
 
   const handleQuickSelectRatio = (ratio: number) => {
-    if (mode !== "buy") return;
-    applyQuantity(Math.floor(maxBuyQuantity * ratio));
+    const baseQuantity = mode === "buy" ? maxBuyQuantity : holdingQuantity;
+    applyQuantity(Math.floor(baseQuantity * ratio));
   };
 
   const handleQuickSelectMax = () => {
