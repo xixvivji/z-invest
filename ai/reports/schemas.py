@@ -96,26 +96,26 @@ class StockDetailGenerateRequest(BaseModel):
     forceRefresh: bool = False
 
 
-class TradeNewsItem(BaseModel):
-    category: str
+class TradeDecisionSection(BaseModel):
+    title: str
+    badgeLabel: str
+    description: str
+
+
+class TradeInsightSection(BaseModel):
     title: str
     description: str
-    publishedAt: str
-    sentiment: str
-    url: str
 
 
 class TradeReportResponse(BaseModel):
     stockCode: str
     stockName: str
     reportTitle: str
-    headline: str
-    riskLabel: str
-    riskScore: int
-    latestNewsTitle: str
-    latestNews: list[TradeNewsItem]
-    advisorTitle: str
-    advisorAdvice: str
+    reportSubtitle: str
+    orderDecision: TradeDecisionSection
+    flowCheck: TradeInsightSection
+    riskCheck: TradeInsightSection
+    aiOpinion: TradeInsightSection
     recommendedAction: str
     generatedAt: str
 

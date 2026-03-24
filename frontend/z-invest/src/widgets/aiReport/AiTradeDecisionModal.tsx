@@ -1,33 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
+import type { TradeAiReportInsightSection, TradeAiReportResponse } from "@/shared/api/ai-report";
 import XIcon from "@/shared/assets/icons/X.svg";
 import TabIcon from "@/shared/assets/icons/tab.svg";
 
 interface AiTradeDecisionModalProps {
   mode: TradeMode;
+  report: TradeAiReportResponse | null;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   submitting?: boolean;
   confirmDisabled?: boolean;
 }
 
-const newsItems = [
+const buildFallbackSections = (): TradeAiReportInsightSection[] => [
   {
     title: "최근 수급 흐름",
-    desc: "최근 체결 강도와 거래량을 기준으로 단기 추세를 점검했습니다.",
+    description: "리포트를 불러오는 중입니다.",
   },
   {
     title: "리스크 점검",
-    desc: "변동성 구간과 가격 위치를 함께 고려해 과도한 추격 매수 여부를 확인했습니다.",
+    description: "주문 관련 리스크를 정리하고 있습니다.",
   },
   {
     title: "AI 한줄 의견",
-    desc: "현재 가격과 주문 수량을 기준으로 주문 가능 여부와 부담 수준을 함께 봤습니다.",
+    description: "주문 조건을 기준으로 핵심 의견을 생성하고 있습니다.",
   },
 ];
 
 export default function AiTradeDecisionModal({
   mode,
+  report,
+  loading = false,
+  error = null,
+  onRetry,
   onClose,
   onConfirm,
   submitting = false,
@@ -88,6 +97,21 @@ export default function AiTradeDecisionModal({
     setSheetOffset(0);
   };
 
+  const sectionCards = report
+    ? [report.flowCheck, report.riskCheck, report.aiOpinion]
+    : buildFallbackSections();
+
+  const title = report?.reportTitle ?? "AI 투자 도우미";
+  const subtitle =
+    report?.reportSubtitle ?? "주문 전 핵심 포인트를 한 번 더 확인해보세요.";
+  const orderDecision = report?.orderDecision ?? {
+    title: "현재 주문 판단",
+    badgeLabel: isBuy ? "매수 검토" : "매도 검토",
+    description: loading
+      ? "현재 주문 조건을 기준으로 리포트를 불러오는 중입니다."
+      : "실제 주문 전 예상 체결가와 주문 가능 여부를 확인한 뒤 진행하세요.",
+  };
+
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center">
       <div onClick={onClose} className="absolute inset-0 bg-black/55" />
@@ -111,12 +135,8 @@ export default function AiTradeDecisionModal({
 
         <div className="mb-3 flex items-center justify-between px-1">
           <div>
-            <p className="text-[23px] font-semibold text-gray-900">
-              AI 투자 도우미
-            </p>
-            <p className="mt-1 text-[13px] text-[#76819a]">
-              주문 전 핵심 포인트를 한 번 더 확인해보세요.
-            </p>
+            <p className="text-[23px] font-semibold text-gray-900">{title}</p>
+            <p className="mt-1 text-[13px] text-[#76819a]">{subtitle}</p>
           </div>
           <button
             type="button"
@@ -131,7 +151,7 @@ export default function AiTradeDecisionModal({
           <div className="mb-4 rounded-[20px] bg-[#f7f8fb] px-4 py-4">
             <div className="flex items-center justify-between">
               <span className="text-[15px] font-semibold text-[#1e2433]">
-                현재 주문 판단
+                {orderDecision.title}
               </span>
               <span
                 className={`rounded-full px-3 py-1 text-[13px] font-semibold ${
@@ -140,28 +160,48 @@ export default function AiTradeDecisionModal({
                     : "bg-[#e8ebff] text-[#3f35e5]"
                 }`}
               >
-                {isBuy ? "매수 검토" : "매도 검토"}
+                {orderDecision.badgeLabel}
               </span>
             </div>
             <p className="mt-3 text-[14px] leading-snug text-[#5b6282]">
-              실제 주문 전 예상 체결가와 주문 가능 여부를 확인한 뒤 진행하세요.
+              {orderDecision.description}
             </p>
           </div>
 
           <div className="space-y-3">
-            {newsItems.map((item) => (
-              <article
-                key={item.title}
-                className="rounded-[24px] border border-[#e6e8f0] bg-[#fbfcff] px-4 py-4"
-              >
-                <div className="mb-2 text-[14px] font-semibold text-[#2f3850]">
-                  {item.title}
+            {error ? (
+              <article className="rounded-[24px] border border-[#f2d5d1] bg-[#fff7f6] px-4 py-4">
+                <div className="mb-2 text-[14px] font-semibold text-[#a5443d]">
+                  리포트를 불러오지 못했습니다
                 </div>
-                <p className="text-[13px] leading-snug text-[#293149]">
-                  {item.desc}
+                <p className="text-[13px] leading-snug text-[#7a403a]">
+                  {error}
                 </p>
+                {onRetry ? (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 rounded-full border border-[#e2b3ae] px-3 py-1.5 text-[12px] font-semibold text-[#a5443d]"
+                  >
+                    다시 불러오기
+                  </button>
+                ) : null}
               </article>
-            ))}
+            ) : (
+              sectionCards.map((item) => (
+                <article
+                  key={item.title}
+                  className="rounded-[24px] border border-[#e6e8f0] bg-[#fbfcff] px-4 py-4"
+                >
+                  <div className="mb-2 text-[14px] font-semibold text-[#2f3850]">
+                    {item.title}
+                  </div>
+                  <p className="text-[13px] leading-snug text-[#293149]">
+                    {item.description}
+                  </p>
+                </article>
+              ))
+            )}
           </div>
         </section>
 

@@ -21,8 +21,6 @@ class RawNewsItemResponse(BaseModel):
     stock_name: str = Field(..., description="Queried stock name")
     title: str = Field(..., description="Original news title from Naver")
     description: str = Field("", description="Original description from Naver")
-    link: str = Field("", description="Naver redirect link")
-    originallink: str = Field("", description="Original article link")
     url: str = Field("", description="Preferred article URL")
     pub_date: str | None = Field(None, description="Article datetime in ISO format")
     pub_date_ymd: str | None = Field(None, description="Article date in YYYY-MM-DD")

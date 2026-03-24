@@ -16,6 +16,10 @@ import {
   type OrderSide,
   type OrderType,
 } from "@/shared/api/orders";
+import {
+  createTradeAiReport,
+  type TradeAiReportResponse,
+} from "@/shared/api/ai-report";
 import { getHoldings, type HoldingApiItem } from "@/shared/api/holdings";
 import { getInvestmentAccount } from "@/shared/api/invest-account";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
@@ -183,7 +187,8 @@ function TradeResultModal({
             className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3F5FA] text-[22px] text-[#7D869B] active:opacity-70"
             aria-label="팝업 닫기"
           >
-            ×
+            x
+
           </button>
         </div>
 
@@ -261,6 +266,9 @@ const StockBuySellPage = () => {
   const [quantity, setQuantity] = useState("1");
   const [isFavorite, setIsFavorite] = useState(false);
   const [isTradeReportOpen, setIsTradeReportOpen] = useState(false);
+  const [tradeReport, setTradeReport] = useState<TradeAiReportResponse | null>(null);
+  const [tradeReportLoading, setTradeReportLoading] = useState(false);
+  const [tradeReportError, setTradeReportError] = useState<string | null>(null);
   const [stockPrice, setStockPrice] = useState<StockPrice | undefined>(undefined);
   const [mockMode, setMockMode] = useState<boolean | null>(null);
   const [tradingAvailable, setTradingAvailable] = useState(
@@ -270,6 +278,12 @@ const StockBuySellPage = () => {
     getKoreanStockTradingWindowMessage(),
   );
   const [tradeResult, setTradeResult] = useState<TradeResultState | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderableCash, setOrderableCash] = useState(0);
+  const [holdingQuantity, setHoldingQuantity] = useState(0);
+  const [holdingEvaluationAmount, setHoldingEvaluationAmount] = useState(0);
+  const [totalAssetAmount, setTotalAssetAmount] = useState(0);
+
 
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
@@ -302,15 +316,14 @@ const StockBuySellPage = () => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
     const token = localStorage.getItem("accessToken");
     const headers: Record<string, string> = {};
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, { method: "POST", headers });
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, {
+      method: "POST",
+      headers,
+    });
     const data = await res.json();
     setMockMode(data.mockMode);
   };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderableCash, setOrderableCash] = useState(0);
-  const [holdingQuantity, setHoldingQuantity] = useState(0);
 
   const loadOrderBase = useCallback(async () => {
     const [accountResult, holdingsResult] = await Promise.allSettled([
@@ -318,21 +331,27 @@ const StockBuySellPage = () => {
       getHoldings(),
     ]);
 
-    const nextOrderableCash =
+    const orderableCash =
       accountResult.status === "fulfilled"
         ? accountResult.value.data?.cashBalance ?? 0
         : 0;
 
-    const nextHoldingQuantity =
+    const holdings =
       holdingsResult.status === "fulfilled"
-        ? ((holdingsResult.value.data ?? []) as HoldingApiItem[]).find(
-            (item) => item.stockCode === stockCode,
-          )?.quantity ?? 0
-        : 0;
+        ? ((holdingsResult.value.data ?? []) as HoldingApiItem[])
+        : [];
+
+    const matched = holdings.find((item) => item.stockCode === stockCode);
+    const totalHoldingValue = holdings.reduce(
+      (sum, item) => sum + item.evaluationAmount,
+      0,
+    );
 
     return {
-      orderableCash: nextOrderableCash,
-      holdingQuantity: nextHoldingQuantity,
+      orderableCash,
+      holdingQuantity: matched?.quantity ?? 0,
+      holdingEvaluationAmount: matched?.evaluationAmount ?? 0,
+      totalAssetAmount: orderableCash + totalHoldingValue,
     };
   }, [stockCode]);
 
@@ -355,7 +374,9 @@ const StockBuySellPage = () => {
 
     const fetchPrice = () => {
       getStockPrice(stockCode)
-        .then((data) => { if (isMounted) setStockPrice(data); })
+        .then((data) => {
+          if (isMounted) setStockPrice(data);
+        })
         .catch(() => {});
     };
 
@@ -404,6 +425,9 @@ const StockBuySellPage = () => {
 
       setOrderableCash(nextOrderBase.orderableCash);
       setHoldingQuantity(nextOrderBase.holdingQuantity);
+      setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
+      setTotalAssetAmount(nextOrderBase.totalAssetAmount);
+
     };
 
     void syncOrderBase();
@@ -431,10 +455,21 @@ const StockBuySellPage = () => {
     }
   };
 
+  const liveCurrentPrice = stockPrice?.currentPrice ?? currentPrice;
   const effectivePrice =
     orderType === "MARKET"
-      ? currentPrice
+      ? liveCurrentPrice
       : Number(buyPrice.replaceAll(",", "")) || 0;
+
+  const parsedQuantity = useMemo(
+    () => Number(quantity.replaceAll(",", "")) || 0,
+    [quantity],
+  );
+
+  const holdingRatio = useMemo(() => {
+    if (totalAssetAmount <= 0) return 0;
+    return Math.min(1, Math.max(0, holdingEvaluationAmount / totalAssetAmount));
+  }, [holdingEvaluationAmount, totalAssetAmount]);
 
   const maxBuyQuantity = useMemo(() => {
     if (!effectivePrice || effectivePrice <= 0) return 0;
@@ -446,7 +481,7 @@ const StockBuySellPage = () => {
   const canSubmit =
     Boolean(stockCode) &&
     (orderType === "MARKET" || effectivePrice > 0) &&
-    (Number(quantity.replaceAll(",", "")) || 0) > 0 &&
+    parsedQuantity > 0 &&
     tradingAvailable;
 
   const submitHelperText = tradingAvailable
@@ -474,11 +509,59 @@ const StockBuySellPage = () => {
     applyQuantity(maxQuantity);
   };
 
+  const loadTradeReport = async (forceRefresh = false) => {
+    if (!stockCode || parsedQuantity <= 0) return;
+
+    setTradeReportLoading(true);
+    setTradeReportError(null);
+    setTradeReport(null);
+
+    try {
+      const response = await createTradeAiReport({
+        stockCode,
+        tradeMode: mode,
+        orderPrice: orderType === "MARKET" ? null : effectivePrice,
+        quantity: parsedQuantity,
+        holdingRatio,
+        forceRefresh,
+      });
+      setTradeReport(response);
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response ===
+          "object"
+          ? (error as { response?: { data?: { message?: string } } }).response
+              ?.data?.message
+          : null;
+
+      setTradeReportError(
+        message || "AI 투자 리포트를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+      );
+    } finally {
+      setTradeReportLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isTradeReportOpen) return;
+    void loadTradeReport(false);
+  }, [
+    isTradeReportOpen,
+    stockCode,
+    mode,
+    orderType,
+    effectivePrice,
+    parsedQuantity,
+    holdingRatio,
+  ]);
+
   const handleSubmitTrade = async () => {
     if (!stockCode || !canSubmit || isSubmitting) return;
 
     const parsedPrice = effectivePrice;
-    const parsedQuantity = Number(quantity.replaceAll(",", "")) || 0;
     const side: OrderSide = mode === "buy" ? "BUY" : "SELL";
     const payloadPrice = orderType === "MARKET" ? null : parsedPrice;
 
@@ -506,6 +589,9 @@ const StockBuySellPage = () => {
       const nextOrderBase = await loadOrderBase();
       setOrderableCash(nextOrderBase.orderableCash);
       setHoldingQuantity(nextOrderBase.holdingQuantity);
+      setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
+      setTotalAssetAmount(nextOrderBase.totalAssetAmount);
+
       setQuantity("1");
       setIsTradeReportOpen(false);
       setTradeResult(
@@ -524,8 +610,8 @@ const StockBuySellPage = () => {
         typeof error === "object" &&
         error !== null &&
         "response" in error &&
-        typeof (error as { response?: { data?: { message?: string } } }).response
-          === "object"
+        typeof (error as { response?: { data?: { message?: string } } }).response ===
+          "object"
           ? (error as { response?: { data?: { message?: string } } }).response
               ?.data?.message
           : null;
@@ -575,7 +661,6 @@ const StockBuySellPage = () => {
         <section className="shrink-0">
           <StockPriceSection price={stockPrice} />
           <OrderModeTabs mode={mode} onChange={handleChangeMode} />
-
         </section>
 
         <section
@@ -585,12 +670,13 @@ const StockBuySellPage = () => {
           <div className="w-[150px] shrink-0 overflow-y-auto border-r border-[#e4e6ec] px-2 py-2">
             <StockOrderBook
               stockCode={stockCode || undefined}
-              currentPrice={stockPrice?.currentPrice ?? tradeState?.currentPrice}
+              currentPrice={liveCurrentPrice}
               upperLimitPrice={tradeState?.upperLimitPrice}
               lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
               onLivePriceChange={(price) =>
                 setStockPrice((prev) => prev ? { ...prev, currentPrice: price } : prev)
+
               }
             />
           </div>
@@ -602,7 +688,7 @@ const StockBuySellPage = () => {
                 orderType={orderType}
                 buyPrice={buyPrice}
                 quantity={quantity}
-                currentPrice={currentPrice}
+                currentPrice={liveCurrentPrice}
                 orderableCash={orderableCash}
                 maxQuantity={maxQuantity}
                 onOrderTypeChange={setOrderType}
@@ -627,14 +713,17 @@ const StockBuySellPage = () => {
       {isTradeReportOpen ? (
         <AiTradeDecisionModal
           mode={mode}
+          report={tradeReport}
+          loading={tradeReportLoading}
+          error={tradeReportError}
+          onRetry={() => void loadTradeReport(true)}
           onClose={() => setIsTradeReportOpen(false)}
           onConfirm={handleSubmitTrade}
           submitting={isSubmitting}
-          confirmDisabled={!canSubmit}
+          confirmDisabled={!canSubmit || tradeReportLoading}
         />
       ) : null}
 
-      {/* 임시 개발용: mock 모드 토글 */}
       {tradeResult ? (
         <TradeResultModal
           result={tradeResult}
@@ -663,7 +752,11 @@ const StockBuySellPage = () => {
             }`}
           />
         </button>
-        <span className={`text-xs font-semibold ${mockMode ? "text-green-400" : "text-gray-400"}`}>
+        <span
+          className={`text-xs font-semibold ${
+            mockMode ? "text-green-400" : "text-gray-400"
+          }`}
+        >
           {mockMode === null ? "..." : mockMode ? "ON" : "OFF"}
         </span>
       </div>

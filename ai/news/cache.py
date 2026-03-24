@@ -198,8 +198,7 @@ class NewsCache:
                 stock_name,
                 title,
                 description,
-                link,
-                originallink,
+                COALESCE(NULLIF(originallink, ''), link) AS url,
                 pub_date,
                 pub_date_ymd,
                 source,
@@ -226,10 +225,8 @@ class NewsCache:
         for row in rows:
             item = dict(row)
             item["description"] = item.get("description") or ""
-            item["link"] = item.get("link") or ""
-            item["originallink"] = item.get("originallink") or ""
             item["source"] = item.get("source") or ""
-            item["url"] = item["originallink"] or item["link"]
+            item["url"] = item.get("url") or ""
             item.update(
                 collect_news_entities(
                     stock_name=stock_name,

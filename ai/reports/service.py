@@ -28,8 +28,9 @@ from .schemas import (
     ShortformReportResponse,
     StockDetailGenerateRequest,
     StockDetailReportResponse,
+    TradeDecisionSection,
     TradeGenerateRequest,
-    TradeNewsItem,
+    TradeInsightSection,
     TradeReportResponse,
     ValuationSection,
     VideoSummaryPoint,
@@ -46,7 +47,6 @@ from .scoring import (
     descriptive_risk_level,
     normalize_sentiment,
     relative_time_label,
-    risk_level_label,
     sentiment_label,
     sentiment_weight,
     source_label_from_url,
@@ -114,7 +114,7 @@ class ReportService:
         self.cache = ReportCache(self.settings.cache_db_path)
         self.news_service = news_service or get_news_service()
 
-    def generate_trade_report(self, request: TradeGenerateRequest) -> TradeReportResponse:
+    def _legacy_generate_trade_report(self, request: TradeGenerateRequest) -> TradeReportResponse:
         stock_code = _text(request.stockCode)
         stock_name = _stock_name(request.stockCode, request.stockName)
         trade_mode = _text(request.tradeMode, "buy").lower()
@@ -150,6 +150,61 @@ class ReportService:
             ],
             advisorTitle="AI 어드바이저 조언",
             advisorAdvice=self._trade_advice(request=request, risk_score=risk_score, news_items=news_items),
+            recommendedAction=self._trade_action(trade_mode, risk_score),
+            generatedAt=self._generated_at_iso(),
+        )
+        self.cache.save_cache("trade", cache_key, response.model_dump())
+        return response
+
+    def generate_trade_report(self, request: TradeGenerateRequest) -> TradeReportResponse:
+        stock_code = _text(request.stockCode)
+        stock_name = _stock_name(request.stockCode, request.stockName)
+        trade_mode = _text(request.tradeMode, "buy").lower()
+        cache_key = self._cache_key("trade", request.model_dump(exclude={"forceRefresh"}))
+        if not request.forceRefresh:
+            try:
+                cached = self.cache.load_cache("trade", cache_key, self.settings.trade_ttl_minutes)
+                if cached is not None:
+                    return TradeReportResponse.model_validate(cached)
+            except Exception as exc:
+                logger.warning("Ignoring invalid trade cache for key=%s: %s", cache_key, exc)
+
+        news_items = self._load_news(stock_name, request.forceRefresh)
+        risk_score = self._trade_risk_score(request=request, news_items=news_items)
+        response = TradeReportResponse(
+            stockCode=stock_code,
+            stockName=stock_name,
+            reportTitle="AI 투자 도우미",
+            reportSubtitle="주문 전 핵심 포인트를 한 번 더 확인해보세요.",
+            orderDecision=TradeDecisionSection(
+                title="현재 주문 판단",
+                badgeLabel=self._trade_badge_label(trade_mode),
+                description=self._trade_order_decision(
+                    request=request,
+                    trade_mode=trade_mode,
+                    risk_score=risk_score,
+                ),
+            ),
+            flowCheck=TradeInsightSection(
+                title="최근 수급 흐름",
+                description=self._trade_flow_summary(request=request, news_items=news_items),
+            ),
+            riskCheck=TradeInsightSection(
+                title="리스크 점검",
+                description=self._trade_risk_summary(
+                    request=request,
+                    risk_score=risk_score,
+                    news_items=news_items,
+                ),
+            ),
+            aiOpinion=TradeInsightSection(
+                title="AI 한줄 의견",
+                description=self._trade_ai_opinion(
+                    request=request,
+                    risk_score=risk_score,
+                    news_items=news_items,
+                ),
+            ),
             recommendedAction=self._trade_action(trade_mode, risk_score),
             generatedAt=self._generated_at_iso(),
         )
@@ -417,6 +472,117 @@ class ReportService:
         if risk_score >= 55:
             return f"{mode_label} 전에 변동성과 뉴스 흐름을 한 번 더 확인해 보세요."
         return f"현재 기준으로는 {mode_label} 판단에 필요한 핵심 신호가 비교적 안정적입니다."
+
+    def _trade_badge_label(self, trade_mode: str) -> str:
+        return "매수 검토" if trade_mode.lower() == "buy" else "매도 검토"
+
+    def _trade_order_decision(
+        self,
+        request: TradeGenerateRequest,
+        trade_mode: str,
+        risk_score: int,
+    ) -> str:
+        order_price = request.orderPrice
+        quantity = request.quantity or 0
+        price_note = ""
+        if order_price:
+            price_note = f"주문가 {order_price:,}원"
+        elif request.currentPrice:
+            price_note = f"현재가 {request.currentPrice:,}원"
+
+        quantity_note = f", 수량 {quantity:,}주 기준으로" if quantity > 0 else " 기준으로"
+        mode_note = "진입" if trade_mode == "buy" else "정리"
+
+        if risk_score >= 75:
+            return (
+                f"{price_note}{quantity_note} {mode_note} 부담이 큰 구간입니다. "
+                "실제 주문 전 예상 체결가와 주문 가능 여부를 다시 확인한 뒤 진행하세요."
+            ).strip()
+        if risk_score >= 55:
+            return (
+                f"{price_note}{quantity_note} 체결 부담이 다소 있는 편입니다. "
+                "한 번에 주문하기보다 가격 움직임을 한 번 더 확인해보세요."
+            ).strip()
+        return (
+            f"{price_note}{quantity_note} 현재 조건에서는 무리한 신호가 크지 않습니다. "
+            "실제 주문 전 예상 체결가와 주문 가능 여부를 확인한 뒤 진행하세요."
+        ).strip()
+
+    def _trade_flow_summary(self, request: TradeGenerateRequest, news_items: list[ProcessedNews]) -> str:
+        candle = request.candleMetrics
+        parts: list[str] = []
+
+        if candle is not None and candle.minuteTrendRate30 is not None:
+            parts.append(f"최근 30분 추세는 {candle.minuteTrendRate30:+.1f}%입니다.")
+        elif request.changeRate is not None:
+            parts.append(f"당일 주가 흐름은 {request.changeRate:+.1f}% 수준입니다.")
+
+        volume_ratio = None
+        if candle is not None:
+            volume_ratio = candle.latestMinuteVolumeRatio or candle.latestDailyVolumeRatio
+        if volume_ratio is not None:
+            parts.append(f"거래량은 평소 대비 {volume_ratio:.1f}배 수준으로 확인됩니다.")
+
+        if news_items:
+            lead = news_items[0]
+            tone = "우호적" if lead.sentiment == POSITIVE else "보수적" if lead.sentiment == NEGATIVE else "중립적"
+            parts.append(f"최근 뉴스 톤은 {tone}이며 핵심 이슈는 {lead.category}입니다.")
+
+        if not parts:
+            return "최근 체결 강도와 거래량을 기준으로 단기 흐름을 점검했습니다."
+
+        return " ".join(parts[:3])
+
+    def _trade_risk_summary(
+        self,
+        request: TradeGenerateRequest,
+        risk_score: int,
+        news_items: list[ProcessedNews],
+    ) -> str:
+        notes: list[str] = []
+        candle = request.candleMetrics
+
+        if risk_score >= 75:
+            notes.append("현재 주문 리스크는 높은 편입니다.")
+        elif risk_score >= 55:
+            notes.append("현재 주문 리스크는 중간 이상입니다.")
+        else:
+            notes.append("현재 주문 리스크는 관리 가능한 범위입니다.")
+
+        if candle is not None and candle.intradayRangeRate is not None:
+            notes.append(f"장중 변동폭은 {candle.intradayRangeRate:.1f}%입니다.")
+
+        if request.fiftyTwoWeekHighPrice and request.fiftyTwoWeekLowPrice and request.currentPrice:
+            position_percent = band_position_percent(
+                request.currentPrice,
+                request.fiftyTwoWeekLowPrice,
+                request.fiftyTwoWeekHighPrice,
+            )
+            if position_percent >= 80:
+                notes.append("52주 가격 밴드 상단에 가까워 추격 진입 부담이 있습니다.")
+            elif position_percent <= 25:
+                notes.append("52주 가격 밴드 하단권이라 반등 지속 여부를 더 확인할 필요가 있습니다.")
+
+        if news_items and news_items[0].sentiment == NEGATIVE:
+            notes.append(f"최근 뉴스에서는 {news_items[0].category} 관련 경계 신호가 보입니다.")
+
+        return " ".join(notes[:3])
+
+    def _trade_ai_opinion(
+        self,
+        request: TradeGenerateRequest,
+        risk_score: int,
+        news_items: list[ProcessedNews],
+    ) -> str:
+        trade_mode = _text(request.tradeMode, "buy").lower()
+        action = self._trade_action(trade_mode, risk_score)
+        stock_name = _stock_name(request.stockCode, request.stockName)
+
+        if action == "WAIT":
+            return f"{stock_name} 주문은 지금 바로 체결하기보다 한 템포 쉬고 가격과 뉴스 흐름을 다시 확인하는 편이 낫습니다."
+        if action == "REVIEW":
+            return f"{stock_name} 주문은 가능하지만 분할 접근이나 가격 재확인이 더 안전한 구간입니다."
+        return self._trade_advice(request=request, risk_score=risk_score, news_items=news_items)
 
     def _trade_advice(self, request: TradeGenerateRequest, risk_score: int, news_items: list[ProcessedNews]) -> str:
         trade_mode = _text(request.tradeMode, "buy").lower()
