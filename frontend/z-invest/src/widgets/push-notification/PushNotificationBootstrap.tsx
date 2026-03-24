@@ -25,7 +25,7 @@ export default function PushNotificationBootstrap() {
       return;
     }
 
-    void ensureFcmRegisteredSilently();
+    void ensureFcmRegisteredSilently().catch(() => undefined);
 
     let unsubscribe: (() => void) | undefined;
     void bindForegroundMessageListener(({ title, body, link }) => {

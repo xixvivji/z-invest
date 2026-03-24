@@ -179,7 +179,7 @@ const ProfileHomePage = () => {
     setTimeout(() => setBenefitBtnTingle(false), 500);
   };
 
-  const handleLikedShortformClick = (
+  const handleShortformClick = (
     shortformId: string,
     initialFeedTab?: "RECOMMEND" | "FOLLOWING" | "OFFICIAL",
   ) => {
@@ -585,30 +585,21 @@ const ProfileHomePage = () => {
               <>
                 <div className="grid grid-cols-2 gap-4">
                   {activeShortforms.map((card) => (
-                    activeTab === "liked" ? (
-                      <button
-                        key={card.id}
-                        type="button"
-                        onClick={() =>
-                          handleLikedShortformClick(card.id, card.feedType)
-                        }
-                        className="block w-full text-left transition-transform active:scale-[0.98]"
-                        aria-label={`${card.title ?? "좋아요한 영상"} 재생`}
-                      >
-                        <FeedCard
-                          thumbnail={card.thumbnail}
-                          title={card.title}
-                          views={card.viewsText}
-                        />
-                      </button>
-                    ) : (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() =>
+                        handleShortformClick(card.id, card.feedType)
+                      }
+                      className="block w-full text-left transition-transform active:scale-[0.98]"
+                      aria-label={`${card.title ?? "숏폼"} 재생`}
+                    >
                       <FeedCard
-                        key={card.id}
                         thumbnail={card.thumbnail}
                         title={card.title}
                         views={card.viewsText}
                       />
-                    )
+                    </button>
                   ))}
                 </div>
                 {activeShortformsHasMore ? (

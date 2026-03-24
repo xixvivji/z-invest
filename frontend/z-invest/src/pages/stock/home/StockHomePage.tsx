@@ -343,7 +343,9 @@ const StockHomePage = () => {
             }}
             aria-label={isFavorite ? "관심종목 해제" : "관심종목 추가"}
           >
-            <span>{isFavorite ? "♥" : "♡"}</span>
+            <span className={isFavorite ? "text-red-500" : undefined}>
+              {isFavorite ? "♥" : "♡"}
+            </span>
           </button>
         }
       />

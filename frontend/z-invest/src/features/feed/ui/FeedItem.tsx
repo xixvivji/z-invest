@@ -13,7 +13,7 @@ import {
 import { renderIcon } from "@/features/feed/lib/renderIcon";
 import { buildFeedAiReportData, FeedAiReportModal } from "@/widgets/aiReport/feed-report";
 import { Button } from "@/shared/ui/button";
-import { toggleShortformLike } from "@/shared/api/shortform";
+import { toggleShortformLike, increaseShortformView } from "@/shared/api/shortform";
 import { followUser, unfollowUser } from "@/shared/api/profile";
 
 interface FeedItemProps {
@@ -89,6 +89,13 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     "play" | "pause" | null
   >(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const viewRecordedRef = useRef(false);
+
+  useEffect(() => {
+    if (!active || viewRecordedRef.current) return;
+    viewRecordedRef.current = true;
+    increaseShortformView(id).catch(() => {});
+  }, [active, id]);
 
   useEffect(() => {
     const video = videoRef.current;
