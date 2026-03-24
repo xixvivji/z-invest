@@ -288,6 +288,7 @@ const StockHomePage = () => {
               holdingSummary={
                 holding
                   ? {
+                      quantity: holding.quantity,
                       averagePrice: holding.averagePrice,
                       profitRate: holdingProfitRate,
                       profitLoss: holdingProfitLoss,
