@@ -6,6 +6,7 @@ import com.ssafy.backend.domain.aireport.dto.TradeReportResponse;
 import com.ssafy.backend.global.config.AiReportProperties;
 import com.ssafy.backend.global.exception.ServiceUnavailableException;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -13,7 +14,11 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
+@Slf4j
 public class AiReportClient {
+    private static final int MAX_ATTEMPTS = 3;
+    private static final long RETRY_DELAY_MILLIS = 700L;
+
     private final RestTemplate restTemplate;
     private final AiReportProperties aiReportProperties;
 
@@ -47,14 +52,41 @@ public class AiReportClient {
                 .path(path)
                 .toUriString();
 
-        try {
-            T response = restTemplate.postForObject(url, request, responseType);
-            if (response == null) {
-                throw new ServiceUnavailableException("AI report service returned an empty response.");
+        RestClientException lastException = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                T response = restTemplate.postForObject(url, request, responseType);
+                if (response == null) {
+                    throw new ServiceUnavailableException("AI report service returned an empty response.");
+                }
+                return response;
+            } catch (RestClientException ex) {
+                lastException = ex;
+                log.warn(
+                        "AI report request failed: path={}, attempt={}/{}, message={}",
+                        path,
+                        attempt,
+                        MAX_ATTEMPTS,
+                        ex.getMessage()
+                );
+                if (attempt < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
             }
-            return response;
-        } catch (RestClientException ex) {
-            throw new ServiceUnavailableException("AI report service is unavailable: " + ex.getMessage());
+        }
+
+        throw new ServiceUnavailableException(
+                "AI report service is unavailable: "
+                        + (lastException == null ? "unknown error" : lastException.getMessage())
+        );
+    }
+
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_DELAY_MILLIS);
+        } catch (InterruptedException interruptedException) {
+            Thread.currentThread().interrupt();
+            throw new ServiceUnavailableException("AI report retry was interrupted.");
         }
     }
 
