@@ -263,7 +263,7 @@ public class StockOrderService {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "주문 가능 금액이 부족합니다.");
         }
 
-        investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount + fee);
+        investmentAccountService.decreaseCashBalance(investmentAccount, executedAmount + fee);
         holdingService.applyExecutedBuy(appUser, stock, request.getQuantity(), executionPrice);
         if (discountApplied) {
             consumeFeeDiscount(appUser);
@@ -371,7 +371,7 @@ public class StockOrderService {
             if (investmentAccount.getCashBalance() < executedAmount + fee) {
                 throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "주문 가능 금액이 부족합니다.");
             }
-            investmentAccountCashService.withdraw(appUser.getId().toString(), executedAmount + fee);
+            investmentAccountService.decreaseCashBalance(investmentAccount, executedAmount + fee);
             holdingService.applyExecutedBuy(appUser, order.getStock(), request.getQuantity(), executionPrice);
         } else {
             validateSellable(appUser, order.getStock(), request.getQuantity());
