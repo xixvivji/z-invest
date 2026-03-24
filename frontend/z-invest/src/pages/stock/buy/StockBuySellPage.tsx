@@ -188,6 +188,7 @@ function TradeResultModal({
             aria-label="팝업 닫기"
           >
             x
+
           </button>
         </div>
 
@@ -282,6 +283,7 @@ const StockBuySellPage = () => {
   const [holdingQuantity, setHoldingQuantity] = useState(0);
   const [holdingEvaluationAmount, setHoldingEvaluationAmount] = useState(0);
   const [totalAssetAmount, setTotalAssetAmount] = useState(0);
+
 
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
@@ -425,6 +427,7 @@ const StockBuySellPage = () => {
       setHoldingQuantity(nextOrderBase.holdingQuantity);
       setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
       setTotalAssetAmount(nextOrderBase.totalAssetAmount);
+
     };
 
     void syncOrderBase();
@@ -588,6 +591,7 @@ const StockBuySellPage = () => {
       setHoldingQuantity(nextOrderBase.holdingQuantity);
       setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
       setTotalAssetAmount(nextOrderBase.totalAssetAmount);
+
       setQuantity("1");
       setIsTradeReportOpen(false);
       setTradeResult(
@@ -671,7 +675,8 @@ const StockBuySellPage = () => {
               lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
               onLivePriceChange={(price) =>
-                setStockPrice((prev) => (prev ? { ...prev, currentPrice: price } : prev))
+                setStockPrice((prev) => prev ? { ...prev, currentPrice: price } : prev)
+
               }
             />
           </div>

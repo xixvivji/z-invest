@@ -20,6 +20,7 @@ import {
   type StockFavorite,
 } from "@/shared/api/favorites";
 import { saveRecentViewedStock } from "@/shared/api/recent";
+import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockPriceSection from "@/widgets/stockPrice/StockPriceSetion";
 import ChartTabs from "@/widgets/stockChart/ChartTabs";
 import StockChart from "@/widgets/stockChart/StockChart";
@@ -27,6 +28,71 @@ import StockStats from "@/widgets/stockStats/StockStats";
 import AiReportSummary from "@/widgets/aiReport/AiReportSummary";
 import AiReportModal from "@/widgets/aiReport/AiReportModal";
 import TradeButtons from "@/features/tradeStock/TradeButtons";
+
+type FavoriteToastTone = "added" | "removed" | "error";
+
+type FavoriteToastState = {
+  message: string;
+  tone: FavoriteToastTone;
+};
+
+type FavoriteToastProps = FavoriteToastState & {
+  onClose: () => void;
+};
+
+function FavoriteToast({ message, tone, onClose }: FavoriteToastProps) {
+  const isError = tone === "error";
+  const isAdded = tone === "added";
+  const iconSrc = isError
+    ? "/icons/header/X.svg"
+    : isAdded
+      ? "/icons/header/heart-fill.svg"
+      : "/icons/header/heart.svg";
+  const iconToneClassName = isError ? "bg-[#D6524A]" : "bg-primary";
+  const iconSurfaceClassName = isError
+    ? "bg-[#FFF1F0]"
+    : isAdded
+      ? "bg-[#F3F1FF]"
+      : "bg-[#F5F6FA]";
+  const title = isError
+    ? "처리에 실패했습니다"
+    : isAdded
+      ? "관심종목에 추가했어요"
+      : "관심종목에서 제거했어요";
+
+  return (
+    <div className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+68px)] z-[80] w-[calc(100vw-2rem)] max-w-[320px] -translate-x-1/2">
+      <div className="rounded-2xl border border-[#E5E7EF] bg-white/95 px-4 py-3 shadow-[0_14px_30px_rgba(24,39,75,0.14)] backdrop-blur">
+        <div className="flex items-start gap-3">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconSurfaceClassName}`}
+          >
+            <span
+              className={`h-4 w-4 ${iconToneClassName}`}
+              style={getIconStyle(iconSrc)}
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-bold text-[#232638]">{title}</p>
+            <p className="mt-1 text-[13px] leading-5 text-[#5F6475]">
+              {message}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F6FB] text-[18px] text-[#8E95A8] active:opacity-70"
+            aria-label="토스트 닫기"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const chartTypeToInterval = (type: ChartType): StockCandleInterval => {
   switch (type) {
@@ -58,6 +124,9 @@ const StockHomePage = () => {
   const [candles, setCandles] = useState<StockCandlesResponse | null>(null);
   const [price, setPrice] = useState<StockPrice | null>(null);
   const [holding, setHolding] = useState<HoldingApiItem | null>(null);
+  const [favoriteToast, setFavoriteToast] = useState<FavoriteToastState | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -163,6 +232,20 @@ const StockHomePage = () => {
       : 0;
 
   useEffect(() => {
+    if (!favoriteToast) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setFavoriteToast(null);
+    }, 2600);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [favoriteToast]);
+
+  useEffect(() => {
     if (!stockCode || detail?.code !== stockCode) return;
     saveRecentViewedStock(stockCode).catch(() => undefined);
   }, [stockCode, detail?.code]);
@@ -239,22 +322,41 @@ const StockHomePage = () => {
                 if (isFavorite) {
                   await removeFavorite(stockCode);
                   setIsFavorite(false);
-                  alert("관심종목에서 제거했습니다.");
+                  setFavoriteToast({
+                    tone: "removed",
+                    message: "관심종목에서 제거했습니다.",
+                  });
                 } else {
                   await addFavorite(stockCode);
                   setIsFavorite(true);
-                  alert("관심종목에 추가했습니다.");
+                  setFavoriteToast({
+                    tone: "added",
+                    message: "관심종목에 추가했습니다.",
+                  });
                 }
               } catch {
-                alert("처리에 실패했습니다.");
+                setFavoriteToast({
+                  tone: "error",
+                  message: "관심종목 처리에 실패했습니다. 다시 시도해주세요.",
+                });
               }
             }}
             aria-label={isFavorite ? "관심종목 해제" : "관심종목 추가"}
           >
-            <span>{isFavorite ? "♥" : "♡"}</span>
+            <span className={isFavorite ? "text-red-500" : undefined}>
+              {isFavorite ? "♥" : "♡"}
+            </span>
           </button>
         }
       />
+
+      {favoriteToast ? (
+        <FavoriteToast
+          tone={favoriteToast.tone}
+          message={favoriteToast.message}
+          onClose={() => setFavoriteToast(null)}
+        />
+      ) : null}
 
       <main className="pb-24 pt-14">
         {loading ? (
@@ -288,6 +390,7 @@ const StockHomePage = () => {
               holdingSummary={
                 holding
                   ? {
+                      quantity: holding.quantity,
                       averagePrice: holding.averagePrice,
                       profitRate: holdingProfitRate,
                       profitLoss: holdingProfitLoss,
