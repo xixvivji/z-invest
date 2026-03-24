@@ -735,31 +735,6 @@ const StockBuySellPage = () => {
         />
       ) : null}
 
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-gray-800 px-3 py-1.5 opacity-70 hover:opacity-100">
-        <span className="text-xs text-white">mock</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={mockMode ?? false}
-          onClick={toggleMockMode}
-          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
-            mockMode ? "bg-green-400" : "bg-gray-500"
-          }`}
-        >
-          <span
-            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
-              mockMode ? "translate-x-4" : "translate-x-1"
-            }`}
-          />
-        </button>
-        <span
-          className={`text-xs font-semibold ${
-            mockMode ? "text-green-400" : "text-gray-400"
-          }`}
-        >
-          {mockMode === null ? "..." : mockMode ? "ON" : "OFF"}
-        </span>
-      </div>
     </div>
   );
 };
