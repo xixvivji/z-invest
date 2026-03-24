@@ -7,6 +7,7 @@ import MarketingTermPage from "@/pages/terms/MarketingTermPage";
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import PushNotificationBootstrap from "@/widgets/push-notification/PushNotificationBootstrap";
+import GroupNotificationListener from "@/widgets/group-notification/GroupNotificationListener";
 
 // layouts
 import HeaderLayout from "@/app/layouts/HeaderLayout";
@@ -93,6 +94,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <PushNotificationBootstrap />
+      <GroupNotificationListener />
       <Routes>
         {/* Empty Layout */}
         <Route element={<EmptyLayout />}>
