@@ -474,7 +474,7 @@ public class DemandDepositService {
     private List<TransferRecentTransactionResponse> loadRecentTransactions(String userKey, String accountNo) {
         String endDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String startDate = LocalDateTime.now().minusDays(30).format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        Map<String, Object> response = getTransactionHistory(userKey, accountNo, startDate, endDate, "M", "DESC");
+        Map<String, Object> response = getTransactionHistory(userKey, accountNo, startDate, endDate, "A", "DESC");
         List<Map<String, Object>> rows = extractTransactionRows(client.getRec(response));
         if (rows.isEmpty()) {
             return List.of();
@@ -482,6 +482,9 @@ public class DemandDepositService {
 
         List<TransferRecentTransactionResponse> results = new ArrayList<>();
         for (Map<String, Object> row : rows) {
+            if (isInternalInvestmentSettlement(row)) {
+                continue;
+            }
             String transactionType = firstString(row, "transactionType", "transactionTypeName", "transactionClassification");
             String counterpartyAccountNo = resolveCounterpartyAccountNo(row, transactionType, accountNo);
             String counterpartyName = resolveCounterpartyName(row, transactionType, counterpartyAccountNo);
@@ -500,6 +503,17 @@ public class DemandDepositService {
             );
         }
         return results;
+    }
+
+    private boolean isInternalInvestmentSettlement(Map<String, Object> row) {
+        String summary = firstString(row, "transactionSummary", "summary", "content", "transactionMemo");
+        if (summary == null || summary.isBlank()) {
+            return false;
+        }
+
+        String normalized = summary.trim().toUpperCase();
+        return normalized.startsWith("INVESTMENT_DEPOSIT")
+                || normalized.startsWith("INVESTMENT_WITHDRAW");
     }
 
     private String resolveCounterpartyAccountNo(
