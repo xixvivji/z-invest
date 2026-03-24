@@ -239,11 +239,9 @@ const StockHomePage = () => {
                 if (isFavorite) {
                   await removeFavorite(stockCode);
                   setIsFavorite(false);
-                  alert("관심종목에서 제거했습니다.");
                 } else {
                   await addFavorite(stockCode);
                   setIsFavorite(true);
-                  alert("관심종목에 추가했습니다.");
                 }
               } catch {
                 alert("처리에 실패했습니다.");
@@ -251,7 +249,9 @@ const StockHomePage = () => {
             }}
             aria-label={isFavorite ? "관심종목 해제" : "관심종목 추가"}
           >
-            <span>{isFavorite ? "♥" : "♡"}</span>
+            <span className={isFavorite ? "text-red-500" : undefined}>
+              {isFavorite ? "♥" : "♡"}
+            </span>
           </button>
         }
       />
