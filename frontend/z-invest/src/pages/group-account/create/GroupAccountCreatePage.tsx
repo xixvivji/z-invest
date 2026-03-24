@@ -70,6 +70,20 @@ function formatKRW(value: number) {
   return new Intl.NumberFormat("ko-KR").format(Math.max(0, Math.round(value)));
 }
 
+function mapInviteCandidates(candidates: {
+  userId: string;
+  name: string;
+  handle: string;
+  avatarUrl: string | null;
+}[]): InviteFriendItem[] {
+  return candidates.map((candidate) => ({
+    id: candidate.userId,
+    name: candidate.name,
+    handle: candidate.handle,
+    avatarUrl: candidate.avatarUrl,
+  }));
+}
+
 const GroupAccountCreatePage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,6 +93,9 @@ const GroupAccountCreatePage = () => {
   const [availableInviteFriends, setAvailableInviteFriends] = useState<
     InviteFriendItem[]
   >([]);
+  const [selectedInviteFriends, setSelectedInviteFriends] = useState<
+    Record<string, InviteFriendItem>
+  >({});
   const [groupName, setGroupName] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryKey>("travel");
@@ -94,9 +111,9 @@ const GroupAccountCreatePage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const invitedMembers = availableInviteFriends.filter((friend) =>
-    invitedIds.includes(friend.id),
-  );
+  const invitedMembers = invitedIds
+    .map((friendId) => selectedInviteFriends[friendId])
+    .filter((friend): friend is InviteFriendItem => Boolean(friend));
   const displayedMembers = isSelfInvited ? [selfInviteMember] : invitedMembers;
 
   const isCreateEnabled =
@@ -118,15 +135,16 @@ const GroupAccountCreatePage = () => {
           getGroupInviteCandidates(),
         ]);
         if (isMounted) {
+          const mappedCandidates = mapInviteCandidates(inviteCandidates);
           setUserKey(profileResponse.data.userKey ?? null);
-          setAvailableInviteFriends(
-            inviteCandidates.map((candidate) => ({
-              id: candidate.userId,
-              name: candidate.name,
-              handle: candidate.handle,
-              avatarUrl: candidate.avatarUrl,
-            })),
-          );
+          setAvailableInviteFriends(mappedCandidates);
+          setSelectedInviteFriends((prev) => {
+            const next = { ...prev };
+            mappedCandidates.forEach((candidate) => {
+              next[candidate.id] = candidate;
+            });
+            return next;
+          });
         }
       } catch (error) {
         console.error(error);
@@ -151,14 +169,15 @@ const GroupAccountCreatePage = () => {
           const inviteCandidates = await getGroupInviteCandidates(
             inviteSearchQuery.trim() || undefined,
           );
-          setAvailableInviteFriends(
-            inviteCandidates.map((candidate) => ({
-              id: candidate.userId,
-              name: candidate.name,
-              handle: candidate.handle,
-              avatarUrl: candidate.avatarUrl,
-            })),
-          );
+          const mappedCandidates = mapInviteCandidates(inviteCandidates);
+          setAvailableInviteFriends(mappedCandidates);
+          setSelectedInviteFriends((prev) => {
+            const next = { ...prev };
+            mappedCandidates.forEach((candidate) => {
+              next[candidate.id] = candidate;
+            });
+            return next;
+          });
         } catch (error) {
           console.error(error);
         }
@@ -203,6 +222,15 @@ const GroupAccountCreatePage = () => {
 
   const toggleInvite = (friendId: string) => {
     setIsSelfInvited(false);
+    const selectedFriend = availableInviteFriends.find(
+      (friend) => friend.id === friendId,
+    );
+    if (selectedFriend) {
+      setSelectedInviteFriends((prev) => ({
+        ...prev,
+        [selectedFriend.id]: selectedFriend,
+      }));
+    }
     setInvitedIds((prev) =>
       prev.includes(friendId)
         ? prev.filter((id) => id !== friendId)

@@ -101,7 +101,7 @@ export function InviteMembersModal({
             id={titleId}
             className="text-[16px] font-semibold tracking-[-0.02em] text-[#1F2435]"
           >
-            모임 초대
+            멤버 초대
           </h2>
           <button
             type="button"
@@ -190,14 +190,15 @@ export function InviteMembersModal({
                   (invite) => invite.id === friend.id,
                 );
                 const isMember = memberIds.includes(friend.id);
-                const isInvited =
-                  invitedIds.includes(friend.id) || isPendingInvite;
-                const disabled = isMember || isInvited;
+                const isSelected = invitedIds.includes(friend.id);
+                const disabled = isMember || isPendingInvite;
                 const label = isMember
                   ? "멤버"
-                  : isInvited
+                  : isPendingInvite
                     ? "초대 완료"
-                    : "초대";
+                    : isSelected
+                      ? "선택 취소"
+                      : "초대";
 
                 return (
                   <div
@@ -229,7 +230,9 @@ export function InviteMembersModal({
                         "flex h-[28px] min-w-[64px] items-center justify-center rounded-full px-4 text-[13px] font-semibold leading-none transition-all",
                         disabled
                           ? "cursor-not-allowed bg-[#EEF1F6] text-[#9AA2B2]"
-                          : "bg-primary text-white shadow-[0_6px_14px_rgba(123,115,232,0.26)] hover:bg-[#7168DF]",
+                          : isSelected
+                            ? "bg-[#F3F1FF] text-primary hover:bg-[#ECE8FF]"
+                            : "bg-primary text-white shadow-[0_6px_14px_rgba(123,115,232,0.26)] hover:bg-[#7168DF]",
                       )}
                     >
                       {label}
