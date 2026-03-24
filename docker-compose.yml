@@ -49,7 +49,7 @@ x-backend-env: &backend-env
   STOCK_SCHEDULE_FUNDAMENTALS_CRON: ${STOCK_SCHEDULE_FUNDAMENTALS_CRON:-0 0 18 * * MON-FRI}
   STOCK_SCHEDULE_DAILY_COUNT: ${STOCK_SCHEDULE_DAILY_COUNT:-600}
   STOCK_SCHEDULE_MINUTE_COUNT: ${STOCK_SCHEDULE_MINUTE_COUNT:-390}
-  AI_REPORT_BASE_URL: http://ai:8000
+  AI_REPORT_BASE_URL: ${AI_REPORT_BASE_URL:-http://ai:8000}
   FIREBASE_ENABLED: ${FIREBASE_ENABLED:-true}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
   FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-}
@@ -92,7 +92,9 @@ services:
   backend-blue:
     image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-blue
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      AI_REPORT_BASE_URL: http://ai-blue:8000
     volumes:
       - ./infra/stock-master:/app/data:ro
     networks:
@@ -108,7 +110,9 @@ services:
   backend-green:
     image: chanyuj/backend:${IMAGE_TAG}
     container_name: backend-green
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      AI_REPORT_BASE_URL: http://ai-green:8000
     volumes:
       - ./infra/stock-master:/app/data:ro
     networks:
@@ -142,9 +146,7 @@ services:
     container_name: ai-blue
     environment: *ai-env
     networks:
-      z-invest-net:
-        aliases:
-          - ai
+      - z-invest-net
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
@@ -156,9 +158,7 @@ services:
     container_name: ai-green
     environment: *ai-env
     networks:
-      z-invest-net:
-        aliases:
-          - ai
+      - z-invest-net
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]

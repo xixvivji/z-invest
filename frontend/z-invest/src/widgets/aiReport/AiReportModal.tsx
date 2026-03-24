@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   getStockDetailAiReport,
   type StockDetailAiReportLatestNewsItem,
@@ -178,6 +179,7 @@ export default function AiReportModal({
   stockName,
   onClose,
 }: AiReportModalProps) {
+  const navigate = useNavigate();
   const SHEET_HEIGHT_VH = 84;
   const startY = useRef(0);
   const startOffset = useRef(0);
@@ -226,6 +228,16 @@ export default function AiReportModal({
       cancelled = true;
     };
   }, [stockCode]);
+
+  const handleInvestClick = () => {
+    onClose();
+    navigate("/stock/buy", {
+      state: {
+        stockCode,
+        stockName,
+      },
+    });
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     startY.current = e.clientY;
@@ -541,7 +553,11 @@ export default function AiReportModal({
           </section>
         </div>
 
-        <button className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#3f82f7] text-base font-semibold text-white shadow-[0_10px_18px_rgba(63,130,247,0.35)]">
+        <button
+          type="button"
+          onClick={handleInvestClick}
+          className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#3f82f7] text-base font-semibold text-white shadow-[0_10px_18px_rgba(63,130,247,0.35)]"
+        >
           <img src={MoneyIcon} alt="invest" className="h-5 w-5" />
           {ctaLabel}
         </button>
