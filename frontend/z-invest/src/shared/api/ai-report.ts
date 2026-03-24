@@ -1,6 +1,8 @@
 import axios from "@/shared/api/base";
 import type { ApiResponse } from "@/shared/type/api";
 
+const AI_REPORT_TIMEOUT = 30000;
+
 export interface TradeAiReportInsightSection {
   title: string;
   description: string;
@@ -134,6 +136,9 @@ export const createTradeAiReport = async (
   const { data } = await axios.post<ApiResponse<TradeAiReportResponse>>(
     "/v1/ai-reports/trade",
     payload,
+    {
+      timeout: AI_REPORT_TIMEOUT,
+    },
   );
 
   return data.data;
@@ -147,6 +152,7 @@ export const getShortformAiReport = async (
     `/v1/ai-reports/shortforms/${shortformId}`,
     {
       params: { forceRefresh },
+      timeout: AI_REPORT_TIMEOUT,
     },
   );
 
@@ -161,6 +167,7 @@ export const getStockDetailAiReport = async (
     `/v1/ai-reports/stocks/${stockCode}`,
     {
       params: { forceRefresh },
+      timeout: AI_REPORT_TIMEOUT,
     },
   );
 
