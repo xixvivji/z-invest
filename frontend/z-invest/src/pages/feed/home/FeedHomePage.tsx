@@ -323,7 +323,7 @@ const FeedHomePage = () => {
         </div>
       </header>
 
-      {loading ? (
+      {loading && feeds.length === 0 ? (
         <div className="text-white text-center mt-32">로딩 중...</div>
       ) : (
         feeds.map((feed) => (
