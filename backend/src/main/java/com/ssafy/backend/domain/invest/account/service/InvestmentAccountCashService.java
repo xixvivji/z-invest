@@ -9,11 +9,13 @@ import com.ssafy.backend.global.exception.BusinessException;
 import com.ssafy.backend.global.exception.ErrorCode;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class InvestmentAccountCashService {
 
     private final AppUserResolver appUserResolver;
@@ -25,6 +27,14 @@ public class InvestmentAccountCashService {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Account cashAccount = requireLinkedCashAccount(investmentAccount);
+
+        log.info(
+                "Investment cash deposit requested: appUserId={}, investmentAccountNo={}, cashAccountNo={}, amount={}",
+                appUser.getId(),
+                investmentAccount.getInvestmentAccountNo(),
+                cashAccount.getAccountNo(),
+                amount
+        );
 
         Map<String, Object> response = demandDepositService.withdraw(
                 cashAccount.getUserKey(),
@@ -42,6 +52,14 @@ public class InvestmentAccountCashService {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Account cashAccount = requireLinkedCashAccount(investmentAccount);
+
+        log.info(
+                "Investment cash withdraw requested: appUserId={}, investmentAccountNo={}, cashAccountNo={}, amount={}",
+                appUser.getId(),
+                investmentAccount.getInvestmentAccountNo(),
+                cashAccount.getAccountNo(),
+                amount
+        );
 
         if (investmentAccount.getCashBalance() < amount) {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Investment account cash balance is insufficient.");
