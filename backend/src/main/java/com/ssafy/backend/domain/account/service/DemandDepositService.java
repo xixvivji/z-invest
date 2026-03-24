@@ -482,9 +482,6 @@ public class DemandDepositService {
 
         List<TransferRecentTransactionResponse> results = new ArrayList<>();
         for (Map<String, Object> row : rows) {
-            if (isInternalInvestmentSettlement(row)) {
-                continue;
-            }
             String transactionType = firstString(row, "transactionType", "transactionTypeName", "transactionClassification");
             String counterpartyAccountNo = resolveCounterpartyAccountNo(row, transactionType, accountNo);
             String counterpartyName = resolveCounterpartyName(row, transactionType, counterpartyAccountNo);
@@ -503,17 +500,6 @@ public class DemandDepositService {
             );
         }
         return results;
-    }
-
-    private boolean isInternalInvestmentSettlement(Map<String, Object> row) {
-        String summary = firstString(row, "transactionSummary", "summary", "content", "transactionMemo");
-        if (summary == null || summary.isBlank()) {
-            return false;
-        }
-
-        String normalized = summary.trim().toUpperCase();
-        return normalized.startsWith("INVESTMENT_DEPOSIT")
-                || normalized.startsWith("INVESTMENT_WITHDRAW");
     }
 
     private String resolveCounterpartyAccountNo(
