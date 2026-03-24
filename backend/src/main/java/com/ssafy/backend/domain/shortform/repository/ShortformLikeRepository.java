@@ -20,4 +20,6 @@ public interface ShortformLikeRepository extends JpaRepository<ShortformLike, Lo
     List<String> findShortformIdsByUserId(@Param("userId") Long userId);
 
     void deleteByShortformIdAndUserId(String shortformId, Long userId);
+
+    void deleteAllByShortformId(String shortformId);
 }

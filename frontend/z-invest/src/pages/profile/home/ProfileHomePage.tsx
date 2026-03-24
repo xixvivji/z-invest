@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
+import { deleteShortform } from "@/shared/api/shortform";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
 type TabId = "mine" | "liked";
@@ -53,6 +54,13 @@ const ProfileHomePage = () => {
   const [accountTouchStartX, setAccountTouchStartX] = useState<number | null>(
     null,
   );
+  const [hiddenMyShortformIds, setHiddenMyShortformIds] = useState<string[]>(
+    [],
+  );
+  const [deletingShortformIds, setDeletingShortformIds] = useState<string[]>(
+    [],
+  );
+  const [shortformActionError, setShortformActionError] = useState("");
   const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
   const [badgeTingle, setBadgeTingle] = useState(false);
   const [benefitBtnTingle, setBenefitBtnTingle] = useState(false);
@@ -92,8 +100,11 @@ const ProfileHomePage = () => {
   const profileHandle = profile?.handle ?? "@-";
   const followerCount = profile?.followerCountText ?? "-";
   const followingCount = profile?.followingCountText ?? "-";
+  const visibleMyShortforms = myShortforms.filter(
+    (card) => !hiddenMyShortformIds.includes(card.id),
+  );
   const activeShortforms =
-    activeTab === "mine" ? myShortforms : likedShortforms;
+    activeTab === "mine" ? visibleMyShortforms : likedShortforms;
   const activeShortformsLoading =
     activeTab === "mine" ? myShortformsLoading : likedShortformsLoading;
   const activeShortformsError =
@@ -124,6 +135,12 @@ const ProfileHomePage = () => {
       setTimeout(() => setCurrentAccountIndex(0), 0);
     }
   }, [accountCards.length, currentAccountIndex]);
+
+  useEffect(() => {
+    setHiddenMyShortformIds([]);
+    setDeletingShortformIds([]);
+    setShortformActionError("");
+  }, [myShortforms]);
 
   const moveToAccountCard = (nextIndex: number) => {
     if (
@@ -189,6 +206,29 @@ const ProfileHomePage = () => {
         initialFeedTab: initialFeedTab ?? "RECOMMEND",
       },
     });
+  };
+
+  const handleDeleteShortform = async (shortformId: string) => {
+    const confirmed = window.confirm("이 숏폼을 삭제할까요?");
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setShortformActionError("");
+      setDeletingShortformIds((prev) => [...prev, shortformId]);
+      await deleteShortform(shortformId);
+      setHiddenMyShortformIds((prev) => [...prev, shortformId]);
+    } catch (error) {
+      console.error(error);
+      setShortformActionError(
+        "숏폼을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
+    } finally {
+      setDeletingShortformIds((prev) =>
+        prev.filter((currentId) => currentId !== shortformId),
+      );
+    }
   };
 
   return (
@@ -432,7 +472,7 @@ const ProfileHomePage = () => {
                           ? "h-2 w-6 rounded-full bg-primary"
                           : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
                       }`}
-                      aria-label={`${card.sectionLabel} 보기`}
+                      aria-label={`${card.sectionLabel} ??`}
                     />
                   ))}
                 </div>
@@ -538,6 +578,19 @@ const ProfileHomePage = () => {
           </div>
 
           <>
+            {!activeShortformsLoading &&
+            activeTab === "mine" &&
+            shortformActionError ? (
+              <article className="rounded-[22px] border border-[#f1d4d4] bg-[#fff7f7] px-5 py-4 text-center">
+                <p className="text-[14px] font-semibold text-[#bf4d4d]">
+                  숏폼 삭제에 실패했어요.
+                </p>
+                <p className="mt-2 text-[12px] leading-5 text-[#8f6161]">
+                  {shortformActionError}
+                </p>
+              </article>
+            ) : null}
+
             {activeShortformsLoading ? (
               <div className="grid grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -585,21 +638,39 @@ const ProfileHomePage = () => {
               <>
                 <div className="grid grid-cols-2 gap-4">
                   {activeShortforms.map((card) => (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() =>
-                        handleShortformClick(card.id, card.feedType)
-                      }
-                      className="block w-full text-left transition-transform active:scale-[0.98]"
-                      aria-label={`${card.title ?? "숏폼"} 재생`}
-                    >
-                      <FeedCard
-                        thumbnail={card.thumbnail}
-                        title={card.title}
-                        views={card.viewsText}
-                      />
-                    </button>
+                    <div key={card.id} className="relative">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleShortformClick(card.id, card.feedType)
+                        }
+                        className="block w-full text-left transition-transform active:scale-[0.98]"
+                        aria-label={`${card.title ?? "??"} ??`}
+                      >
+                        <FeedCard
+                          thumbnail={card.thumbnail}
+                          title={card.title}
+                          views={card.viewsText}
+                        />
+                      </button>
+
+                      {activeTab === "mine" ? (
+                        <div className="absolute right-1 top-1 z-10">
+                          <button
+                            type="button"
+                            aria-label="숏폼 삭제"
+                            className="flex h-9 w-9 items-center justify-center text-[22px] font-bold leading-none text-[#ff4d4f] transition hover:scale-105 hover:text-[#ff1f23] active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                            disabled={deletingShortformIds.includes(card.id)}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void handleDeleteShortform(card.id);
+                            }}
+                          >
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
                   ))}
                 </div>
                 {activeShortformsHasMore ? (
