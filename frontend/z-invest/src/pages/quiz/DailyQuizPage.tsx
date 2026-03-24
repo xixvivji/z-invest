@@ -333,19 +333,10 @@ const DailyQuizPage = () => {
       </AnimatePresence>
 
       {/* 헤더 */}
-      <header className="flex items-center justify-between px-5 pt-12 pb-4">
-        <button
-          onClick={() => navigate("/feed")}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm active:scale-90 transition-transform"
-        >
-          <svg className="h-5 w-5 text-[#4a4f63]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
+      <header className="flex items-center justify-center px-5 pt-4 pb-4">
         <h1 className="text-[17px] font-extrabold text-[#1d2033]">
           오늘의 주식 퀴즈
         </h1>
-        <div className="h-10 w-10" />
       </header>
 
       <div className="flex flex-1 flex-col px-5 pb-8">

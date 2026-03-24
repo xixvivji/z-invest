@@ -270,7 +270,6 @@ const StockBuySellPage = () => {
   const [tradeReportLoading, setTradeReportLoading] = useState(false);
   const [tradeReportError, setTradeReportError] = useState<string | null>(null);
   const [stockPrice, setStockPrice] = useState<StockPrice | undefined>(undefined);
-  const [mockMode, setMockMode] = useState<boolean | null>(null);
   const [tradingAvailable, setTradingAvailable] = useState(
     isKoreanStockTradingTime(),
   );
@@ -290,7 +289,6 @@ const StockBuySellPage = () => {
     fetch(`${apiBase}/market/status`)
       .then((r) => r.json())
       .then((d) => {
-        setMockMode(d.mockMode);
         if (typeof d.tradingAvailable === "boolean") {
           setTradingAvailable(d.tradingAvailable);
         }
@@ -311,19 +309,6 @@ const StockBuySellPage = () => {
     const intervalId = window.setInterval(syncTradingWindow, 60_000);
     return () => window.clearInterval(intervalId);
   }, []);
-
-  const toggleMockMode = async () => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
-    const token = localStorage.getItem("accessToken");
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, {
-      method: "POST",
-      headers,
-    });
-    const data = await res.json();
-    setMockMode(data.mockMode);
-  };
 
   const loadOrderBase = useCallback(async () => {
     const [accountResult, holdingsResult] = await Promise.allSettled([
