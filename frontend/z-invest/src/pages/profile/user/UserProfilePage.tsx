@@ -140,7 +140,7 @@ const UserProfilePage = () => {
     let mounted = true;
 
     const loadFeed = async () => {
-      if (!appUserId || activeTab !== "feed" || feedInitialized || isFeedLoading) {
+      if (!appUserId || activeTab !== "feed" || feedInitialized) {
         return;
       }
 
@@ -176,7 +176,7 @@ const UserProfilePage = () => {
     return () => {
       mounted = false;
     };
-  }, [activeTab, appUserId, feedInitialized, isFeedLoading]);
+  }, [activeTab, appUserId, feedInitialized]);
 
   const topHoldingNames = useMemo(
     () => dashboard?.topHoldings.slice(0, 3).map((item) => item.stockName) ?? [],
