@@ -286,16 +286,49 @@ export const useProfileHomeData = (activeTab: TabId) => {
         throw new Error("프로필 정보가 아직 준비되지 않았습니다.");
       }
 
-      const response = await fetchMyProfileShortforms({
-        userId: profile.appUserId,
-        size: PROFILE_SHORTFORMS_PAGE_SIZE,
+      const [profileResponse, ...feedResponses] = await Promise.all([
+        fetchMyProfileShortforms({
+          userId: profile.appUserId,
+          size: PROFILE_SHORTFORMS_PAGE_SIZE,
+        }),
+        ...LIKED_SHORTFORM_FEED_TYPES.map((type) =>
+          fetchShortformFeed({
+            type,
+            size: LIKED_SHORTFORMS_PAGE_SIZE,
+          }),
+        ),
+      ]);
+
+      const feedItemMap = new Map<
+        string,
+        { title: string | null; feedType: ProfileHomeShortformFeedType }
+      >();
+      feedResponses.forEach((response, index) => {
+        const feedType = LIKED_SHORTFORM_FEED_TYPES[index];
+        response.data.items.forEach((item) => {
+          if (!feedItemMap.has(item.shortformId)) {
+            feedItemMap.set(item.shortformId, {
+              title: item.title || null,
+              feedType,
+            });
+          }
+        });
       });
 
       setMyShortformsState({
         data: {
-          items: response.data.items.map(mapProfileShortformItem),
-          nextCursor: response.data.nextCursor,
-          hasMore: response.data.hasMore,
+          items: profileResponse.data.items.map((item) => {
+            const feedData = feedItemMap.get(item.shortformId);
+            return {
+              id: item.shortformId,
+              thumbnail: item.thumbnailUrl || null,
+              title: feedData?.title ?? null,
+              viewsText: formatCount(item.viewCount),
+              feedType: feedData?.feedType,
+            };
+          }),
+          nextCursor: profileResponse.data.nextCursor,
+          hasMore: profileResponse.data.hasMore,
         },
         loading: false,
         error: null,
