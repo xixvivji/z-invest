@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { getMyProfile, type ProfileResponse } from "@/shared/api/profile";
 import {
@@ -426,16 +426,26 @@ export const useProfileHomeData = (activeTab: TabId) => {
     void loadLikedShortforms();
   }, [activeTab]);
 
+  const myShortforms = useMemo(
+    () => myShortformsState.data?.items ?? [],
+    [myShortformsState.data],
+  );
+
+  const likedShortforms = useMemo(
+    () => likedShortformsState.data?.items ?? [],
+    [likedShortformsState.data],
+  );
+
   return {
     profile: profileState.data,
     profileLoading: profileState.loading,
     profileError: profileState.error,
-    myShortforms: myShortformsState.data?.items ?? [],
+    myShortforms,
     myShortformsHasMore: myShortformsState.data?.hasMore ?? false,
     myShortformsLoading: myShortformsState.loading,
     myShortformsError: myShortformsState.error,
     myShortformsInitialized: myShortformsState.initialized,
-    likedShortforms: likedShortformsState.data?.items ?? [],
+    likedShortforms,
     likedShortformsHasMore: likedShortformsState.data?.hasMore ?? false,
     likedShortformsLoading: likedShortformsState.loading,
     likedShortformsError: likedShortformsState.error,
