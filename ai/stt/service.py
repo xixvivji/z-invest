@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -80,14 +81,14 @@ def get_openai_client():
         return None
 
     try:
-        from openai import AsyncOpenAI
+        from openai import OpenAI
     except ImportError as exc:
         raise RuntimeError(
             "openai package is not installed in this Python environment "
             f"({sys.executable}). Run: pip install -r ai/requirements.txt"
         ) from exc
 
-    return AsyncOpenAI(
+    return OpenAI(
         api_key=settings.openai_api_key,
         base_url=settings.openai_base_url,
         timeout=settings.llm_timeout_sec,
@@ -104,7 +105,8 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
         return fallback_bullets
 
     try:
-        response = await client.responses.create(
+        response = await asyncio.to_thread(
+            client.responses.create,
             model=settings.openai_model,
             input=[
                 {
@@ -135,8 +137,11 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
         )
         summary_text = _normalize_summary(getattr(response, "output_text", ""))
         parsed_bullets = extract_summary_bullets(summary_text, max_bullets=3)
+        if not parsed_bullets:
+            logger.warning("LLM summary response was empty or unparsable; falling back to transcript split")
         return parsed_bullets or fallback_bullets
     except Exception:
+        logger.exception("LLM summarization failed; falling back to transcript split")
         return fallback_bullets
 
 
