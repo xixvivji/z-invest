@@ -115,7 +115,9 @@ const BalancePage = () => {
       }
 
       if (profileResult.status === "fulfilled" && isMounted) {
-        setCashBalance(profileResult.value.data.primaryAccount?.balance ?? 0);
+        setCashBalance(
+          profileResult.value.data.investmentAccount?.cashBalance ?? 0,
+        );
       }
 
       if (isMounted) {
