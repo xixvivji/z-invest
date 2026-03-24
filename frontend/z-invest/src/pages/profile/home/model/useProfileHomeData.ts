@@ -1,9 +1,6 @@
 import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type {
-  ShortformFeedItemResponse,
-  ShortformProfileItemResponse,
-} from "@/entities/shortform/model/shortform";
+import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { getMyProfile, type ProfileResponse } from "@/shared/api/profile";
 import {
   fetchMyProfileShortforms,
@@ -200,14 +197,6 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
   };
 };
 
-const mapProfileShortformItem = (
-  item: ShortformProfileItemResponse,
-): ProfileHomeShortformCardViewModel => ({
-  id: item.shortformId,
-  thumbnail: item.thumbnailUrl || null,
-  title: null,
-  viewsText: formatCount(item.viewCount),
-});
 
 const mapFeedShortformItem = (
   item: ShortformFeedItemResponse,
