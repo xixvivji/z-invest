@@ -382,7 +382,10 @@ const StockHomePage = () => {
               </div>
             ) : null}
             <StockChart type={chartType} candles={candles?.candles ?? []} />
-            <AiReportSummary onOpen={() => setReportOpen(true)} />
+            <AiReportSummary
+              stockCode={detail.code}
+              onOpen={() => setReportOpen(true)}
+            />
             <StockStats
               marketCap={detail.marketCap}
               per={detail.per}
