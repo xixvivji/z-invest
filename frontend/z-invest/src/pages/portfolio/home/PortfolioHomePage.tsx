@@ -40,9 +40,30 @@ function formatSignedAmount(value: number) {
   return `${sign}${Math.abs(value).toLocaleString()}`;
 }
 
+function formatSignedCurrency(value: number) {
+  return formatSignedAmount(value);
+}
+
 function formatSignedRate(value: number) {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   return `${sign}${Math.abs(value).toFixed(2)}%`;
+}
+
+function estimateProfitLoss(evaluationAmount: number, profitRate: number) {
+  const denominator = 1 + profitRate / 100;
+
+  if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-9) {
+    return 0;
+  }
+
+  const purchaseAmount = evaluationAmount / denominator;
+  return Math.round(evaluationAmount - purchaseAmount);
+}
+
+function getProfitTextClass(value: number) {
+  if (value > 0) return "text-red";
+  if (value < 0) return "text-blue";
+  return "text-slate-900";
 }
 
 function formatCompactCurrency(value: number) {
@@ -769,8 +790,11 @@ const PortfolioHomePage = () => {
               </article>
             ) : (
               topHoldings.map((holding) => {
-                const isPositive =
-                  holding.changeDirection === "UP" || holding.profitRate >= 0;
+                const profitLoss = estimateProfitLoss(
+                  holding.evaluationAmount,
+                  holding.profitRate,
+                );
+                const profitTextClassName = getProfitTextClass(profitLoss);
 
                 return (
                   <Link
@@ -801,14 +825,12 @@ const PortfolioHomePage = () => {
 
                       <div className="text-right">
                         <p className="text-[16px] font-normal tracking-[-0.03em] text-slate-900">
-                          {formatCurrency(holding.evaluationAmount)}
+                          {holding.evaluationAmount.toLocaleString()}
                         </p>
                         <p
-                          className={`mt-0.5 text-[13px] font-normal ${
-                            isPositive ? "text-red" : "text-secondary"
-                          }`}
+                          className={`mt-0.5 text-[13px] font-normal ${profitTextClassName}`}
                         >
-                          {formatSignedRate(holding.profitRate)}
+                          {`${formatSignedCurrency(profitLoss)}(${formatSignedRate(holding.profitRate)})`}
                         </p>
                       </div>
                     </article>
