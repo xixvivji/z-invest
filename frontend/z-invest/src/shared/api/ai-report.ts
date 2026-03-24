@@ -1,6 +1,37 @@
 import axios from "@/shared/api/base";
 import type { ApiResponse } from "@/shared/type/api";
 
+export interface TradeAiReportInsightSection {
+  title: string;
+  description: string;
+}
+
+export interface TradeAiReportDecisionSection extends TradeAiReportInsightSection {
+  badgeLabel: string;
+}
+
+export interface TradeAiReportRequest {
+  stockCode: string;
+  tradeMode: "buy" | "sell";
+  orderPrice?: number | null;
+  quantity?: number;
+  holdingRatio?: number;
+  forceRefresh?: boolean;
+}
+
+export interface TradeAiReportResponse {
+  stockCode: string;
+  stockName: string;
+  reportTitle: string;
+  reportSubtitle: string;
+  orderDecision: TradeAiReportDecisionSection;
+  flowCheck: TradeAiReportInsightSection;
+  riskCheck: TradeAiReportInsightSection;
+  aiOpinion: TradeAiReportInsightSection;
+  recommendedAction: string;
+  generatedAt?: string;
+}
+
 export interface ShortformAiReportVideoSummaryPoint {
   text: string;
 }
@@ -96,6 +127,17 @@ export interface StockDetailAiReportResponse {
   valuation: StockDetailAiReportValuationSection;
   generatedAt?: string;
 }
+
+export const createTradeAiReport = async (
+  payload: TradeAiReportRequest,
+): Promise<TradeAiReportResponse> => {
+  const { data } = await axios.post<ApiResponse<TradeAiReportResponse>>(
+    "/v1/ai-reports/trade",
+    payload,
+  );
+
+  return data.data;
+};
 
 export const getShortformAiReport = async (
   shortformId: string,
