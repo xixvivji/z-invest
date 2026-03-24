@@ -15,6 +15,16 @@ import { buildFeedAiReportData, FeedAiReportModal } from "@/widgets/aiReport/fee
 import { Button } from "@/shared/ui/button";
 import { toggleShortformLike, increaseShortformView } from "@/shared/api/shortform";
 import { followUser, unfollowUser } from "@/shared/api/profile";
+import toggleIcon from "@/features/feed/icons/toggle.svg";
+import likeIcon from "@/features/feed/icons/like.svg";
+import shareIcon from "@/features/feed/icons/share.svg";
+import moneyIcon from "@/features/feed/icons/money.svg";
+import followingIcon from "@/features/feed/icons/following.svg";
+import followingDoneIcon from "@/features/feed/icons/following-done.svg";
+import warningIcon from "@/features/feed/icons/warning.svg";
+import starIcon from "@/features/feed/icons/star.svg";
+import playingIcon from "@/shared/assets/icons/playing.svg";
+import stopPlayingIcon from "@/shared/assets/icons/stop_playing.svg";
 
 interface FeedItemProps {
   id: string;
@@ -38,8 +48,8 @@ interface FeedItemProps {
   onMutedChange: (muted: boolean) => void;
 }
 
-const PLAY_ICON_PATH = "/src/shared/assets/icons/playing.svg";
-const PAUSE_ICON_PATH = "/src/shared/assets/icons/stop_playing.svg";
+const PLAY_ICON_PATH = playingIcon;
+const PAUSE_ICON_PATH = stopPlayingIcon;
 
 const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   const {
@@ -242,14 +252,14 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   };
 
   const icons = {
-    toggle: "/src/features/feed/icons/toggle.svg",
-    like: "/src/features/feed/icons/like.svg",
-    share: "/src/features/feed/icons/share.svg",
-    money: "/src/features/feed/icons/money.svg",
-    following: "/src/features/feed/icons/following.svg",
-    followingDone: "/src/features/feed/icons/following-done.svg",
-    warning: "/src/features/feed/icons/warning.svg",
-    star: "/src/features/feed/icons/star.svg",
+    toggle: toggleIcon,
+    like: likeIcon,
+    share: shareIcon,
+    money: moneyIcon,
+    following: followingIcon,
+    followingDone: followingDoneIcon,
+    warning: warningIcon,
+    star: starIcon,
   };
 
   return (

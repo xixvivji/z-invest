@@ -5,6 +5,7 @@ import { renderIcon } from "@/features/feed/lib/renderIcon";
 import type { ShortformFeedItemResponse } from "@/entities/shortform/model/shortform";
 import { fetchShortformFeed } from "@/shared/api/shortform";
 import { getQuizStatus } from "@/shared/api/quiz";
+import searchIcon from "@/features/feed/icons/search.svg";
 
 const FEED_MUTE_PREFERENCE_KEY = "feed-muted-preference";
 type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
@@ -267,7 +268,7 @@ const FeedHomePage = () => {
     feedItemRefs.current[feedId] = node;
   };
 
-  const searchIconPath = "/src/features/feed/icons/search.svg";
+  const searchIconPath = searchIcon;
 
   const handleSearch = () => {
     navigate("/feed/search");
