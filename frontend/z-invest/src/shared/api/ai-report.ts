@@ -2,6 +2,10 @@ import axios from "@/shared/api/base";
 import type { ApiResponse } from "@/shared/type/api";
 
 const AI_REPORT_TIMEOUT = 30000;
+const stockDetailAiReportRequests = new Map<
+  string,
+  Promise<StockDetailAiReportResponse>
+>();
 
 export interface TradeAiReportInsightSection {
   title: string;
@@ -163,13 +167,27 @@ export const getStockDetailAiReport = async (
   stockCode: string,
   forceRefresh = false,
 ): Promise<StockDetailAiReportResponse> => {
-  const { data } = await axios.get<ApiResponse<StockDetailAiReportResponse>>(
-    `/v1/ai-reports/stocks/${stockCode}`,
-    {
-      params: { forceRefresh },
-      timeout: AI_REPORT_TIMEOUT,
-    },
-  );
+  const requestKey = `${stockCode}:${forceRefresh ? "refresh" : "cached"}`;
+  const inFlightRequest = stockDetailAiReportRequests.get(requestKey);
 
-  return data.data;
+  if (inFlightRequest) {
+    return inFlightRequest;
+  }
+
+  const requestPromise = axios
+    .get<ApiResponse<StockDetailAiReportResponse>>(
+      `/v1/ai-reports/stocks/${stockCode}`,
+      {
+        params: { forceRefresh },
+        timeout: AI_REPORT_TIMEOUT,
+      },
+    )
+    .then(({ data }) => data.data)
+    .finally(() => {
+      stockDetailAiReportRequests.delete(requestKey);
+    });
+
+  stockDetailAiReportRequests.set(requestKey, requestPromise);
+
+  return requestPromise;
 };
