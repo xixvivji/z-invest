@@ -11,4 +11,6 @@ public interface ShortformSttResultRepository extends JpaRepository<ShortformStt
     boolean existsByShortformIdAndStatus(String shortformId, SttStatus status);
 
     List<ShortformSttResult> findAllByShortformIdIn(List<String> shortformIds);
+
+    void deleteByShortformId(String shortformId);
 }

@@ -17,6 +17,15 @@ export const toggleShortformLike = async (shortformId: string) => {
   return data;
 };
 
+export const deleteShortform = async (
+  shortformId: string,
+): Promise<ApiResponse<void>> => {
+  const { data } = await axios.delete<ApiResponse<void>>(
+    `/v1/shortforms/${shortformId}`,
+  );
+  return data;
+};
+
 // 3. 숏폼 검색
 export interface ShortformSearchParams {
   keyword: string;

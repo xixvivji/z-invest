@@ -13,4 +13,6 @@ public interface ShortformViewRepository extends JpaRepository<ShortformView, Lo
     boolean existsByShortformIdAndUserIdAndViewedAtAfter(
             String shortformId, Long userId, LocalDateTime threshold
     );
+
+    void deleteAllByShortformId(String shortformId);
 }
