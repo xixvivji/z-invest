@@ -10,6 +10,7 @@ import com.ssafy.backend.domain.group.service.InvestVoteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -50,17 +51,18 @@ public class InvestVoteController {
                 request.reason()
         );
 
-        return ResponseEntity.ok(Map.of(
-                "voteId", vote.getId(),
-                "groupId", groupId,
-                "title", vote.getTitle(),
-                "stockCode", vote.getStockCode(),
-                "stockName", vote.getStockName(),
-                "amount", vote.getAmount(),
-                "orderType", vote.getOrderType().name(),
-                "limitPrice", vote.getLimitPrice(),
-                "status", vote.getStatus().name()
-        ));
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("voteId", vote.getId());
+        response.put("groupId", groupId);
+        response.put("title", vote.getTitle());
+        response.put("stockCode", vote.getStockCode());
+        response.put("stockName", vote.getStockName());
+        response.put("amount", vote.getAmount());
+        response.put("orderType", vote.getOrderType().name());
+        response.put("limitPrice", vote.getLimitPrice());
+        response.put("status", vote.getStatus().name());
+
+        return ResponseEntity.ok(response);
     }
 
     @Operation(
