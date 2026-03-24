@@ -114,7 +114,7 @@ class ReportService:
         self.cache = ReportCache(self.settings.cache_db_path)
         self.news_service = news_service or get_news_service()
 
-    def generate_trade_report(self, request: TradeGenerateRequest) -> TradeReportResponse:
+    def _legacy_generate_trade_report(self, request: TradeGenerateRequest) -> TradeReportResponse:
         stock_code = _text(request.stockCode)
         stock_name = _stock_name(request.stockCode, request.stockName)
         trade_mode = _text(request.tradeMode, "buy").lower()

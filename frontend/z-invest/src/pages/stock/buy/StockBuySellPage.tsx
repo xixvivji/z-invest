@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { TradeMode } from "@/entities/stock/model/orderbook.mock";
 import { Header } from "@/widgets/header/Header";
@@ -45,6 +45,202 @@ type TradeLocationState = {
   lowerLimitPrice?: number;
 };
 
+type TradeResultState = {
+  title: string;
+  description: string;
+  statusLabel: string;
+  stockName: string;
+  quantityLabel: string;
+  orderLabel: string;
+  priceLabel: string;
+  accent: TradeMode;
+};
+
+type TradeResultModalProps = {
+  result: TradeResultState;
+  onClose: () => void;
+  onViewOrders: () => void;
+};
+
+function getTradeActionLabel(mode: TradeMode) {
+  return mode === "buy" ? "매수" : "매도";
+}
+
+function buildTradeResultState(params: {
+  mode: TradeMode;
+  stockName: string;
+  quantity: number;
+  orderType: OrderType;
+  requestedPrice: number;
+  executedPrice: number;
+  status: string;
+}): TradeResultState {
+  const {
+    mode,
+    stockName,
+    quantity,
+    orderType,
+    requestedPrice,
+    executedPrice,
+    status,
+  } = params;
+  const actionLabel = getTradeActionLabel(mode);
+  const isQueued = status === "PENDING" || status === "SUBMITTED";
+  const isPartial = status === "PARTIALLY_FILLED";
+
+  const title = isPartial
+    ? `${actionLabel} 주문이 일부 체결되었어요`
+    : isQueued
+      ? `${actionLabel} 주문이 접수되었어요`
+      : `${actionLabel} 주문이 완료되었어요`;
+  const description = isPartial
+    ? "남은 수량은 주문내역에서 이어서 확인할 수 있습니다."
+    : isQueued
+      ? "주문내역에서 체결 상태를 확인할 수 있습니다."
+      : mode === "buy"
+        ? "보유 종목과 주문내역에서 반영된 결과를 확인해보세요."
+        : "주문내역에서 체결 결과를 확인해보세요.";
+
+  const priceLabel =
+    orderType === "MARKET"
+      ? executedPrice > 0 && !isQueued
+        ? `${executedPrice.toLocaleString()}원`
+        : "시장가"
+      : requestedPrice > 0
+        ? `${requestedPrice.toLocaleString()}원`
+        : "-";
+
+  return {
+    title,
+    description,
+    statusLabel: isPartial ? "부분 체결" : isQueued ? "접수 완료" : "주문 완료",
+    stockName,
+    quantityLabel: `${quantity.toLocaleString()}주`,
+    orderLabel: `${orderType === "MARKET" ? "시장가" : "지정가"} ${actionLabel}`,
+    priceLabel,
+    accent: mode,
+  };
+}
+
+function TradeResultModal({
+  result,
+  onClose,
+  onViewOrders,
+}: TradeResultModalProps) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  const isBuy = result.accent === "buy";
+  const accentSurfaceClassName = isBuy
+    ? "bg-[#FDE9E7] text-[#D6524A]"
+    : "bg-[#ECEBFF] text-[#4B43E8]";
+  const accentBadgeClassName = isBuy
+    ? "bg-[#FFF1EF] text-[#D6524A]"
+    : "bg-[#F1F0FF] text-[#4B43E8]";
+  const primaryButtonClassName = isBuy
+    ? "bg-[#D6524A] shadow-[0_16px_30px_rgba(214,82,74,0.28)]"
+    : "bg-[#4B43E8] shadow-[0_16px_30px_rgba(75,67,232,0.28)]";
+
+  const detailItems = [
+    { label: "종목", value: result.stockName },
+    { label: "주문", value: result.orderLabel },
+    { label: "수량", value: result.quantityLabel },
+    { label: "가격", value: result.priceLabel },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 px-5"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[340px] rounded-[32px] bg-[linear-gradient(180deg,#FBFAFF_0%,#FFFFFF_100%)] p-6 shadow-[0_28px_60px_rgba(24,30,48,0.22)]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div
+            className={`flex h-14 w-14 items-center justify-center rounded-[20px] ${accentSurfaceClassName}`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-7 w-7"
+              aria-hidden="true"
+            >
+              <path d="m5 13 4 4L19 7" />
+            </svg>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3F5FA] text-[22px] text-[#7D869B] active:opacity-70"
+            aria-label="팝업 닫기"
+          >
+            x
+          </button>
+        </div>
+
+        <div
+          className={`mt-5 inline-flex rounded-full px-3 py-1 text-[12px] font-bold ${accentBadgeClassName}`}
+        >
+          {result.statusLabel}
+        </div>
+
+        <h2 className="mt-4 text-[24px] font-bold tracking-[-0.04em] text-[#1F2436]">
+          {result.title}
+        </h2>
+        <p className="mt-2 text-[14px] leading-6 text-[#6F778B]">
+          {result.description}
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {detailItems.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-[20px] border border-[#EEF1F6] bg-[#FAFBFE] px-4 py-3"
+            >
+              <p className="text-[12px] font-semibold text-[#9AA2B5]">
+                {item.label}
+              </p>
+              <p className="mt-2 break-words text-[15px] font-bold leading-snug tracking-[-0.03em] text-[#23293D]">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-[52px] w-full items-center justify-center rounded-full border border-[#DCE1EC] bg-white text-[15px] font-bold text-[#5C657A] active:opacity-80"
+          >
+            계속 거래하기
+          </button>
+          <button
+            type="button"
+            onClick={onViewOrders}
+            className={`flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white active:brightness-95 ${primaryButtonClassName}`}
+          >
+            주문내역 보기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const StockBuySellPage = () => {
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
@@ -80,6 +276,12 @@ const StockBuySellPage = () => {
   const [tradingWindowMessage, setTradingWindowMessage] = useState(
     getKoreanStockTradingWindowMessage(),
   );
+  const [tradeResult, setTradeResult] = useState<TradeResultState | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderableCash, setOrderableCash] = useState(0);
+  const [holdingQuantity, setHoldingQuantity] = useState(0);
+  const [holdingEvaluationAmount, setHoldingEvaluationAmount] = useState(0);
+  const [totalAssetAmount, setTotalAssetAmount] = useState(0);
 
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
@@ -112,17 +314,44 @@ const StockBuySellPage = () => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
     const token = localStorage.getItem("accessToken");
     const headers: Record<string, string> = {};
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, { method: "POST", headers });
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${apiBase}/market/mock-mode/toggle`, {
+      method: "POST",
+      headers,
+    });
     const data = await res.json();
     setMockMode(data.mockMode);
   };
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderableCash, setOrderableCash] = useState(0);
-  const [holdingQuantity, setHoldingQuantity] = useState(0);
-  const [holdingEvaluationAmount, setHoldingEvaluationAmount] = useState(0);
-  const [totalAssetAmount, setTotalAssetAmount] = useState(0);
+  const loadOrderBase = useCallback(async () => {
+    const [accountResult, holdingsResult] = await Promise.allSettled([
+      getInvestmentAccount(),
+      getHoldings(),
+    ]);
+
+    const orderableCash =
+      accountResult.status === "fulfilled"
+        ? accountResult.value.data?.cashBalance ?? 0
+        : 0;
+
+    const holdings =
+      holdingsResult.status === "fulfilled"
+        ? ((holdingsResult.value.data ?? []) as HoldingApiItem[])
+        : [];
+
+    const matched = holdings.find((item) => item.stockCode === stockCode);
+    const totalHoldingValue = holdings.reduce(
+      (sum, item) => sum + item.evaluationAmount,
+      0,
+    );
+
+    return {
+      orderableCash,
+      holdingQuantity: matched?.quantity ?? 0,
+      holdingEvaluationAmount: matched?.evaluationAmount ?? 0,
+      totalAssetAmount: orderableCash + totalHoldingValue,
+    };
+  }, [stockCode]);
 
   useEffect(() => {
     setMode(pathMode);
@@ -143,7 +372,9 @@ const StockBuySellPage = () => {
 
     const fetchPrice = () => {
       getStockPrice(stockCode)
-        .then((data) => { if (isMounted) setStockPrice(data); })
+        .then((data) => {
+          if (isMounted) setStockPrice(data);
+        })
         .catch(() => {});
     };
 
@@ -185,45 +416,23 @@ const StockBuySellPage = () => {
   useEffect(() => {
     let isMounted = true;
 
-    const loadOrderBase = async () => {
-      const [accountResult, holdingsResult] = await Promise.allSettled([
-        getInvestmentAccount(),
-        getHoldings(),
-      ]);
+    const syncOrderBase = async () => {
+      const nextOrderBase = await loadOrderBase();
 
       if (!isMounted) return;
 
-      let cashBalance = 0;
-      if (accountResult.status === "fulfilled") {
-        cashBalance = accountResult.value.data?.cashBalance ?? 0;
-        setOrderableCash(cashBalance);
-      } else {
-        setOrderableCash(0);
-      }
-
-      if (holdingsResult.status === "fulfilled") {
-        const holdings = (holdingsResult.value.data ?? []) as HoldingApiItem[];
-        const matched = holdings.find((item) => item.stockCode === stockCode);
-        const totalHoldingValue = holdings.reduce(
-          (sum, item) => sum + item.evaluationAmount,
-          0,
-        );
-        setHoldingQuantity(matched?.quantity ?? 0);
-        setHoldingEvaluationAmount(matched?.evaluationAmount ?? 0);
-        setTotalAssetAmount(cashBalance + totalHoldingValue);
-      } else {
-        setHoldingQuantity(0);
-        setHoldingEvaluationAmount(0);
-        setTotalAssetAmount(cashBalance);
-      }
+      setOrderableCash(nextOrderBase.orderableCash);
+      setHoldingQuantity(nextOrderBase.holdingQuantity);
+      setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
+      setTotalAssetAmount(nextOrderBase.totalAssetAmount);
     };
 
-    void loadOrderBase();
+    void syncOrderBase();
 
     return () => {
       isMounted = false;
     };
-  }, [stockCode]);
+  }, [loadOrderBase]);
 
   const handleFavoriteClick = async () => {
     if (!stockCode) return;
@@ -243,9 +452,10 @@ const StockBuySellPage = () => {
     }
   };
 
+  const liveCurrentPrice = stockPrice?.currentPrice ?? currentPrice;
   const effectivePrice =
     orderType === "MARKET"
-      ? currentPrice
+      ? liveCurrentPrice
       : Number(buyPrice.replaceAll(",", "")) || 0;
 
   const parsedQuantity = useMemo(
@@ -318,8 +528,8 @@ const StockBuySellPage = () => {
         typeof error === "object" &&
         error !== null &&
         "response" in error &&
-        typeof (error as { response?: { data?: { message?: string } } }).response
-          === "object"
+        typeof (error as { response?: { data?: { message?: string } } }).response ===
+          "object"
           ? (error as { response?: { data?: { message?: string } } }).response
               ?.data?.message
           : null;
@@ -373,29 +583,31 @@ const StockBuySellPage = () => {
         price: payloadPrice,
       });
 
-      const successMessage =
-        createdOrder.status === "PENDING"
-          ? mode === "buy"
-            ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 지정가 매수 주문이 대기 접수되었습니다.`
-            : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 지정가 매도 주문이 대기 접수되었습니다.`
-          : orderType === "MARKET"
-            ? mode === "buy"
-              ? `${parsedQuantity.toLocaleString()}주 시장가 매수 주문이 완료되었습니다.`
-              : `${parsedQuantity.toLocaleString()}주 시장가 매도 주문이 완료되었습니다.`
-            : mode === "buy"
-              ? `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매수 주문이 완료되었습니다.`
-              : `${parsedPrice.toLocaleString()}원에 ${parsedQuantity.toLocaleString()}주 매도 주문이 완료되었습니다.`;
-
-      alert(successMessage);
+      const nextOrderBase = await loadOrderBase();
+      setOrderableCash(nextOrderBase.orderableCash);
+      setHoldingQuantity(nextOrderBase.holdingQuantity);
+      setHoldingEvaluationAmount(nextOrderBase.holdingEvaluationAmount);
+      setTotalAssetAmount(nextOrderBase.totalAssetAmount);
+      setQuantity("1");
       setIsTradeReportOpen(false);
-      navigate("/invest/orders");
+      setTradeResult(
+        buildTradeResultState({
+          mode,
+          stockName: createdOrder.stockName || stockName,
+          quantity: parsedQuantity,
+          orderType,
+          requestedPrice: parsedPrice,
+          executedPrice: createdOrder.executedPrice,
+          status: createdOrder.status,
+        }),
+      );
     } catch (error: unknown) {
       const message =
         typeof error === "object" &&
         error !== null &&
         "response" in error &&
-        typeof (error as { response?: { data?: { message?: string } } }).response
-          === "object"
+        typeof (error as { response?: { data?: { message?: string } } }).response ===
+          "object"
           ? (error as { response?: { data?: { message?: string } } }).response
               ?.data?.message
           : null;
@@ -445,7 +657,6 @@ const StockBuySellPage = () => {
         <section className="shrink-0">
           <StockPriceSection price={stockPrice} />
           <OrderModeTabs mode={mode} onChange={handleChangeMode} />
-
         </section>
 
         <section
@@ -455,10 +666,13 @@ const StockBuySellPage = () => {
           <div className="w-[150px] shrink-0 overflow-y-auto border-r border-[#e4e6ec] px-2 py-2">
             <StockOrderBook
               stockCode={stockCode || undefined}
-              currentPrice={stockPrice?.currentPrice ?? tradeState?.currentPrice}
+              currentPrice={liveCurrentPrice}
               upperLimitPrice={tradeState?.upperLimitPrice}
               lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
+              onLivePriceChange={(price) =>
+                setStockPrice((prev) => (prev ? { ...prev, currentPrice: price } : prev))
+              }
             />
           </div>
 
@@ -469,7 +683,7 @@ const StockBuySellPage = () => {
                 orderType={orderType}
                 buyPrice={buyPrice}
                 quantity={quantity}
-                currentPrice={currentPrice}
+                currentPrice={liveCurrentPrice}
                 orderableCash={orderableCash}
                 maxQuantity={maxQuantity}
                 onOrderTypeChange={setOrderType}
@@ -505,7 +719,17 @@ const StockBuySellPage = () => {
         />
       ) : null}
 
-      {/* 임시 개발용: mock 모드 토글 */}
+      {tradeResult ? (
+        <TradeResultModal
+          result={tradeResult}
+          onClose={() => setTradeResult(null)}
+          onViewOrders={() => {
+            setTradeResult(null);
+            navigate("/invest/orders");
+          }}
+        />
+      ) : null}
+
       <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-gray-800 px-3 py-1.5 opacity-70 hover:opacity-100">
         <span className="text-xs text-white">mock</span>
         <button
@@ -523,7 +747,11 @@ const StockBuySellPage = () => {
             }`}
           />
         </button>
-        <span className={`text-xs font-semibold ${mockMode ? "text-green-400" : "text-gray-400"}`}>
+        <span
+          className={`text-xs font-semibold ${
+            mockMode ? "text-green-400" : "text-gray-400"
+          }`}
+        >
           {mockMode === null ? "..." : mockMode ? "ON" : "OFF"}
         </span>
       </div>
