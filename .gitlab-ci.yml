@@ -286,8 +286,8 @@ deploy:
         # 프론트엔드 체크 (Nginx 응답 확인)
         FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
         
-        # AI 체크 (Metrics 응답 확인)
-        AI_STATUS=$(docker exec ai-$TARGET curl -s http://localhost:8000/metrics || echo "")
+        # AI 체크 (Health 응답 확인)
+        AI_STATUS=$(docker exec ai-$TARGET curl -s http://localhost:8000/health || echo "")
 
         if [ "$BE_STATUS" != "" ] && [ "$FE_STATUS" != "" ] && [ "$AI_STATUS" != "" ]; then
           echo "All services (BE, FE, AI) are healthy! ✅"
