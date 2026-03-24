@@ -8,10 +8,11 @@ import {
 } from "./firebase";
 
 let cachedToken: string | null = null;
+let registerPromise: Promise<string> | null = null;
 
 function ensureBrowserPushSupported() {
   if (typeof window === "undefined") {
-    throw new Error("브라우저 환경에서만 알림을 등록할 수 있습니다.");
+    throw new Error("브라우저 환경에서만 푸시 알림을 사용할 수 있습니다.");
   }
 
   if (!("serviceWorker" in navigator)) {
@@ -43,14 +44,14 @@ async function waitForActiveServiceWorker(
   }
 
   throw new Error(
-    "푸시 알림용 서비스 워커가 아직 활성화되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
+    "서비스 워커가 아직 활성화되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
   );
 }
 
 function toReadablePushError(error: unknown) {
   if (error instanceof Error) {
     if (error.message.includes("no active Service Worker")) {
-      return "푸시 알림 서비스 워커가 아직 준비되지 않았습니다. 새로고침 후 다시 시도해 주세요.";
+      return "서비스 워커가 아직 활성화되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
     }
 
     if (error.message.includes("push service")) {
@@ -68,7 +69,12 @@ export async function ensureFcmRegisteredSilently() {
     return null;
   }
 
-  return registerFcmToken();
+  try {
+    return await registerFcmToken();
+  } catch (error) {
+    console.debug("[push] silent registration skipped:", toReadablePushError(error));
+    return null;
+  }
 }
 
 export async function requestFcmPermissionAndRegister() {
@@ -89,10 +95,18 @@ export async function requestFcmPermissionAndRegister() {
 async function registerFcmToken() {
   ensureBrowserPushSupported();
 
-  try {
+  if (cachedToken) {
+    return cachedToken;
+  }
+
+  if (registerPromise) {
+    return registerPromise;
+  }
+
+  registerPromise = (async () => {
     const messaging = await getFirebaseMessagingSafe();
     if (!messaging) {
-      throw new Error("현재 브라우저에서는 푸시 알림을 지원하지 않습니다.");
+      throw new Error("현재 브라우저에서는 푸시 알림을 사용할 수 없습니다.");
     }
 
     const registration = await navigator.serviceWorker.register(
@@ -109,15 +123,21 @@ async function registerFcmToken() {
     });
 
     if (!token) {
-      throw new Error("푸시 알림 토큰을 발급하지 못했습니다.");
+      throw new Error("푸시 토큰을 가져오지 못했습니다.");
     }
 
     cachedToken = token;
     await registerPushToken({ token, deviceType: "PWA" });
     return token;
-  } catch (error) {
-    throw new Error(toReadablePushError(error));
-  }
+  })()
+    .catch((error) => {
+      throw new Error(toReadablePushError(error));
+    })
+    .finally(() => {
+      registerPromise = null;
+    });
+
+  return registerPromise;
 }
 
 export async function unregisterFcmToken() {
@@ -155,7 +175,7 @@ export async function bindForegroundMessageListener(
 
   return onMessage(messaging, (payload) => {
     callback({
-      title: payload.notification?.title || payload.data?.title || "새 알림",
+      title: payload.notification?.title || payload.data?.title || "알림",
       body: payload.notification?.body || payload.data?.body || "",
       link: payload.fcmOptions?.link || payload.data?.link || "/",
     });
