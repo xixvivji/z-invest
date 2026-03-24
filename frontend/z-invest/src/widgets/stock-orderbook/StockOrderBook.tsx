@@ -8,6 +8,7 @@ interface StockOrderBookProps {
   upperLimitPrice?: number;
   lowerLimitPrice?: number;
   onSelectPrice?: (price: number) => void;
+  onLivePriceChange?: (price: number) => void;
 }
 
 export default function StockOrderBook({
@@ -16,6 +17,7 @@ export default function StockOrderBook({
   upperLimitPrice,
   lowerLimitPrice,
   onSelectPrice,
+  onLivePriceChange,
 }: StockOrderBookProps) {
   const [levels, setLevels] = useState<{ asks: OrderBookLevel[]; bids: OrderBookLevel[] }>({
     asks: [],
@@ -70,6 +72,7 @@ export default function StockOrderBook({
         };
         if (data.currentPrice && data.currentPrice > 0) {
           setLivePrice(data.currentPrice);
+          onLivePriceChange?.(data.currentPrice);
         }
         setLevels({
           asks: data.asks.map((a) => ({ price: a.price, quantity: a.qty })),

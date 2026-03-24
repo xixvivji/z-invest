@@ -589,6 +589,9 @@ const StockBuySellPage = () => {
               upperLimitPrice={tradeState?.upperLimitPrice}
               lowerLimitPrice={tradeState?.lowerLimitPrice}
               onSelectPrice={(selectedPrice) => setBuyPrice(String(selectedPrice))}
+              onLivePriceChange={(price) =>
+                setStockPrice((prev) => prev ? { ...prev, currentPrice: price } : prev)
+              }
             />
           </div>
 
