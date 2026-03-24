@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   getTodayQuiz,
+  getQuizStatus,
   submitQuiz,
   type DailyQuizResponse,
   type QuizSubmitResponse,
@@ -19,12 +20,18 @@ const DailyQuizPage = () => {
   const [result, setResult] = useState<QuizSubmitResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  const [currentFeeCount, setCurrentFeeCount] = useState<number>(0);
+
+  const MAX_BENEFIT_COUNT = 9;
 
   useEffect(() => {
     getTodayQuiz()
       .then((res) => setQuiz(res.data))
       .catch(() => {})
       .finally(() => setLoading(false));
+    getQuizStatus()
+      .then((res) => setCurrentFeeCount(res.data.feeDiscountCount))
+      .catch(() => {});
   }, []);
 
   const options = quiz
@@ -121,16 +128,31 @@ const DailyQuizPage = () => {
             >
               {result.correct ? "정답이에요!" : "아쉬워요!"}
             </h2>
-            {result.correct && result.rewardCount > 0 && (
-              <motion.p
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="mt-2 text-[15px] font-bold text-emerald-700"
-              >
-                🎁 수수료 무료 거래권 {result.rewardCount}회 획득!
-              </motion.p>
-            )}
+            {result.correct && (() => {
+              const earned = Math.min(
+                result.rewardCount,
+                Math.max(0, MAX_BENEFIT_COUNT - currentFeeCount),
+              );
+              return earned > 0 ? (
+                <motion.p
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="mt-2 text-[15px] font-bold text-emerald-700"
+                >
+                  🎁 수수료 무료 거래권 {earned}회 획득!
+                </motion.p>
+              ) : (
+                <motion.p
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="mt-2 text-[15px] font-bold text-emerald-700"
+                >
+                  수수료 혜택이 최대(9회)에 달했어요!
+                </motion.p>
+              );
+            })()}
           </div>
 
           {/* 해설 */}
@@ -152,7 +174,7 @@ const DailyQuizPage = () => {
           </div>
 
           {/* 남은 혜택 */}
-          {result.feeDiscountCount > 0 && (
+          {Math.min(result.feeDiscountCount, MAX_BENEFIT_COUNT) > 0 && (
             <div className="flex items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#ede9fe,#ddd6fe)] px-5 py-4">
               <span className="text-[28px]">🏷️</span>
               <div>
@@ -160,7 +182,7 @@ const DailyQuizPage = () => {
                   수수료 무료 거래 잔여
                 </p>
                 <p className="text-[20px] font-extrabold text-purple-900">
-                  {result.feeDiscountCount}회
+                  {Math.min(result.feeDiscountCount, MAX_BENEFIT_COUNT)}회
                 </p>
               </div>
             </div>
@@ -224,7 +246,15 @@ const DailyQuizPage = () => {
                 transition={{ delay: 0.4 }}
                 className="mt-1 text-[16px] font-bold text-emerald-600"
               >
-                🎁 수수료 무료 거래권 3회 획득!
+                {(() => {
+                  const earned = Math.min(
+                    result?.rewardCount ?? 3,
+                    Math.max(0, MAX_BENEFIT_COUNT - currentFeeCount),
+                  );
+                  return earned > 0
+                    ? `🎁 수수료 무료 거래권 ${earned}회 획득!`
+                    : "수수료 혜택이 최대(9회)에 달했어요!";
+                })()}
               </motion.p>
               {/* 파티클 효과 */}
               {Array.from({ length: 8 }).map((_, i) => (

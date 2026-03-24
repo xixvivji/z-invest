@@ -924,7 +924,7 @@ const GroupAccountHomePage = () => {
                   type="button"
                   width="fit"
                   onClick={() => setFundModalOpen(true)}
-                  className="mr-3 h-[46px] w-[174px] rounded-full bg-secondary px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(123,198,112,0.28)]"
+                  className="mr-3 h-[46px] w-[174px] rounded-full bg-secondary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(123,198,112,0.28)]"
                 >
                   그룹 충전
                 </Button>
@@ -934,7 +934,7 @@ const GroupAccountHomePage = () => {
                   onClick={() =>
                     navigate(`/group-account/vote?groupId=${currentGroup.groupId}`)
                   }
-                  className="h-[46px] w-[174px] rounded-full bg-primary px-0 text-[17px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
+                  className="h-[46px] w-[174px] rounded-full bg-primary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
                 >
                   <img
                     src={investSuggestIcon}
