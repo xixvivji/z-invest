@@ -1,5 +1,6 @@
 import { useEffect, useState, type TouchEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
@@ -53,6 +54,8 @@ const ProfileHomePage = () => {
     null,
   );
   const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
+  const [badgeTingle, setBadgeTingle] = useState(false);
+  const [benefitBtnTingle, setBenefitBtnTingle] = useState(false);
   const {
     profile,
     profileLoading,
@@ -164,6 +167,18 @@ const ProfileHomePage = () => {
     }
   };
 
+  const handleBadgeClick = () => {
+    if (badgeTingle) return;
+    setBadgeTingle(true);
+    setTimeout(() => setBadgeTingle(false), 600);
+  };
+
+  const handleBenefitBtnClick = () => {
+    if (benefitBtnTingle) return;
+    setBenefitBtnTingle(true);
+    setTimeout(() => setBenefitBtnTingle(false), 500);
+  };
+
   const handleLikedShortformClick = (
     shortformId: string,
     initialFeedTab?: "RECOMMEND" | "FOLLOWING" | "OFFICIAL",
@@ -199,15 +214,37 @@ const ProfileHomePage = () => {
 
             {/* 수수료 무료 혜택 뱃지 */}
             {profile && profile.feeDiscountCount > 0 && (
-              <button
+              <motion.button
                 type="button"
-                onClick={() => navigate("/quiz")}
+                onClick={handleBadgeClick}
                 title={`수수료 무료 거래 ${profile.feeDiscountCount}회 남음`}
-                className="absolute -top-2 -right-2 flex min-w-[28px] items-center justify-center gap-0.5 rounded-full bg-[linear-gradient(135deg,#FFD700,#FF8C00)] px-2 py-1 text-[11px] font-extrabold text-white shadow-[0_4px_10px_rgba(255,140,0,0.5)] border-2 border-white"
+                className="absolute -top-2 -right-2 flex min-w-[28px] items-center justify-center gap-0.5 rounded-full bg-[linear-gradient(135deg,#FFD700,#FF8C00)] px-2 py-1 text-[11px] font-extrabold text-white border-2 border-white overflow-hidden"
+                whileTap={{ scale: 0.82 }}
+                animate={
+                  badgeTingle
+                    ? {
+                        scale: [1, 1.22, 0.92, 1.08, 1],
+                        boxShadow: [
+                          "0 4px 10px rgba(255,140,0,0.5)",
+                          "0 0 0 5px rgba(255,215,0,0.5), 0 0 18px rgba(255,200,0,0.8)",
+                          "0 0 0 10px rgba(255,215,0,0.15), 0 0 28px rgba(255,200,0,0.3)",
+                          "0 4px 10px rgba(255,140,0,0.5)",
+                        ],
+                      }
+                    : { scale: 1, boxShadow: "0 4px 10px rgba(255,140,0,0.5)" }
+                }
+                transition={{ duration: 0.55, ease: "easeOut" }}
               >
-                <span className="text-[10px]">🏷️</span>
-                <span>{profile.feeDiscountCount}</span>
-              </button>
+                <motion.span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -skew-x-12 rounded-full bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,0.7)_50%,transparent_70%)]"
+                  initial={{ x: "-150%" }}
+                  animate={badgeTingle ? { x: "250%" } : { x: "-150%" }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                />
+                <span className="relative text-[10px]">🏷️</span>
+                <span className="relative">{profile.feeDiscountCount}</span>
+              </motion.button>
             )}
           </div>
 
@@ -227,14 +264,36 @@ const ProfileHomePage = () => {
             </Link>
             {/* 수수료 혜택 요약 버튼 */}
             {profile && profile.feeDiscountCount > 0 && (
-              <button
+              <motion.button
                 type="button"
-                onClick={() => navigate("/quiz")}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#FFF3CD,#FFE085)] px-4 text-[13px] font-bold text-[#7a5000] shadow-sm border border-[#FFD700]/50"
+                onClick={handleBenefitBtnClick}
+                className="relative inline-flex h-10 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#FFF3CD,#FFE085)] px-4 text-[13px] font-bold text-[#7a5000] border border-[#FFD700]/50 overflow-hidden"
+                whileTap={{ scale: 0.93 }}
+                animate={
+                  benefitBtnTingle
+                    ? {
+                        scale: [1, 1.07, 0.97, 1.03, 1],
+                        boxShadow: [
+                          "0 1px 3px rgba(255,200,0,0.2)",
+                          "0 0 0 4px rgba(255,215,0,0.4), 0 0 14px rgba(255,200,0,0.7)",
+                          "0 0 0 8px rgba(255,215,0,0.1), 0 0 22px rgba(255,200,0,0.25)",
+                          "0 1px 3px rgba(255,200,0,0.2)",
+                        ],
+                      }
+                    : { scale: 1, boxShadow: "0 1px 3px rgba(255,200,0,0.2)" }
+                }
+                transition={{ duration: 0.45, ease: "easeOut" }}
               >
-                <span>🏷️</span>
-                <span>무료 {profile.feeDiscountCount}회</span>
-              </button>
+                <motion.span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -skew-x-12 bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,0.65)_50%,transparent_70%)]"
+                  initial={{ x: "-150%" }}
+                  animate={benefitBtnTingle ? { x: "250%" } : { x: "-150%" }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                />
+                <span className="relative">🏷️</span>
+                <span className="relative">무료 {profile.feeDiscountCount}회</span>
+              </motion.button>
             )}
           </div>
 
