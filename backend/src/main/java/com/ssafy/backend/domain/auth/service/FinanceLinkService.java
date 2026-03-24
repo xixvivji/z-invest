@@ -53,7 +53,6 @@ public class FinanceLinkService {
 
         // 2. email 기준으로 기존 Member 존재 여부 확인 (직접 생성된 레코드 backward compat)
         String email = appUser.getEmail();
-        String financeUserId = buildFinanceUserId(appUser);
         Optional<Member> byEmail = memberRepository.findByUserId(email);
         if (byEmail.isPresent()) {
             Member m = byEmail.get();
@@ -66,7 +65,7 @@ public class FinanceLinkService {
         }
 
         // 3. 금융망에서 조회 (이미 존재할 수 있음)
-        Map<String, Object> searchResult = memberClient.searchMember(financeUserId);
+        Map<String, Object> searchResult = memberClient.searchMember(email);
         if (searchResult.containsKey("userKey")) {
             Member m = saveAndLink(searchResult, appUser);
             log.info("금융망 기존 회원 연동: userId={}", email);
@@ -74,7 +73,7 @@ public class FinanceLinkService {
         }
 
         // 4. 금융망에 신규 생성
-        Map<String, Object> createResult = memberClient.createMember(financeUserId);
+        Map<String, Object> createResult = memberClient.createMember(email);
         if (createResult.containsKey("userKey")) {
             Member m = saveAndLink(createResult, appUser);
             log.info("금융망 신규 회원 생성: userId={}", email);
@@ -85,7 +84,7 @@ public class FinanceLinkService {
         String errorCode = str(createResult, "responseCode");
         if ("E4002".equals(errorCode)) {
             log.warn("금융망 E4002 발생, 재조회 시도: userId={}", email);
-            Map<String, Object> retrySearch = memberClient.searchMember(financeUserId);
+            Map<String, Object> retrySearch = memberClient.searchMember(email);
             if (retrySearch.containsKey("userKey")) {
                 Member m = saveAndLink(retrySearch, appUser);
                 return m.getUserKey();
@@ -108,10 +107,9 @@ public class FinanceLinkService {
     // ── 내부 유틸 ──────────────────────────────────────────────────────────
 
     private Member saveAndLink(Map<String, Object> apiResponse, AppUser appUser) {
-        Member member = memberRepository.findByAppUser(appUser)
-                .or(() -> memberRepository.findByUserId(appUser.getEmail()))
-                .orElse(new Member());
-        member.setUserId(appUser.getEmail());
+        String userId = str(apiResponse, "userId");
+        Member member = memberRepository.findByUserId(userId).orElse(new Member());
+        member.setUserId(userId);
         String userName = apiResponse.get("userName") != null
                 ? str(apiResponse, "userName")
                 : str(apiResponse, "username");
@@ -131,7 +129,4 @@ public class FinanceLinkService {
         return val != null ? val.toString() : null;
     }
 
-    private String buildFinanceUserId(AppUser appUser) {
-        return "fin-" + appUser.getProviderUserId();
-    }
 }
