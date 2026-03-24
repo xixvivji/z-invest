@@ -1,3 +1,8 @@
+// // terms
+import ServiceTermPage from "@/pages/terms/ServiceTermPage";
+import PrivacyTermPage from "@/pages/terms/PrivacyTermPage";
+import FinanceTermPage from "@/pages/terms/FinanceTermPage";
+import MarketingTermPage from "@/pages/terms/MarketingTermPage";
 // AppRouter.tsx
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -193,6 +198,12 @@ export function AppRouter() {
             path="/transfer/history/:accountId"
             element={<TransferHistoryPage />}
           />
+
+          {/* terms */}
+          <Route path="/service-term" element={<ServiceTermPage />} />
+          <Route path="/privacy-term" element={<PrivacyTermPage />} />
+          <Route path="/finance-term" element={<FinanceTermPage />} />
+          <Route path="/marketing-term" element={<MarketingTermPage />} />
 
           {/* investment test */}
           <Route path="/investment-test" element={<InvestmentTest1Page />} />
