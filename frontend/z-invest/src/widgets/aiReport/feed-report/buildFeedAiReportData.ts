@@ -42,7 +42,7 @@ function buildStockLabel(stockName?: string, stockCode?: string) {
 }
 
 function buildCtaText() {
-  return "AI 리포트";
+  return "AI 종목 리포트 보러가기";
 }
 
 function filterIndicatorCards(
@@ -64,6 +64,7 @@ export function buildFeedAiReportData({
 
   return {
     reportTitle: reportData?.reportTitle ?? samsungFeedAiReportMock.reportTitle,
+    stockName: stockName ?? samsungFeedAiReportMock.stockName,
     stockLabel:
       reportData?.stockLabel ?? buildStockLabel(stockName, stockCode),
     videoSummary:
