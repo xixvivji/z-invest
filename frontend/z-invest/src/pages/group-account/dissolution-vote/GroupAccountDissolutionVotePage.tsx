@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -14,6 +14,11 @@ import {
   voteGroupDissolution,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
+import {
+  addConnectCallback,
+  removeConnectCallback,
+  stompClient,
+} from "@/shared/lib/stompClient";
 import { Button } from "@/shared/ui/button/Button";
 import { Header } from "@/widgets/header/Header";
 
@@ -72,12 +77,18 @@ const GroupAccountDissolutionVotePage = () => {
       ? 0
       : (voteDetail.agreedCount / voteDetail.totalMembers) * 100;
 
+  const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const userKeyForWs = useRef<string | null>(null);
+
   const loadDetail = async (nextUserKey: string, nextGroupId: number) => {
     const detail = await getGroupDissolutionVoteDetail(nextGroupId, nextUserKey);
     setVoteDetail(detail);
     setGroupNameFallback(detail.groupName);
     return detail;
   };
+
+  const loadDetailRef = useRef(loadDetail);
+  loadDetailRef.current = loadDetail;
 
   useEffect(() => {
     let isMounted = true;
@@ -108,6 +119,7 @@ const GroupAccountDissolutionVotePage = () => {
         }
 
         setUserKey(nextUserKey);
+        userKeyForWs.current = nextUserKey;
         setGroupNameFallback(groupHome.groupName || "모임");
         setIsLeaderFallback(groupHome.leader);
 
@@ -150,6 +162,48 @@ const GroupAccountDissolutionVotePage = () => {
 
     return () => {
       isMounted = false;
+    };
+  }, [groupId]);
+
+  useEffect(() => {
+    if (!groupId) return;
+
+    const subscribe = () => {
+      if (subscriptionRef.current || !stompClient.connected) return;
+
+      subscriptionRef.current = stompClient.subscribe(
+        `/topic/group/${groupId}/vote`,
+        (frame) => {
+          try {
+            const payload = JSON.parse(frame.body) as {
+              event: string;
+              status?: string;
+            };
+
+            if (
+              payload.event === "VOTE_APPROVED" ||
+              payload.event === "VOTE_REJECTED" ||
+              payload.event === "VOTE_UPDATED"
+            ) {
+              const key = userKeyForWs.current;
+              if (key) {
+                void loadDetailRef.current(key, groupId);
+              }
+            }
+          } catch (e) {
+            console.error("Failed to parse dissolution-vote ws payload", e);
+          }
+        },
+      );
+    };
+
+    subscribe();
+    addConnectCallback(subscribe);
+
+    return () => {
+      removeConnectCallback(subscribe);
+      subscriptionRef.current?.unsubscribe();
+      subscriptionRef.current = null;
     };
   }, [groupId]);
 
