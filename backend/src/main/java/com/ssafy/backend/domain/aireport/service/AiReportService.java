@@ -1,7 +1,6 @@
 package com.ssafy.backend.domain.aireport.service;
 
 import com.ssafy.backend.domain.aireport.client.AiReportClient;
-import com.ssafy.backend.domain.aireport.client.AiReportClient.AnnualRevenueInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.CandleMetricsInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.PeerComparisonInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.PositionContextInput;
@@ -28,7 +27,6 @@ import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformSttResultRepository;
 import com.ssafy.backend.domain.stock.dto.StockDetailResponse;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
-import com.ssafy.backend.domain.stock.dart.DartFinancialClient;
 import com.ssafy.backend.domain.stock.entity.MarketType;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.entity.StockDailyCandle;
@@ -38,12 +36,10 @@ import com.ssafy.backend.domain.stock.repository.StockMinuteCandleRepository;
 import com.ssafy.backend.domain.stock.repository.StockRepository;
 import com.ssafy.backend.domain.stock.service.StockService;
 import com.ssafy.backend.global.exception.NotFoundException;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -74,7 +70,6 @@ public class AiReportService {
     private final StockOrderExecutionRepository stockOrderExecutionRepository;
     private final StockDailyCandleRepository stockDailyCandleRepository;
     private final StockMinuteCandleRepository stockMinuteCandleRepository;
-    private final DartFinancialClient dartFinancialClient;
 
     public TradeReportResponse generateTradeReport(String userId, TradeReportRequest request) {
         Stock stock = getStock(request.stockCode());
@@ -171,7 +166,6 @@ public class AiReportService {
                         buildCandleMetrics(stock),
                         buildPositionContext(userId, stock, price.getCurrentPrice()),
                         buildPeerComparisons(stock, detail),
-                        buildAnnualRevenueSeries(stock),
                         forceRefresh
                 )
         );
@@ -275,51 +269,6 @@ public class AiReportService {
         }
 
         return items.size() >= 2 ? items : List.of();
-    }
-
-    private List<AnnualRevenueInput> buildAnnualRevenueSeries(Stock stock) {
-        Map<Integer, BigDecimal> actualRevenues = dartFinancialClient.fetchAnnualRevenueSeries(stock.getCode(), 2023, 2025);
-        Long revenue2023 = toLong(actualRevenues.get(2023));
-        Long revenue2024 = toLong(actualRevenues.get(2024));
-        Long revenue2025 = toLong(actualRevenues.get(2025));
-        Long revenue2026Estimate = estimateAnnualRevenue2026(revenue2023, revenue2024, revenue2025);
-
-        return List.of(
-                new AnnualRevenueInput(2023, "23(A)", revenue2023, "actual", "OpenDART Actual"),
-                new AnnualRevenueInput(2024, "24(A)", revenue2024, "actual", "OpenDART Actual"),
-                new AnnualRevenueInput(2025, "25(A)", revenue2025, "actual", "OpenDART Actual"),
-                new AnnualRevenueInput(
-                        2026,
-                        "26(E)",
-                        revenue2026Estimate,
-                        revenue2026Estimate == null ? "estimate" : "fallback",
-                        revenue2026Estimate == null ? "Estimate Unavailable" : "Internal Estimate"
-                )
-        );
-    }
-
-    private Long estimateAnnualRevenue2026(Long revenue2023, Long revenue2024, Long revenue2025) {
-        if (revenue2025 == null || revenue2025 <= 0L) {
-            return null;
-        }
-
-        Double growthRate = null;
-        if (revenue2024 != null && revenue2024 > 0L) {
-            growthRate = ((double) revenue2025 - revenue2024) / revenue2024;
-        } else if (revenue2023 != null && revenue2023 > 0L) {
-            growthRate = Math.pow((double) revenue2025 / revenue2023, 1.0d / 2.0d) - 1.0d;
-        }
-
-        if (growthRate == null) {
-            return revenue2025;
-        }
-
-        double boundedGrowthRate = Math.max(-0.4d, Math.min(0.6d, growthRate));
-        return Math.max(0L, Math.round(revenue2025 * (1.0d + boundedGrowthRate)));
-    }
-
-    private Long toLong(BigDecimal value) {
-        return value == null ? null : value.longValue();
     }
 
     private CandleMetricsInput buildCandleMetrics(Stock stock) {

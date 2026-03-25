@@ -14,11 +14,8 @@ from ai.news.service import NewsService, get_news_service
 
 from .cache import ReportCache
 from .schemas import (
-    AnnualRevenueInput,
     CandleMetricsInput,
     GrowthAnalysisSection,
-    GrowthRevenueBar,
-    GrowthRevenueChart,
     HeaderSection,
     IndicatorCard,
     InvestmentSummarySection,
@@ -325,7 +322,6 @@ class ReportService:
         opinion, upside_rate = self._stock_opinion(request=request, news_items=news_items, position_percent=position_percent)
         target_price = int(round((request.currentPrice or 0) * (1 + upside_rate / 100.0), -2))
         growth_drivers = self._growth_drivers(request=request, news_items=news_items)
-        growth_revenue_chart = self._growth_revenue_chart(request)
         risk_checks = self._risk_checks(request=request, news_items=news_items)
 
         response = StockDetailReportResponse(
@@ -344,13 +340,7 @@ class ReportService:
             growthAnalysis=GrowthAnalysisSection(
                 title="성장성 분석",
                 drivers=growth_drivers,
-                revenueChart=growth_revenue_chart,
-                aiView=self._growth_view(
-                    request=request,
-                    opinion=opinion,
-                    growth_drivers=growth_drivers,
-                    revenue_chart=growth_revenue_chart,
-                ),
+                aiView=self._growth_view(request=request, opinion=opinion, growth_drivers=growth_drivers),
             ),
             riskChecks=risk_checks,
             latestNews=[
@@ -802,86 +792,6 @@ class ReportService:
             f"실적과 뉴스 이벤트를 함께 확인하며 비중을 조절하는 전략이 적절합니다.{position_note}"
         )
 
-    def _growth_revenue_chart(self, request: StockDetailGenerateRequest) -> GrowthRevenueChart:
-        revenue_series = self._normalized_growth_revenue_series(request)
-        unit_divisor, unit_label = self._growth_revenue_unit(revenue_series)
-        bars = [
-            GrowthRevenueBar(
-                label=item.label,
-                revenue=item.revenue,
-                displayValue=self._format_growth_revenue_value(item.revenue, unit_divisor),
-                dataType=item.dataType,
-                sourceLabel=item.sourceLabel,
-            )
-            for item in revenue_series
-        ]
-
-        estimate_note = None
-        estimate_bar = next((item for item in revenue_series if item.label == "26(E)"), None)
-        if estimate_bar is not None:
-            if estimate_bar.dataType == "fallback" and estimate_bar.revenue:
-                estimate_note = "26(E)는 KIS 추정실적이 없어 최근 실적 기반 내부 추정치로 표시했습니다."
-            elif estimate_bar.revenue is None:
-                estimate_note = "26(E) 추정 매출 데이터가 없어 예상치를 표시하지 못했습니다."
-
-        return GrowthRevenueChart(
-            subtitle="연간 매출 추이",
-            unitLabel=unit_label,
-            bars=bars,
-            estimateNote=estimate_note,
-        )
-
-    def _normalized_growth_revenue_series(
-        self,
-        request: StockDetailGenerateRequest,
-    ) -> list[AnnualRevenueInput]:
-        fixed_labels = {
-            "23(A)": (2023, "actual", "OpenDART Actual"),
-            "24(A)": (2024, "actual", "OpenDART Actual"),
-            "25(A)": (2025, "actual", "OpenDART Actual"),
-            "26(E)": (2026, "estimate", "KIS Estimate"),
-        }
-        series_by_label = {
-            item.label: item
-            for item in (request.annualRevenueSeries or [])
-            if item.label in fixed_labels
-        }
-
-        normalized: list[AnnualRevenueInput] = []
-        for label, (fiscal_year, data_type, source_label) in fixed_labels.items():
-            item = series_by_label.get(label)
-            normalized.append(
-                item
-                or AnnualRevenueInput(
-                    fiscalYear=fiscal_year,
-                    label=label,
-                    revenue=None,
-                    dataType=data_type,
-                    sourceLabel=source_label,
-                )
-            )
-        return normalized
-
-    def _growth_revenue_unit(
-        self,
-        revenue_series: list[AnnualRevenueInput],
-    ) -> tuple[int, str]:
-        max_revenue = max((item.revenue or 0 for item in revenue_series), default=0)
-        if max_revenue >= 1_000_000_000_000:
-            return 1_000_000_000_000, "조원"
-        return 100_000_000, "억원"
-
-    def _format_growth_revenue_value(self, revenue: int | None, unit_divisor: int) -> str:
-        if revenue is None or revenue <= 0:
-            return "-"
-
-        scaled = revenue / unit_divisor
-        if scaled >= 100:
-            return f"{scaled:,.0f}"
-        if scaled >= 10:
-            return f"{scaled:,.1f}".rstrip("0").rstrip(".")
-        return f"{scaled:,.2f}".rstrip("0").rstrip(".")
-
     def _growth_drivers(self, request: StockDetailGenerateRequest, news_items: list[ProcessedNews]) -> list[str]:
         drivers: list[str] = []
         if request.operatingProfitMargin is not None:
@@ -923,22 +833,6 @@ class ReportService:
         if opinion == "SELL":
             return f"성장 재료보다 단기 부담 요인이 더 크게 반영되고 있습니다. {growth_drivers[0]}"
         return f"성장 기대와 리스크가 공존하는 구간입니다. {growth_drivers[0]}"
-
-    def _growth_view(
-        self,
-        request: StockDetailGenerateRequest,
-        opinion: str,
-        growth_drivers: list[str],
-        revenue_chart: GrowthRevenueChart,
-    ) -> str:
-        stock_name = _stock_name(request.stockCode, request.stockName)
-        primary_driver = growth_drivers[0] if growth_drivers else "연간 매출 흐름과 뉴스 모멘텀을 함께 확인할 필요가 있습니다."
-        estimate_note = revenue_chart.estimateNote or ""
-        if opinion == "BUY":
-            return f"{stock_name}???꾩옱 ?댁뒪 ?먮쫫怨?媛寃??곗씠?곌? 媛숈? 諛⑺뼢??媛由ы궎怨??덉뒿?덈떎. {primary_driver} {estimate_note}".strip()
-        if opinion == "SELL":
-            return f"?깆옣 ?щ즺蹂대떎 ?④린 遺???붿씤?????ш쾶 諛섏쁺?섍퀬 ?덉뒿?덈떎. {primary_driver} {estimate_note}".strip()
-        return f"?깆옣 湲곕?? 由ъ뒪?ш? 怨듭〈?섎뒗 援ш컙?낅땲?? {primary_driver} {estimate_note}".strip()
 
     def _risk_checks(self, request: StockDetailGenerateRequest, news_items: list[ProcessedNews]) -> list[RiskCheckItem]:
         negative_news = sum(1 for item in news_items if normalize_sentiment(item.sentiment) == NEGATIVE)

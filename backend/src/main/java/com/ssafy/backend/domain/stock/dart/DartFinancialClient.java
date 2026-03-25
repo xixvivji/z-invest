@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.zip.ZipInputStream;
@@ -64,27 +63,6 @@ public class DartFinancialClient {
         return Optional.empty();
     }
 
-    public Map<Integer, BigDecimal> fetchAnnualRevenueSeries(String stockCode, int startYear, int endYear) {
-        Map<Integer, BigDecimal> revenues = new LinkedHashMap<>();
-        if (!isConfigured()) {
-            return revenues;
-        }
-
-        String corpCode = resolveCorpCode(stockCode);
-        if (!StringUtils.hasText(corpCode)) {
-            return revenues;
-        }
-
-        for (int year = startYear; year <= endYear; year++) {
-            Optional<BigDecimal> revenue = requestRevenue(corpCode, year, FS_DIV_CONSOLIDATED);
-            if (revenue.isEmpty()) {
-                revenue = requestRevenue(corpCode, year, FS_DIV_SEPARATE);
-            }
-            revenues.put(year, revenue.orElse(null));
-        }
-        return revenues;
-    }
-
     private boolean isConfigured() {
         return dartProperties.isEnabled() && StringUtils.hasText(dartProperties.getApiKey()) && StringUtils.hasText(dartProperties.getBaseUrl());
     }
@@ -125,35 +103,6 @@ public class DartFinancialClient {
     }
 
     private Optional<BigDecimal> requestOperatingProfitMargin(String corpCode, int year, String fsDiv) {
-        Optional<JsonNode> listOptional = requestFinancialStatementList(corpCode, year, fsDiv);
-        if (listOptional.isEmpty()) {
-            return Optional.empty();
-        }
-
-        JsonNode list = listOptional.get();
-        BigDecimal operatingIncome = extractOperatingIncome(list);
-        BigDecimal revenue = extractRevenue(list);
-        if (operatingIncome == null || revenue == null || BigDecimal.ZERO.compareTo(revenue) == 0) {
-            return Optional.empty();
-        }
-
-        return Optional.of(
-                operatingIncome.multiply(BigDecimal.valueOf(100))
-                        .divide(revenue, 4, java.math.RoundingMode.HALF_UP)
-        );
-    }
-
-    private Optional<BigDecimal> requestRevenue(String corpCode, int year, String fsDiv) {
-        Optional<JsonNode> listOptional = requestFinancialStatementList(corpCode, year, fsDiv);
-        if (listOptional.isEmpty()) {
-            return Optional.empty();
-        }
-
-        BigDecimal revenue = extractRevenue(listOptional.get());
-        return revenue == null ? Optional.empty() : Optional.of(revenue);
-    }
-
-    private Optional<JsonNode> requestFinancialStatementList(String corpCode, int year, String fsDiv) {
         URI uri = UriComponentsBuilder
                 .fromHttpUrl(dartProperties.getBaseUrl() + FINANCIAL_STATEMENT_PATH)
                 .queryParam("crtfc_key", dartProperties.getApiKey())
@@ -181,29 +130,31 @@ public class DartFinancialClient {
         if (!list.isArray() || list.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(list);
-    }
 
-    private BigDecimal extractOperatingIncome(JsonNode list) {
+        BigDecimal operatingIncome = null;
+        BigDecimal revenue = null;
         for (JsonNode row : list) {
             String accountName = row.path("account_nm").asText("");
             BigDecimal amount = parseAmount(row.path("thstrm_amount").asText(""));
-            if (amount != null && isOperatingIncomeAccount(accountName)) {
-                return amount;
+            if (amount == null) {
+                continue;
+            }
+            if (operatingIncome == null && isOperatingIncomeAccount(accountName)) {
+                operatingIncome = amount;
+            }
+            if (revenue == null && isRevenueAccount(accountName)) {
+                revenue = amount;
             }
         }
-        return null;
-    }
 
-    private BigDecimal extractRevenue(JsonNode list) {
-        for (JsonNode row : list) {
-            String accountName = row.path("account_nm").asText("");
-            BigDecimal amount = parseAmount(row.path("thstrm_amount").asText(""));
-            if (amount != null && isRevenueAccount(accountName)) {
-                return amount;
-            }
+        if (operatingIncome == null || revenue == null || BigDecimal.ZERO.compareTo(revenue) == 0) {
+            return Optional.empty();
         }
-        return null;
+
+        return Optional.of(
+                operatingIncome.multiply(BigDecimal.valueOf(100))
+                        .divide(revenue, 4, java.math.RoundingMode.HALF_UP)
+        );
     }
 
     private Map<String, String> parseCorpCodeZip(byte[] payload) {
