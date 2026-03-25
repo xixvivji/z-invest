@@ -89,6 +89,49 @@ def extract_summary_bullets(summary_text: str, max_bullets: int = 3) -> list[str
     return _split_text_into_chunks(summary_text, max_bullets=max_bullets)
 
 
+def _safe_response_preview(response: object, max_chars: int = 500) -> str:
+    try:
+        if hasattr(response, "model_dump_json"):
+            text = response.model_dump_json(indent=2)
+        elif hasattr(response, "model_dump"):
+            text = json.dumps(response.model_dump(), ensure_ascii=False, indent=2)
+        else:
+            text = repr(response)
+    except Exception:
+        text = repr(response)
+
+    text = text.strip()
+    if len(text) > max_chars:
+        return text[: max_chars - 3] + "..."
+    return text
+
+
+def _extract_response_output_text(response: object) -> str:
+    direct_text = _normalize_summary(getattr(response, "output_text", ""))
+    if direct_text:
+        return direct_text
+
+    fragments: list[str] = []
+    for item in getattr(response, "output", []) or []:
+        for content in getattr(item, "content", []) or []:
+            text_value = getattr(content, "text", None)
+            if isinstance(text_value, str) and text_value.strip():
+                fragments.append(text_value.strip())
+                continue
+
+            annotations = getattr(content, "annotations", None)
+            if isinstance(annotations, list):
+                for annotation in annotations:
+                    annotation_text = getattr(annotation, "text", None)
+                    if isinstance(annotation_text, str) and annotation_text.strip():
+                        fragments.append(annotation_text.strip())
+
+    if fragments:
+        return _normalize_summary("\n".join(fragments))
+
+    return ""
+
+
 @lru_cache(maxsize=1)
 def get_openai_client():
     if not settings.openai_api_key:
@@ -151,10 +194,13 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
             ],
             max_output_tokens=260,
         )
-        summary_text = _normalize_summary(getattr(response, "output_text", ""))
+        summary_text = _extract_response_output_text(response)
         parsed_bullets = extract_summary_bullets(summary_text, max_bullets=3)
         if not parsed_bullets:
-            logger.warning("LLM summary response was empty or unparsable; falling back to transcript split")
+            logger.warning(
+                "LLM summary response was empty or unparsable; falling back to transcript split. response=%s",
+                _safe_response_preview(response),
+            )
             return fallback_bullets
 
         logger.info("LLM summary generated successfully with model=%s", settings.openai_model)
