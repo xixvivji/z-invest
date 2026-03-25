@@ -417,7 +417,7 @@ const GroupAccountDissolutionVotePage = () => {
                           {member.name}
                         </p>
                         <p className="mt-1 text-[12px] font-medium text-[#98A2B3]">
-                          @{member.userId}
+                          {member.displayName ?? member.userId}
                         </p>
                       </div>
                     </div>

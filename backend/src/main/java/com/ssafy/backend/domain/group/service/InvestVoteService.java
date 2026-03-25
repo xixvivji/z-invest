@@ -1,5 +1,8 @@
 package com.ssafy.backend.domain.group.service;
 
+import com.ssafy.backend.domain.account.entity.Account;
+import com.ssafy.backend.domain.account.entity.enums.AccountType;
+import com.ssafy.backend.domain.account.repository.AccountRepository;
 import com.ssafy.backend.domain.group.dto.GroupVoteDetailResponse;
 import com.ssafy.backend.domain.group.dto.GroupVoteMemberStatusResponse;
 import com.ssafy.backend.domain.group.dto.GroupVoteSummaryResponse;
@@ -45,6 +48,7 @@ public class InvestVoteService {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final MemberRepository memberRepository;
+    private final AccountRepository accountRepository;
     private final StockRepository stockRepository;
     private final StockMarketDataService stockMarketDataService;
     private final StockTradingWindowService stockTradingWindowService;
@@ -278,6 +282,10 @@ public class InvestVoteService {
                         .name(memberRepository.findByUserKey(member.getUserKey())
                                 .map(found -> found.getUserName() != null ? found.getUserName() : found.getUserId())
                                 .orElse(member.getUserId()))
+                        .displayName(accountRepository.findByUserKeyAndAccountType(member.getUserKey(), AccountType.PERSONAL)
+                                .map(Account::getAccountName)
+                                .filter(StringUtils::hasText)
+                                .orElse(null))
                         .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
                         .voteStatus(resolveVoteStatus(voteMap, member.getUserKey()))
                         .build())
