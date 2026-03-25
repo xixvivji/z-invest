@@ -14,6 +14,11 @@ from ai.stt.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _stt_openai_model() -> str:
+    model = settings.stt_openai_model or settings.openai_model
+    return model.strip() if isinstance(model, str) else settings.openai_model
+
+
 def ensure_runtime_dirs() -> tuple[Path, Path]:
     uploads_dir = Path(settings.uploads_dir)
     output_dir = Path(settings.output_dir)
@@ -166,7 +171,7 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
     try:
         response = await asyncio.to_thread(
             client.responses.create,
-            model=settings.openai_model,
+            model=_stt_openai_model(),
             input=[
                 {
                     "role": "system",
@@ -203,7 +208,7 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
             )
             return fallback_bullets
 
-        logger.info("LLM summary generated successfully with model=%s", settings.openai_model)
+        logger.info("LLM summary generated successfully with model=%s", _stt_openai_model())
         return parsed_bullets
     except Exception:
         logger.exception("LLM summarization failed; falling back to transcript split")
