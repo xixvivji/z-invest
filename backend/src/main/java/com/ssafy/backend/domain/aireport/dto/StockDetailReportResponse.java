@@ -3,146 +3,184 @@ package com.ssafy.backend.domain.aireport.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-@Schema(description = "종목 상세 AI 리포트 응답")
+@Schema(description = "Stock detail AI report response")
 public record StockDetailReportResponse(
-        @Schema(description = "리포트 제목")
+        @Schema(description = "Report title")
         String reportTitle,
 
-        @Schema(description = "헤더 섹션")
+        @Schema(description = "Header section")
         HeaderSection header,
 
-        @Schema(description = "투자 핵심 요약 섹션")
+        @Schema(description = "Investment summary section")
         InvestmentSummarySection investmentSummary,
 
-        @Schema(description = "성장성 분석 섹션")
+        @Schema(description = "Growth analysis section")
         GrowthAnalysisSection growthAnalysis,
 
-        @Schema(description = "리스크 점검 섹션")
+        @Schema(description = "Risk check section")
         List<RiskCheckItem> riskChecks,
 
-        @Schema(description = "최신 관련 뉴스 섹션")
+        @Schema(description = "Latest news section")
         List<LatestNewsItem> latestNews,
 
-        @Schema(description = "동종 업계 비교 섹션")
+        @Schema(description = "Peer comparison section")
         List<PeerComparisonItem> peerComparisons,
 
-        @Schema(description = "밸류에이션 섹션")
+        @Schema(description = "Valuation section")
         ValuationSection valuation,
 
-        @Schema(description = "생성 시각", example = "2026-03-19T18:20:00")
+        @Schema(description = "Generated timestamp", example = "2026-03-19T18:20:00")
         String generatedAt
 ) {
-    @Schema(description = "종목 리포트 헤더")
+    @Schema(description = "Header data")
     public record HeaderSection(
-            @Schema(description = "종목 라벨", example = "Samsung Electronics (005930)")
+            @Schema(description = "Stock label", example = "Samsung Electronics (005930)")
             String stockLabel,
 
-            @Schema(description = "헤드라인 문구")
+            @Schema(description = "Headline")
             String title,
 
-            @Schema(description = "업데이트 시각 문구")
+            @Schema(description = "Updated label")
             String updatedAt
     ) {
     }
 
-    @Schema(description = "투자 핵심 요약 내용")
+    @Schema(description = "Investment summary data")
     public record InvestmentSummarySection(
-            @Schema(description = "종합 의견", example = "BUY")
+            @Schema(description = "Opinion", example = "BUY")
             String opinion,
 
-            @Schema(description = "목표 주가", example = "92000")
+            @Schema(description = "Target price", example = "92000")
             int targetPrice,
 
-            @Schema(description = "상승 또는 하락 여력", example = "12.4")
+            @Schema(description = "Upside or downside rate", example = "12.4")
             double upsideRate,
 
-            @Schema(description = "서술형 요약")
+            @Schema(description = "Summary text")
             String summary
     ) {
     }
 
-    @Schema(description = "성장성 분석 내용")
+    @Schema(description = "Annual revenue chart bar")
+    public record GrowthRevenueBar(
+            @Schema(description = "Axis label", example = "23(A)")
+            String label,
+
+            @Schema(description = "Annual revenue in KRW", example = "302300000000000")
+            Long revenue,
+
+            @Schema(description = "Display value shown above the bar", example = "302")
+            String displayValue,
+
+            @Schema(description = "Data type", example = "actual")
+            String dataType,
+
+            @Schema(description = "Source label", example = "OpenDART Actual")
+            String sourceLabel
+    ) {
+    }
+
+    @Schema(description = "Annual revenue chart")
+    public record GrowthRevenueChart(
+            @Schema(description = "Chart subtitle", example = "연간 매출 추이")
+            String subtitle,
+
+            @Schema(description = "Chart unit label", example = "조원")
+            String unitLabel,
+
+            @Schema(description = "Chart bars")
+            List<GrowthRevenueBar> bars,
+
+            @Schema(description = "Estimate note")
+            String estimateNote
+    ) {
+    }
+
+    @Schema(description = "Growth analysis data")
     public record GrowthAnalysisSection(
-            @Schema(description = "섹션 제목")
+            @Schema(description = "Section title")
             String title,
 
-            @Schema(description = "성장 동력 목록")
+            @Schema(description = "Growth drivers")
             List<String> drivers,
 
-            @Schema(description = "AI 해석 문구")
+            @Schema(description = "Annual revenue chart data")
+            GrowthRevenueChart revenueChart,
+
+            @Schema(description = "AI interpretation")
             String aiView
     ) {
     }
 
-    @Schema(description = "리스크 점검 항목")
+    @Schema(description = "Risk check item")
     public record RiskCheckItem(
-            @Schema(description = "리스크 항목명")
+            @Schema(description = "Risk title")
             String title,
 
-            @Schema(description = "리스크 수준 라벨")
+            @Schema(description = "Risk level label")
             String levelLabel,
 
-            @Schema(description = "리스크 점수", example = "64")
+            @Schema(description = "Risk score", example = "64")
             int score,
 
-            @Schema(description = "리스크 설명")
+            @Schema(description = "Risk description")
             String description
     ) {
     }
 
-    @Schema(description = "종목 상세 리포트 최신 뉴스 항목")
+    @Schema(description = "Latest news item")
     public record LatestNewsItem(
-            @Schema(description = "톤 라벨", example = "긍정")
+            @Schema(description = "Tone label", example = "긍정")
             String toneLabel,
 
-            @Schema(description = "뉴스 제목")
+            @Schema(description = "News title")
             String title,
 
-            @Schema(description = "언론사")
+            @Schema(description = "News source")
             String source,
 
-            @Schema(description = "상대적 발행 시각")
+            @Schema(description = "Published time label")
             String publishedAt,
 
-            @Schema(description = "감성 라벨")
+            @Schema(description = "Sentiment label")
             String sentiment,
 
-            @Schema(description = "원문 기사 URL")
+            @Schema(description = "Original article URL")
             String url
     ) {
     }
 
-    @Schema(description = "동종 업계 비교 지표")
+    @Schema(description = "Peer comparison item")
     public record PeerComparisonItem(
-            @Schema(description = "비교 대상 이름")
+            @Schema(description = "Peer name")
             String name,
 
-            @Schema(description = "지표 이름")
+            @Schema(description = "Metric name")
             String metric,
 
-            @Schema(description = "지표 값")
+            @Schema(description = "Metric value")
             double value,
 
-            @Schema(description = "강조 표시 여부")
+            @Schema(description = "Highlight flag")
             boolean highlighted
     ) {
     }
 
-    @Schema(description = "밸류에이션 요약 섹션")
+    @Schema(description = "Valuation section")
     public record ValuationSection(
-            @Schema(description = "52주 밴드 내 현재 위치", example = "35")
+            @Schema(description = "Current position in 52-week band", example = "35")
             int currentPositionPercent,
 
-            @Schema(description = "현재가", example = "72100")
+            @Schema(description = "Current price", example = "72100")
             int currentPrice,
 
-            @Schema(description = "52주 최저가", example = "54500")
+            @Schema(description = "52-week low price", example = "54500")
             int lowPrice,
 
-            @Schema(description = "52주 최고가", example = "75800")
+            @Schema(description = "52-week high price", example = "75800")
             int highPrice,
 
-            @Schema(description = "밸류에이션 해석")
+            @Schema(description = "Valuation insight")
             String insight
     ) {
     }
