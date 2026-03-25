@@ -12,6 +12,7 @@ import {
   type StockOrder,
 } from "@/shared/api/orders";
 import { Button } from "@/shared/ui/button";
+import XIcon from "@/shared/assets/icons/X.svg?react";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -401,9 +402,10 @@ function EditPendingOrderModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="text-[14px] font-semibold text-[#8B90A0] disabled:opacity-40"
+            className="disabled:opacity-40"
+            aria-label="닫기"
           >
-            닫기
+            <XIcon />
           </button>
         </div>
 
