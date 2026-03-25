@@ -160,6 +160,7 @@ const groupRowsByDate = (rows: OrderRow[]) =>
 function OrderRows({
   variant,
   onOpenStockSearch,
+  onClearSearchFilter,
   searchFilter,
   rows,
   loading,
@@ -174,6 +175,7 @@ function OrderRows({
 }: {
   variant: OrderStatusTab;
   onOpenStockSearch: () => void;
+  onClearSearchFilter: () => void;
   searchFilter: SearchFilter | null;
   rows: OrderRow[];
   loading: boolean;
@@ -249,13 +251,13 @@ function OrderRows({
 
         <button
           type="button"
-          onClick={onOpenStockSearch}
+          onClick={searchFilter ? onClearSearchFilter : onOpenStockSearch}
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
           {searchFilter ? `종목: ${searchFilter.label}` : "종목 검색"}
           <span
             className="h-3 w-3 bg-current"
-            style={getIconStyle("/icons/header/search.svg")}
+            style={getIconStyle(searchFilter ? "/icons/header/X.svg" : "/icons/header/search.svg")}
           />
         </button>
       </div>
@@ -765,6 +767,7 @@ const OrdersPage = () => {
           <OrderRows
             variant="pending"
             onOpenStockSearch={() => setIsSearchModalOpen(true)}
+            onClearSearchFilter={() => setSearchFilter(null)}
             searchFilter={searchFilter}
             rows={filteredPendingRows}
             loading={pendingLoading}
@@ -781,6 +784,7 @@ const OrdersPage = () => {
           <OrderRows
             variant="filled"
             onOpenStockSearch={() => setIsSearchModalOpen(true)}
+            onClearSearchFilter={() => setSearchFilter(null)}
             searchFilter={searchFilter}
             rows={filteredFilledRows}
             loading={filledLoading}

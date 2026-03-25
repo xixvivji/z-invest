@@ -96,7 +96,7 @@ const TransferHistoryPage = () => {
               {account ? formatAccountNo(account.accountNo) : "-"}
             </p>
             <p className="mt-4 text-[30px] font-extrabold tracking-[-0.04em] text-white">
-              ₩{account ? formatKRW(account.balance) : "0"}
+              {account ? formatKRW(account.balance) : "0"}
             </p>
             <p className="mt-1 text-[12px] font-medium text-white/50">잔액</p>
           </div>
