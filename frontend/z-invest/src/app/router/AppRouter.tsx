@@ -5,7 +5,16 @@ import FinanceTermPage from "@/pages/terms/FinanceTermPage";
 import MarketingTermPage from "@/pages/terms/MarketingTermPage";
 // AppRouter.tsx
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 import PushNotificationBootstrap from "@/widgets/push-notification/PushNotificationBootstrap";
 import GroupNotificationListener from "@/widgets/group-notification/GroupNotificationListener";
 
@@ -93,6 +102,7 @@ import DailyQuizPage from "@/pages/quiz/DailyQuizPage";
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <PushNotificationBootstrap />
       <GroupNotificationListener />
       <Routes>

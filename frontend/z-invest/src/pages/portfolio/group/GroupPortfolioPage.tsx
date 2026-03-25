@@ -393,7 +393,7 @@ const GroupPortfolioPage = () => {
       groupDetail.members.find(
         (member) => member.userKey === latestVote.proposerUserKey,
       ) ?? null;
-    const actorName = proposer?.name || "멤버";
+    const actorName = proposer?.displayName ?? proposer?.name ?? "멤버";
     const actorAvatarUrl = proposer?.avatarUrl ?? null;
     const actionLabel =
       latestVote.status === "EXECUTED"
@@ -620,7 +620,7 @@ const GroupPortfolioPage = () => {
 
                 {latestActivity ? (
                   <div className="flex gap-4 rounded-[28px] border border-primary/10 bg-primary/5 p-5">
-                    <div className="relative shrink-0">
+                    <div className="flex shrink-0 flex-col items-center gap-1">
                       <div className="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
                         {latestActivity.actorAvatarUrl ? (
                           <img
@@ -634,7 +634,7 @@ const GroupPortfolioPage = () => {
                           </div>
                         )}
                       </div>
-                      <div className="absolute -bottom-1 -right-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      <div className="w-max whitespace-nowrap rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-white">
                         {latestActivity.statusLabel}
                       </div>
                     </div>
