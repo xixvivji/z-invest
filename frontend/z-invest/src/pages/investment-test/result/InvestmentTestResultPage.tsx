@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { Button } from "@/shared/ui/button";
 import { investmentApi, type InvestmentTestResult } from "@/shared/api/investmentApi";
 
 const InvestmentTestResultPage = () => {
   const navigate = useNavigate();
-  const [result, setResult] = useState<InvestmentTestResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const stateResult = (location.state as { result?: InvestmentTestResult } | null)?.result ?? null;
+  const [result, setResult] = useState<InvestmentTestResult | null>(stateResult);
+  const [loading, setLoading] = useState(!stateResult);
 
   useEffect(() => {
+    if (stateResult) return;
+
     const fetchResult = async () => {
       try {
         const data = await investmentApi.getMyPropensity();
         if (data) {
           setResult(data);
         } else {
-          // 데이터가 없으면 테스트 페이지로 리다이렉트
-          navigate("/investment-test/test");
+          navigate("/investment-test");
         }
       } catch (error) {
         console.error("결과 조회 실패", error);
@@ -25,11 +28,11 @@ const InvestmentTestResultPage = () => {
         setLoading(false);
       }
     };
-    fetchResult();
-  }, [navigate]);
+    void fetchResult();
+  }, []);
 
   if (loading) return <div className="flex h-screen items-center justify-center">분석 중...</div>;
-  if (!result) return null;
+  if (!result) return <div className="flex h-screen items-center justify-center">결과를 불러올 수 없습니다.</div>;
 
   // 백엔드 데이터를 차트용 축 데이터로 변환
   const radarAxes = [
