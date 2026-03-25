@@ -81,7 +81,9 @@ public class DartFinancialClient {
             if (revenue.isEmpty()) {
                 revenue = requestAnnualRevenue(corpCode, year, FS_DIV_SEPARATE);
             }
-            revenue.ifPresent(value -> revenues.add(new AnnualRevenue(year, value.longValue())));
+            if (revenue.isPresent()) {
+                revenues.add(new AnnualRevenue(year, revenue.get().longValue()));
+            }
         }
         return revenues;
     }
