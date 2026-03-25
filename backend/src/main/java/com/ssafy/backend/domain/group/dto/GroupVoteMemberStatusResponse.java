@@ -7,6 +7,7 @@ public record GroupVoteMemberStatusResponse(
         String userKey,
         String userId,
         String name,
+        String displayName,
         String role,
         String voteStatus
 ) {
