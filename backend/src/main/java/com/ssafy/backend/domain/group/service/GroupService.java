@@ -57,6 +57,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -523,7 +525,7 @@ public class GroupService {
         groupRepository.save(group);
 
         long totalMembers = groupMemberRepository.countByGroup(group);
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + groupId + "/vote",
                 Map.of(
                         "event", "VOTE_STARTED",
@@ -591,7 +593,7 @@ public class GroupService {
             return;
         }
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + group.getId() + "/vote",
                 Map.of(
                         "event", "VOTE_UPDATED",
@@ -695,7 +697,7 @@ public class GroupService {
         group.setStatus(GroupStatus.DISSOLVED);
         groupRepository.save(group);
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + group.getId() + "/vote",
                 Map.of(
                         "event", "VOTE_APPROVED",
@@ -729,7 +731,7 @@ public class GroupService {
         group.setStatus(GroupStatus.ACTIVE);
         groupRepository.save(group);
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + group.getId() + "/vote",
                 Map.of(
                         "event", "VOTE_REJECTED",
@@ -1009,5 +1011,18 @@ public class GroupService {
             throw new IllegalStateException(responseMessage == null ? "금융망 처리에 실패했습니다." : responseMessage.toString());
         }
         throw new IllegalStateException("금융망 응답 형식을 해석하지 못했습니다.");
+    }
+
+    private void sendWsAfterCommit(String destination, Object payload) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    messagingTemplate.convertAndSend(destination, payload);
+                }
+            });
+        } else {
+            messagingTemplate.convertAndSend(destination, payload);
+        }
     }
 }
