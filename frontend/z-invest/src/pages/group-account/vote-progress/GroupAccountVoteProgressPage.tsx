@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -15,6 +15,11 @@ import {
 import { getMyProfile } from "@/shared/api/profile";
 import approveIcon from "@/shared/assets/icons/approve.svg";
 import rejectIcon from "@/shared/assets/icons/reject.svg";
+import {
+  addConnectCallback,
+  removeConnectCallback,
+  stompClient,
+} from "@/shared/lib/stompClient";
 import { Header } from "@/widgets/header/Header";
 
 function parseVoteId(value: string | null) {
@@ -143,6 +148,60 @@ const GroupAccountVoteProgressPage = () => {
       isMounted = false;
     };
   }, [voteId]);
+
+  const groupId = voteDetail?.groupId ?? null;
+  const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+
+  useEffect(() => {
+    if (!groupId || !voteId) return;
+
+    const subscribe = () => {
+      if (subscriptionRef.current || !stompClient.connected) return;
+
+      subscriptionRef.current = stompClient.subscribe(
+        `/topic/group/${groupId}/invest-vote`,
+        (frame) => {
+          try {
+            const payload = JSON.parse(frame.body) as {
+              event: string;
+              voteId?: number;
+              status?: string;
+            };
+
+            if (payload.voteId !== undefined && payload.voteId !== voteId) return;
+
+            if (payload.event === "INVEST_VOTE_REJECTED") {
+              navigate(`/group-account/vote-fail?voteId=${voteId}`);
+              return;
+            }
+
+            if (
+              payload.event === "INVEST_VOTE_UNANIMOUS_APPROVED" ||
+              payload.event === "INVEST_EXECUTION_CONFIRMED"
+            ) {
+              navigate(`/group-account/vote-success?voteId=${voteId}`);
+              return;
+            }
+
+            if (payload.event === "INVEST_VOTE_UPDATED") {
+              void getGroupVoteDetail(voteId).then((updated) => setVoteDetail(updated));
+            }
+          } catch (e) {
+            console.error("Failed to parse invest-vote ws payload", e);
+          }
+        },
+      );
+    };
+
+    subscribe();
+    addConnectCallback(subscribe);
+
+    return () => {
+      removeConnectCallback(subscribe);
+      subscriptionRef.current?.unsubscribe();
+      subscriptionRef.current = null;
+    };
+  }, [groupId, voteId, navigate]);
 
   const handleVote = async (agreed: boolean) => {
     if (!voteId || !userKey || !canVote) {
@@ -291,7 +350,7 @@ const GroupAccountVoteProgressPage = () => {
                           {member.name}
                         </p>
                         <p className="mt-1 text-[12px] font-medium text-[#98A2B3]">
-                          @{member.userId}
+                          {member.displayName ?? member.userId}
                         </p>
                       </div>
                     </div>

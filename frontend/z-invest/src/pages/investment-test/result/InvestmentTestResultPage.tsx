@@ -71,8 +71,7 @@ const InvestmentTestResultPage = () => {
       <div className="min-h-screen bg-[#F6F6F8] font-['Manrope',sans-serif]">
         <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-white shadow-xl">
           <main className="flex-1 px-6 pb-10 pt-[72px]">
-            <section className="flex flex-col items-center py-8 text-center">
-              <div className="h-32 w-32 rounded-full bg-gradient-to-tr from-[#7D7BEF] to-[#8D92FF] mb-6 shadow-lg" />
+            <section className="flex flex-col items-center py-4 text-center">
               <h2 className="text-[28px] font-bold text-slate-900">{result.personaName}</h2>
               <p className="mt-2 text-[15px] text-slate-500">이성적이고 체계적인 투자 스타일</p>
             </section>

@@ -406,7 +406,7 @@ public class KisStockClient {
     }
 
     private long longValue(JsonNode node, String fieldName) {
-        String value = node.path(fieldName).asText("0").replace(",", "");
+        String value = normalizeNumericText(node.path(fieldName).asText("0"));
         if (!StringUtils.hasText(value)) {
             return 0L;
         }
@@ -418,7 +418,7 @@ public class KisStockClient {
     }
 
     private double doubleValue(JsonNode node, String fieldName) {
-        String value = node.path(fieldName).asText("0").replace(",", "");
+        String value = normalizeNumericText(node.path(fieldName).asText("0"));
         if (!StringUtils.hasText(value)) {
             return 0.0;
         }
@@ -427,5 +427,20 @@ public class KisStockClient {
         } catch (NumberFormatException exception) {
             return 0.0;
         }
+    }
+
+    private String normalizeNumericText(String rawValue) {
+        if (!StringUtils.hasText(rawValue)) {
+            return "";
+        }
+        return rawValue
+                .trim()
+                .replace(",", "")
+                .replace("\u2212", "-")
+                .replace("\u2013", "-")
+                .replace("\u2014", "-")
+                .replace("\uFE63", "-")
+                .replace("\uFF0D", "-")
+                .replaceAll("\\s+", "");
     }
 }

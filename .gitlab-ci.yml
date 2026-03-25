@@ -15,6 +15,22 @@ variables:
   BACKEND_DIR: backend
   AI_DIR: ai
   DOCKER_USER: chanyuj
+
+.frontend-changes: &frontend-changes
+  rules:
+    - changes:
+        - frontend/z-invest/**/*
+        - infra/nginx/**/*
+
+.backend-changes: &backend-changes
+  rules:
+    - changes:
+        - backend/**/*
+
+.ai-changes: &ai-changes
+  rules:
+    - changes:
+        - ai/**/*
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
@@ -57,10 +73,12 @@ backend-test:
   script:
     - cd $BACKEND_DIR
     - ./gradlew test --build-cache --no-daemon
+  <<: *backend-changes
 
 frontend-test:
   stage: test
   image: node:24
+  <<: *frontend-changes
   cache:
     key:
       files:
@@ -79,6 +97,7 @@ frontend-test:
 backend-build:
   stage: build
   image: gradle:8-jdk17
+  <<: *backend-changes
   variables:
     GRADLE_USER_HOME: $CI_PROJECT_DIR/backend/.gradle
   cache:
@@ -98,6 +117,7 @@ backend-build:
 frontend-build:
   stage: build
   image: node:24
+  <<: *frontend-changes
   cache:
     key:
       files:
@@ -173,7 +193,7 @@ container-scan:
 
 backend-docker-build:
   stage: docker-build
-  <<: *docker-common
+  <<: [*docker-common, *backend-changes]
   script:
     - docker build -t ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA} ./backend
     - docker push ${DOCKER_USER}/backend:${CI_COMMIT_SHORT_SHA}
@@ -185,7 +205,7 @@ backend-docker-build:
 
 frontend-docker-build:
   stage: docker-build
-  <<: *docker-common
+  <<: [*docker-common, *frontend-changes]
   dependencies:
     - frontend-build
   script:
@@ -196,7 +216,7 @@ frontend-docker-build:
 
 ai-docker-build:
   stage: docker-build
-  <<: *docker-common
+  <<: [*docker-common, *ai-changes]
   script:
     - docker build -t ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA} ./ai
     - docker push ${DOCKER_USER}/ai:${CI_COMMIT_SHORT_SHA}
@@ -211,6 +231,9 @@ nginx-docker-build:
     - docker push ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA}
     - docker tag ${DOCKER_USER}/nginx-proxy:${CI_COMMIT_SHORT_SHA} ${DOCKER_USER}/nginx-proxy:latest
     - docker push ${DOCKER_USER}/nginx-proxy:latest
+  rules:
+    - changes:
+        - infra/nginx/**/*
 
 monitoring-docker-build:
   stage: docker-build
@@ -246,14 +269,72 @@ monitoring-docker-build:
 # DEPLOY
 ############################
 
-deploy:
+deploy-frontend:
   stage: deploy
   image: docker:24
   services:
     - docker:dind
+  rules:
+    - changes:
+        - backend/**/*
+        - ai/**/*
+      when: never
+    - changes:
+        - frontend/z-invest/**/*
+        - infra/nginx/**/*
   script:
     - docker login -u ${DOCKER_USER} -p $DOCKERHUB_TOKEN
-    - export IMAGE_TAG=${CI_COMMIT_SHORT_SHA}
+    - export IMAGE_TAG=latest
+    - |
+      if docker ps --format '{{.Names}}' | grep -q "^frontend-blue$"; then
+        TARGET="green"
+        OLD="blue"
+      else
+        TARGET="blue"
+        OLD="green"
+      fi
+      echo "Deploying frontend to $TARGET, Old version is $OLD"
+    - |
+      echo "Pre-configuring frontend upstream..."
+      mkdir -p ./infra/nginx/conf.d
+      echo "server frontend-$TARGET:80;" > ./infra/nginx/conf.d/frontend_target.inc
+    - docker compose up -d nginx-proxy frontend-$TARGET
+    - |
+      echo "Checking frontend health for New Version ($TARGET)..."
+      for i in $(seq 1 20); do
+        FE_STATUS=$(docker exec frontend-$TARGET pgrep nginx || echo "")
+        if [ "$FE_STATUS" != "" ]; then
+          echo "Frontend is healthy!"
+          break
+        fi
+
+        echo "Waiting... FE: $([ "$FE_STATUS" != "" ] && echo "OK" || echo "Wait") ($i/20)"
+        sleep 3
+        if [ $i -eq 20 ]; then
+          echo "Frontend health check failed! Rolling back..."
+          docker compose up -d frontend-$OLD
+          docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$OLD:80;' > /etc/nginx/conf.d/frontend_target.inc"
+          docker exec z-invest-nginx-proxy nginx -s reload
+          exit 1
+        fi
+      done
+    - docker exec z-invest-nginx-proxy sh -c "echo 'server frontend-$TARGET:80;' > /etc/nginx/conf.d/frontend_target.inc"
+    - docker exec z-invest-nginx-proxy nginx -s reload
+    - echo "Frontend traffic successfully switched to $TARGET"
+    - docker compose up -d frontend-$OLD
+
+deploy-full:
+  stage: deploy
+  image: docker:24
+  services:
+    - docker:dind
+  rules:
+    - changes:
+        - backend/**/*
+        - ai/**/*
+  script:
+    - docker login -u ${DOCKER_USER} -p $DOCKERHUB_TOKEN
+    - export IMAGE_TAG=latest
     
     # 1. 현재 어떤 색상이 떠있는지 이름으로 확인
     - |

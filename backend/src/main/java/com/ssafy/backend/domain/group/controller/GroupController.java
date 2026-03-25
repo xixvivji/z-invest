@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -225,11 +226,12 @@ public class GroupController {
             parameters = @Parameter(name = "invitationId", description = "수락할 초대 ID", required = true)
     )
     @PostMapping("/invitations/{invitationId}/accept")
-    public Object acceptInvitation(
+    public ResponseEntity<Void> acceptInvitation(
             @PathVariable Long invitationId,
             @Valid @RequestBody GroupInvitationActionRequest request
     ) {
-        return groupService.acceptInvitation(request.userKey(), invitationId);
+        groupService.acceptInvitation(request.userKey(), invitationId);
+        return ResponseEntity.ok().build();
     }
 
     @Operation(

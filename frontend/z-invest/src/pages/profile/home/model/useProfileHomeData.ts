@@ -6,6 +6,7 @@ import {
   fetchMyProfileShortforms,
   fetchShortformFeed,
 } from "@/shared/api/shortform";
+import { investmentApi, type InvestmentTestResult } from "@/shared/api/investmentApi";
 import type { ApiResponse } from "@/shared/type/api";
 
 type TabId = "mine" | "liked";
@@ -79,6 +80,13 @@ const initialProfileState: LoadableState<ProfileHomeProfileViewModel> = {
 const initialShortformsState: LoadableState<ProfileHomeShortformsViewModel> = {
   data: null,
   loading: false,
+  error: null,
+  initialized: false,
+};
+
+const initialInvestmentPropensityState: LoadableState<InvestmentTestResult> = {
+  data: null,
+  loading: true,
   error: null,
   initialized: false,
 };
@@ -231,6 +239,9 @@ export const useProfileHomeData = (activeTab: TabId) => {
     LoadableState<ProfileHomeShortformsViewModel>
   >(initialShortformsState);
 
+  const [investmentPropensityState, setInvestmentPropensityState] =
+    useState<LoadableState<InvestmentTestResult>>(initialInvestmentPropensityState);
+
   const profileRequestedRef = useRef(false);
   const myShortformsRequestedRef = useRef(false);
   const likedShortformsRequestedRef = useRef(false);
@@ -254,6 +265,31 @@ export const useProfileHomeData = (activeTab: TabId) => {
       });
     } catch (error) {
       setProfileState((current) => ({
+        ...current,
+        loading: false,
+        error: getErrorMessage(error),
+        initialized: true,
+      }));
+    }
+  });
+
+  const loadInvestmentPropensity = useEffectEvent(async () => {
+    setInvestmentPropensityState((current) => ({
+      ...current,
+      loading: true,
+      error: null,
+    }));
+
+    try {
+      const data = await investmentApi.getMyPropensity();
+      setInvestmentPropensityState({
+        data: data ?? null,
+        loading: false,
+        error: null,
+        initialized: true,
+      });
+    } catch (error) {
+      setInvestmentPropensityState((current) => ({
         ...current,
         loading: false,
         error: getErrorMessage(error),
@@ -398,6 +434,7 @@ export const useProfileHomeData = (activeTab: TabId) => {
 
     profileRequestedRef.current = true;
     void loadProfile();
+    void loadInvestmentPropensity();
   }, []);
 
   useEffect(() => {
@@ -440,6 +477,10 @@ export const useProfileHomeData = (activeTab: TabId) => {
     profile: profileState.data,
     profileLoading: profileState.loading,
     profileError: profileState.error,
+    investmentPropensity: investmentPropensityState.data,
+    investmentPropensityLoading: investmentPropensityState.loading,
+    investmentPropensityError: investmentPropensityState.error,
+    investmentPropensityInitialized: investmentPropensityState.initialized,
     myShortforms,
     myShortformsHasMore: myShortformsState.data?.hasMore ?? false,
     myShortformsLoading: myShortformsState.loading,

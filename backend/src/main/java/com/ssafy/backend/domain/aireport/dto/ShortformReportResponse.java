@@ -75,7 +75,7 @@ public record ShortformReportResponse(
             @Schema(description = "상대적 발행 시각")
             String publishedAt,
 
-            @Schema(description = "표시 톤", allowableValues = {"positive", "negative"})
+            @Schema(description = "표시 톤", allowableValues = {"positive", "negative", "neutral"})
             String tone,
 
             @Schema(description = "기사 원문 URL")

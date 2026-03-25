@@ -52,6 +52,13 @@ function getScoreToneClass(item: AiRiskNewsItem) {
     };
   }
 
+  if (item.tone === "neutral") {
+    return {
+      badge: "bg-[#f1f4f8] text-[#657085]",
+      label: "text-[#657085]",
+    };
+  }
+
   return {
     badge: "bg-[#edf6ef] text-[#2f9a58]",
     label: "text-[#2f9a58]",
@@ -76,6 +83,17 @@ function getIndicatorIcon(item: AiIndicatorCard) {
   return { svg: UpIconRaw, alt: "up", className: "h-4 w-4 text-[#A855F7]" };
 }
 
+function getInvestCtaText(data: FeedAiReportData) {
+  const stockNameFromLabel = data.stockLabel.split(" (")[0]?.trim();
+  const stockNameFromCta = data.ctaText
+    .replace("종목 리포트 보러가기", "")
+    .replace("소액 투자하기", "")
+    .trim();
+  const stockName = stockNameFromLabel || stockNameFromCta || "이 종목";
+
+  return `${stockName} 소액 투자하기`;
+}
+
 export default function FeedAiReportModal({
   open,
   data,
@@ -83,6 +101,7 @@ export default function FeedAiReportModal({
   onInvestClick,
 }: FeedAiReportModalProps) {
   const SHEET_HEIGHT_VH = 88;
+  const investCtaText = getInvestCtaText(data);
   const startY = useRef(0);
   const startOffset = useRef(0);
   const [sheetOffset, setSheetOffset] = useState(0);
@@ -341,7 +360,7 @@ export default function FeedAiReportModal({
             className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[18px] font-semibold text-white shadow-[0_6px_16px_rgba(83,94,207,0.35)]"
           >
             <img src={MoneyIcon} alt="invest" className="h-5 w-5" />
-            <span>{data.ctaText}</span>
+            <span>{investCtaText}</span>
           </button>
         </div>
       </section>

@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
-import { investmentApi, type InvestmentTestResult } from "@/shared/api/investmentApi";
 import { deleteShortform } from "@/shared/api/shortform";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
@@ -65,18 +64,13 @@ const ProfileHomePage = () => {
   const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
   const [badgeTingle, setBadgeTingle] = useState(false);
   const [benefitBtnTingle, setBenefitBtnTingle] = useState(false);
-  const [investmentResult, setInvestmentResult] = useState<InvestmentTestResult | null>(null);
-
-  useEffect(() => {
-    void investmentApi.getMyPropensity().then((result) => {
-      setInvestmentResult(result);
-    }).catch(() => undefined);
-  }, []);
-
   const {
     profile,
     profileLoading,
     profileError,
+    investmentPropensity,
+    investmentPropensityLoading,
+    investmentPropensityInitialized,
     myShortforms,
     myShortformsLoading,
     myShortformsError,
@@ -540,38 +534,44 @@ const ProfileHomePage = () => {
             투자 성향
           </h3>
 
-          {investmentResult ? (
-            <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
-                  <span className="text-[14px] font-extrabold">📊</span>
+          {investmentPropensityLoading ? (
+            <div className="h-[84px] animate-pulse rounded-[22px] bg-[#edf0f6]" />
+          ) : investmentPropensityInitialized && investmentPropensity ? (
+            <Link to="/investment-test/result" style={{ textDecoration: "none" }}>
+              <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#7D7BEF,#8D92FF)] shadow-sm">
+                    <span className="text-[13px] font-extrabold text-white">✦</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
+                      {investmentPropensity.personaName}
+                    </h4>
+                    <p className="mt-1.5 text-[13px] leading-6 text-[#585d6d]">
+                      {investmentPropensity.personaDescription}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
-                    {investmentResult.personaName}
-                  </h4>
-                  <p className="mt-2 text-[13px] leading-6 text-[#585d6d]">
-                    {investmentResult.personaDescription}
-                  </p>
-                </div>
-              </div>
-            </article>
+              </article>
+            </Link>
           ) : (
-            <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
-                  <span className="text-[14px] font-extrabold">?</span>
+            <Link to="/investment-test/test" style={{ textDecoration: "none" }}>
+              <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-4 py-5 shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
+                    <span className="text-[14px] font-extrabold">?</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
+                      투자 성향 테스트
+                    </h4>
+                    <p className="mt-1.5 text-[13px] leading-6 text-[#585d6d]">
+                      아직 투자 성향 테스트를 완료하지 않았어요. 테스트를 통해 나만의 투자 페르소나를 확인해 보세요.
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
-                    투자 성향 미설정
-                  </h4>
-                  <p className="mt-2 text-[13px] leading-6 text-[#585d6d]">
-                    투자 성향 테스트를 완료하면 나의 투자 유형을 확인할 수 있습니다.
-                  </p>
-                </div>
-              </div>
-            </article>
+              </article>
+            </Link>
           )}
         </section>
 

@@ -846,7 +846,7 @@ const GroupAccountHomePage = () => {
                             {member.name}
                           </span>
                           <span className="mt-1 truncate text-[12px] font-medium text-[#A0A6B6]">
-                            @{member.userId}
+                            {member.displayName ?? member.userId}
                           </span>
                         </Link>
                       );

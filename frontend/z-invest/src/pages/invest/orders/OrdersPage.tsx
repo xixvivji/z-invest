@@ -12,7 +12,7 @@ import {
   type StockOrder,
 } from "@/shared/api/orders";
 import { Button } from "@/shared/ui/button";
-import XIcon from "@/shared/assets/icons/X.svg?react";
+import XIcon from "@/shared/assets/icons/X.svg";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -405,7 +405,7 @@ function EditPendingOrderModal({
             className="disabled:opacity-40"
             aria-label="닫기"
           >
-            <XIcon />
+            <img src={XIcon} alt="" className="h-5 w-5" />
           </button>
         </div>
 
