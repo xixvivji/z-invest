@@ -63,6 +63,43 @@ public class FinanceLinkService {
                 Member member = saveAndLink(retrySearch, appUser);
                 return member.getUserKey();
             }
+
+            String aliasEmail = buildFinanceAliasEmail(email);
+            if (!aliasEmail.equals(email)) {
+                log.warn("금융망 email 충돌 fallback 시도: originalUserId={}, aliasUserId={}", email, aliasEmail);
+
+                Optional<Member> byAlias = memberRepository.findByUserId(aliasEmail);
+                if (byAlias.isPresent()) {
+                    Member member = byAlias.get();
+                    member.setAppUser(appUser);
+                    member.setFinanceLinkStatus("LINKED");
+                    member.setFinanceLinkedAt(LocalDateTime.now());
+                    memberRepository.save(member);
+                    log.info("기존 alias Member를 AppUser에 연결: userId={}, appUserId={}", aliasEmail, appUser.getId());
+                    return member.getUserKey();
+                }
+
+                Map<String, Object> aliasSearchResult = memberClient.searchMember(aliasEmail);
+                if (aliasSearchResult.containsKey("userKey")) {
+                    Member member = saveAndLink(aliasSearchResult, appUser);
+                    log.info("금융망 alias 조회 성공: userId={}", aliasEmail);
+                    return member.getUserKey();
+                }
+
+                Map<String, Object> aliasCreateResult = memberClient.createMember(aliasEmail);
+                if (aliasCreateResult.containsKey("userKey")) {
+                    Member member = saveAndLink(aliasCreateResult, appUser);
+                    log.info("금융망 alias 신규 회원 생성: userId={}", aliasEmail);
+                    return member.getUserKey();
+                }
+
+                throw new RuntimeException(
+                        "금융망 fallback userKey 확보 실패: code="
+                                + str(aliasCreateResult, "responseCode")
+                                + ", msg="
+                                + str(aliasCreateResult, "responseMessage")
+                );
+            }
         }
 
         throw new RuntimeException(
@@ -100,5 +137,20 @@ public class FinanceLinkService {
     private String str(Map<String, Object> map, String key) {
         Object value = map.get(key);
         return value != null ? value.toString() : null;
+    }
+
+    private String buildFinanceAliasEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return "";
+        }
+
+        int atIndex = email.indexOf('@');
+        if (atIndex <= 0 || atIndex == email.length() - 1) {
+            return email;
+        }
+
+        String localPart = email.substring(0, atIndex);
+        String domain = email.substring(atIndex);
+        return localPart + "+m" + domain;
     }
 }
