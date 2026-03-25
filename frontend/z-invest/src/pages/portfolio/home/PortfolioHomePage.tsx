@@ -215,15 +215,34 @@ const PortfolioHomePage = () => {
   }, []);
 
   const summary = dashboard?.summary ?? null;
-  const allocationItems = useMemo(
-    () =>
-      (dashboard?.allocations ?? []).map((item) => ({
+  const allocationItems = useMemo(() => {
+    const items = (dashboard?.allocations ?? [])
+      .filter((item) => item.label !== "ETF")
+      .map((item) => ({
         label: getAllocationLabel(item.label),
         percent: normalizePercent(item.percent),
         color: getAllocationColor(item.label),
-      })),
-    [dashboard?.allocations],
-  );
+      }));
+
+    const hasCash = items.some((item) => item.label === "예수금");
+    const summaryData = dashboard?.summary;
+    if (
+      !hasCash &&
+      summaryData &&
+      summaryData.availableCash > 0 &&
+      summaryData.totalAssetAmount > 0
+    ) {
+      items.push({
+        label: "예수금",
+        percent: normalizePercent(
+          (summaryData.availableCash / summaryData.totalAssetAmount) * 100,
+        ),
+        color: getAllocationColor("CASH"),
+      });
+    }
+
+    return items;
+  }, [dashboard?.allocations, dashboard?.summary]);
   const allocationSegments = useMemo(
     () =>
       buildDonutSegments(allocationItems.filter((item) => item.percent > 0)),
@@ -314,9 +333,16 @@ const PortfolioHomePage = () => {
 
         <section className="px-0 py-6 text-center">
           <p className="mb-2 text-[13px] font-normal text-slate-400">총 자산</p>
-          <h2 className="mb-3 text-[38px] font-bold tracking-tight text-[#7C78E8]">
+          <h2 className="mb-2 text-[38px] font-bold tracking-tight text-[#7C78E8]">
             {loading ? "-" : formatCurrency(totalAssetAmount)}
           </h2>
+
+          <p className="mb-3 text-[13px] font-normal text-slate-400">
+            출금 가능 예수금{" "}
+            <span className="font-semibold text-[#6285FF]">
+              {loading ? "-" : formatCurrency(summary?.availableCash ?? 0)}
+            </span>
+          </p>
 
           <div
             className={`inline-flex items-center gap-1 rounded-full px-4 py-2 text-[13px] font-normal text-white ${totalProfitBadgeClass}`}
@@ -342,13 +368,6 @@ const PortfolioHomePage = () => {
             <h3 className="text-[18px] font-normal tracking-[-0.03em] text-slate-900">
               나의 모임 포트폴리오
             </h3>
-            <button
-              type="button"
-              className="text-[13px] font-normal text-[#7C78E8]"
-              aria-label="모임 포트폴리오 전체보기"
-            >
-              전체보기
-            </button>
           </div>
 
           {groupCards.length === 0 ? (
