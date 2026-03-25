@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
+import { investmentApi, type InvestmentTestResult } from "@/shared/api/investmentApi";
 import { deleteShortform } from "@/shared/api/shortform";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
@@ -64,6 +65,14 @@ const ProfileHomePage = () => {
   const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
   const [badgeTingle, setBadgeTingle] = useState(false);
   const [benefitBtnTingle, setBenefitBtnTingle] = useState(false);
+  const [investmentResult, setInvestmentResult] = useState<InvestmentTestResult | null>(null);
+
+  useEffect(() => {
+    void investmentApi.getMyPropensity().then((result) => {
+      setInvestmentResult(result);
+    }).catch(() => undefined);
+  }, []);
+
   const {
     profile,
     profileLoading,
@@ -531,26 +540,39 @@ const ProfileHomePage = () => {
             투자 성향
           </h3>
 
-          {/* TODO: 투자 성향 전용 API 필요 여부 확인 */}
-          <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
-                <span className="text-[14px] font-extrabold">?</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
-                    투자 성향 정보 준비 중
-                  </h4>
+          {investmentResult ? (
+            <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
+                  <span className="text-[14px] font-extrabold">📊</span>
                 </div>
-                <p className="mt-3 text-[13px] leading-6 text-[#585d6d]">
-                  현재 프로필 응답에는 투자 성향 카드에 직접 매핑할 수 있는
-                  필드가 없습니다. 전용 API 확인 전까지는 안내 문구만
-                  표시합니다.
-                </p>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
+                    {investmentResult.personaName}
+                  </h4>
+                  <p className="mt-2 text-[13px] leading-6 text-[#585d6d]">
+                    {investmentResult.personaDescription}
+                  </p>
+                </div>
               </div>
-            </div>
-          </article>
+            </article>
+          ) : (
+            <article className="rounded-[22px] bg-[linear-gradient(135deg,#f6fbef_0%,#f2f7f3_40%,#eef2ff_100%)] px-4 py-5 shadow-[0_12px_24px_rgba(76,71,238,0.05)]">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
+                  <span className="text-[14px] font-extrabold">?</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[17px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
+                    투자 성향 미설정
+                  </h4>
+                  <p className="mt-2 text-[13px] leading-6 text-[#585d6d]">
+                    투자 성향 테스트를 완료하면 나의 투자 유형을 확인할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </article>
+          )}
         </section>
 
         <section className="space-y-4">
