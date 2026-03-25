@@ -410,67 +410,69 @@ export default function AiReportModal({
               <span>2. {report.growthAnalysis.title}</span>
             </div>
 
-            {annualRevenuePoints.length > 0 ? (
-              <div className="rounded-xl bg-[#f8f9fc] p-4">
-                <div className="mb-4 flex items-center justify-between text-sm font-semibold text-gray-700">
-                  <span>{report.growthAnalysis.annualRevenueTitle}</span>
-                  <span className="text-xs text-gray-500">
-                    ({report.growthAnalysis.annualRevenueUnit})
-                  </span>
-                </div>
+            <div className="rounded-xl bg-[#f8f9fc] p-4">
+              <div className="mb-4 flex items-center justify-between text-sm font-semibold text-gray-700">
+                <span>{report.growthAnalysis.annualRevenueTitle}</span>
+                <span className="text-xs text-gray-500">
+                  ({report.growthAnalysis.annualRevenueUnit})
+                </span>
+              </div>
 
-                <div className="flex h-48 items-end justify-between gap-3">
-                  {annualRevenuePoints.map((item) => (
-                    <div
-                      key={`${item.year}-${item.isEstimate ? "estimate" : "actual"}`}
-                      className="flex flex-1 flex-col items-center gap-2"
+              <div className="flex h-48 items-end justify-between gap-3">
+                {(annualRevenuePoints.length > 0
+                  ? annualRevenuePoints
+                  : [
+                      { year: 2023, revenue: 0, isEstimate: false },
+                      { year: 2024, revenue: 0, isEstimate: false },
+                      { year: 2025, revenue: 0, isEstimate: false },
+                      { year: 2026, revenue: 0, isEstimate: true },
+                    ]
+                ).map((item) => (
+                  <div
+                    key={`${item.year}-${item.isEstimate ? "estimate" : "actual"}`}
+                    className="flex flex-1 flex-col items-center gap-2"
+                  >
+                    <span
+                      className={`text-base font-bold ${
+                        item.isEstimate ? "text-[#3f82f7]" : "text-[#64748b]"
+                      }`}
                     >
-                      <span
-                        className={`text-base font-bold ${
-                          item.isEstimate ? "text-[#3f82f7]" : "text-[#64748b]"
-                        }`}
-                      >
-                        {formatRevenueValue(item.revenue)}
-                      </span>
-                      <div className="flex h-24 items-end">
-                        <div
-                          className={`w-10 rounded-t-[14px] ${
-                            item.isEstimate
+                      {annualRevenuePoints.length > 0
+                        ? formatRevenueValue(item.revenue)
+                        : "-"}
+                    </span>
+                    <div className="flex h-24 items-end">
+                      <div
+                        className={`w-10 rounded-t-[14px] ${
+                          annualRevenuePoints.length === 0
+                            ? "bg-[#e5e7eb]"
+                            : item.isEstimate
                               ? "bg-[#3f82f7]"
                               : "bg-[#cdd9ee]"
-                          }`}
-                          style={{
-                            height: `${Math.max(
-                              24,
-                              (item.revenue / maxAnnualRevenue) * 96,
-                            )}px`,
-                          }}
-                        />
-                      </div>
-                      <span
-                        className={`text-sm font-semibold ${
-                          item.isEstimate ? "text-[#1f2a3d]" : "text-gray-500"
                         }`}
-                      >
-                        {String(item.year).slice(-2)}
-                        {item.isEstimate ? "(E)" : ""}
-                      </span>
+                        style={{
+                          height:
+                            annualRevenuePoints.length === 0
+                              ? "24px"
+                              : `${Math.max(
+                                  24,
+                                  (item.revenue / maxAnnualRevenue) * 96,
+                                )}px`,
+                        }}
+                      />
                     </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2 rounded-xl bg-[#f8f9fc] p-3">
-                {report.growthAnalysis.drivers.map((driver, index) => (
-                  <div
-                    key={`${driver}-${index}`}
-                    className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700"
-                  >
-                    {driver}
+                    <span
+                      className={`text-sm font-semibold ${
+                        item.isEstimate ? "text-[#1f2a3d]" : "text-gray-500"
+                      }`}
+                    >
+                      {String(item.year).slice(-2)}
+                      {item.isEstimate ? "(E)" : ""}
+                    </span>
                   </div>
                 ))}
               </div>
-            )}
+            </div>
 
             <div className="mt-3 rounded-xl bg-[#eaf2ff] px-3 py-2 text-sm text-[#2f5ec8]">
               <span className="font-semibold">AI View:</span>{" "}
