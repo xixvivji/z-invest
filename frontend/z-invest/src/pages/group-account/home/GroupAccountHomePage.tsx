@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent, type TouchEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type TouchEvent,
+} from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { InviteMembersModal } from "@/pages/group-account/shared/InviteMembersModal";
 import type {
@@ -268,7 +274,11 @@ const GroupAccountHomePage = () => {
             })),
           );
 
-          if (currentGroup && userKey && currentGroup.leaderUserKey === userKey) {
+          if (
+            currentGroup &&
+            userKey &&
+            currentGroup.leaderUserKey === userKey
+          ) {
             const pendingInvitations = await getPendingSentGroupInvitations(
               currentGroup.groupId,
               userKey,
@@ -649,7 +659,7 @@ const GroupAccountHomePage = () => {
                       <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold text-white/90">
                         {getGroupStatusLabel(currentGroup.status)}
                       </span>
-                      <span className="rounded-full bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
+                      <span className="rounded-full bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90 border border-white/50">
                         {currentGroup.leaderUserKey === userKey
                           ? "내가 방장"
                           : "참여 중"}
@@ -661,7 +671,7 @@ const GroupAccountHomePage = () => {
                           type="button"
                           onClick={() => groupImageInputRef.current?.click()}
                           disabled={isUpdatingImage}
-                          className="rounded-full bg-white/18 px-3 py-1 text-[12px] font-semibold text-white/90 disabled:opacity-50"
+                          className="rounded-full bg-white/18 px-3 py-1 text-[12px] font-semibold text-white/90 disabled:opacity-50 border border-white/50"
                         >
                           {isUpdatingImage ? "업로드 중..." : "이미지 변경"}
                         </button>
@@ -816,7 +826,11 @@ const GroupAccountHomePage = () => {
                       return (
                         <Link
                           key={member.userKey}
-                          to={member.appUserId ? `/profile/user?appUserId=${member.appUserId}` : "#"}
+                          to={
+                            member.appUserId
+                              ? `/profile/user?appUserId=${member.appUserId}`
+                              : "#"
+                          }
                           className="flex min-w-0 flex-col items-center"
                           aria-label={`${member.name} 프로필 보기`}
                         >
@@ -837,7 +851,7 @@ const GroupAccountHomePage = () => {
                               getInitials(member.name)
                             )}
                             {isLeader ? (
-                              <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
+                              <span className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
                                 방장
                               </span>
                             ) : null}
@@ -898,7 +912,8 @@ const GroupAccountHomePage = () => {
                             {item.title}
                           </p>
                           <p className="mt-1 text-[12px] font-medium text-[#9AA1B4]">
-                            찬성 {item.agreedCount}명 · 대기 {item.pendingCount}명
+                            찬성 {item.agreedCount}명 · 대기 {item.pendingCount}
+                            명
                           </p>
                         </div>
 
@@ -917,12 +932,12 @@ const GroupAccountHomePage = () => {
                 )}
               </section>
 
-              <section className="flex justify-center px-6 pb-2 pt-12">
+              <section className="flex gap-3 px-6 pb-2 pt-12">
                 <Button
                   type="button"
                   width="fit"
                   onClick={() => setFundModalOpen(true)}
-                  className="mr-3 h-[46px] w-[174px] rounded-full bg-secondary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(123,198,112,0.28)]"
+                  className="h-[46px] flex-1 rounded-full bg-secondary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(123,198,112,0.28)]"
                 >
                   그룹 충전
                 </Button>
@@ -930,9 +945,11 @@ const GroupAccountHomePage = () => {
                   type="button"
                   width="fit"
                   onClick={() =>
-                    navigate(`/group-account/vote?groupId=${currentGroup.groupId}`)
+                    navigate(
+                      `/group-account/vote?groupId=${currentGroup.groupId}`,
+                    )
                   }
-                  className="h-[46px] w-[174px] rounded-full bg-primary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
+                  className="h-[46px] flex-1 rounded-full bg-primary px-0 text-[14px] text-white shadow-[0_16px_28px_rgba(143,136,241,0.36)]"
                 >
                   <img
                     src={investSuggestIcon}
@@ -972,7 +989,9 @@ const GroupAccountHomePage = () => {
         friends={inviteCandidates}
         sentInvites={sentInvites}
         invitedIds={invitedIds}
-        memberIds={currentGroupDetail?.members.map((member) => member.userId) ?? []}
+        memberIds={
+          currentGroupDetail?.members.map((member) => member.userId) ?? []
+        }
         onToggleInvite={(friendId) => {
           void toggleInvite(friendId);
         }}
@@ -997,7 +1016,8 @@ const GroupAccountHomePage = () => {
                   그룹 충전
                 </h2>
                 <p className="mt-2 text-[14px] font-medium text-[#8B90A0]">
-                  {currentGroup?.groupName ?? "그룹"} 계좌로 충전할 금액을 입력하세요.
+                  {currentGroup?.groupName ?? "그룹"} 계좌로 충전할 금액을
+                  입력하세요.
                 </p>
               </div>
               <button

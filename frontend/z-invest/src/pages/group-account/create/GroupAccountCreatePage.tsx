@@ -70,12 +70,14 @@ function formatKRW(value: number) {
   return new Intl.NumberFormat("ko-KR").format(Math.max(0, Math.round(value)));
 }
 
-function mapInviteCandidates(candidates: {
-  userId: string;
-  name: string;
-  handle: string;
-  avatarUrl: string | null;
-}[]): InviteFriendItem[] {
+function mapInviteCandidates(
+  candidates: {
+    userId: string;
+    name: string;
+    handle: string;
+    avatarUrl: string | null;
+  }[],
+): InviteFriendItem[] {
   return candidates.map((candidate) => ({
     id: candidate.userId,
     name: candidate.name,
@@ -87,6 +89,7 @@ function mapInviteCandidates(candidates: {
 const GroupAccountCreatePage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
   const copiedTimeoutRef = useRef<number | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -363,27 +366,27 @@ const GroupAccountCreatePage = () => {
               tabIndex={0}
             >
               {coverPreview ? (
-                <div className="mb-4 overflow-hidden rounded-[18px]">
+                <div className="overflow-hidden rounded-[18px]">
                   <img
                     src={coverPreview}
                     alt="커버 이미지 미리보기"
                     className="h-36 w-full object-cover"
                   />
                 </div>
-              ) : null}
-
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div className="mb-1 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#ECE9FF]">
-                  <img
-                    src={imageUploadIcon}
-                    alt=""
-                    className="h-[24px] w-[24px] object-contain"
-                  />
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <div className="mb-1 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#ECE9FF]">
+                    <img
+                      src={imageUploadIcon}
+                      alt=""
+                      className="h-[24px] w-[24px] object-contain"
+                    />
+                  </div>
+                  <p className="text-[16px] font-medium text-[#8A90A0]">
+                    이미지 업로드
+                  </p>
                 </div>
-                <p className="text-[16px] font-medium text-[#8A90A0]">
-                  이미지 업로드
-                </p>
-              </div>
+              )}
 
               <input
                 ref={fileInputRef}
@@ -412,9 +415,7 @@ const GroupAccountCreatePage = () => {
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-[15px] font-medium text-[#1F2435]">
-              카테고리
-            </h3>
+            <h3 className="text-[15px] font-medium text-[#1F2435]">카테고리</h3>
             <div className="flex items-stretch justify-between gap-2">
               {categoryOptions.map((category) => {
                 const active = selectedCategory === category.key;
@@ -508,22 +509,24 @@ const GroupAccountCreatePage = () => {
             >
               목표 종료일
             </label>
-            <div className="relative">
-              <div className="flex h-[52px] w-full items-center justify-between rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] text-[#1F2435]">
-                <span>{endDate || "날짜를 선택해 주세요"}</span>
-                <img
-                  src={calenderIcon}
-                  alt=""
-                  className="h-[20px] w-[18px] shrink-0 object-contain"
-                />
-              </div>
+            <div
+              className="flex h-[52px] w-full cursor-pointer items-center justify-between rounded-[18px] border border-[#E4E7EC] bg-gray-50 px-4 text-[15px] text-[#1F2435]"
+              onClick={() => dateInputRef.current?.showPicker()}
+            >
+              <span>{endDate || "날짜를 선택해 주세요"}</span>
+              <img
+                src={calenderIcon}
+                alt=""
+                className="h-[20px] w-[18px] shrink-0 object-contain"
+              />
               <input
+                ref={dateInputRef}
                 id="end-date"
                 type="date"
                 min={today}
                 value={endDate}
                 onChange={(event) => setEndDate(event.target.value)}
-                className="hide-date-picker absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                className="sr-only"
               />
             </div>
           </section>
@@ -599,11 +602,6 @@ const GroupAccountCreatePage = () => {
                 {copied ? "링크 복사됨" : "현재 페이지 링크 복사"}
               </button>
             </div>
-
-            <p className="text-[12px] font-medium text-[#98A2B3]">
-              초대 대상 목록 API가 아직 없어 현재는 직접 공유 링크 또는 나만
-              시작하기만 사용할 수 있습니다.
-            </p>
           </section>
 
           <section className="pt-1">
