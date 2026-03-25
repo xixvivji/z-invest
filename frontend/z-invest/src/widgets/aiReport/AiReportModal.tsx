@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getStockDetailAiReport,
+  type StockDetailAiReportGrowthRevenueBar,
   type StockDetailAiReportLatestNewsItem,
   type StockDetailAiReportPeerComparisonItem,
   type StockDetailAiReportResponse,
@@ -47,6 +48,41 @@ function buildFallbackReport(
         "실시간 AI 리포트를 불러오지 못해 기본 안내만 표시하고 있습니다.",
     },
     growthAnalysis: {
+      revenueChart: {
+        subtitle: "연간 매출 추이",
+        unitLabel: "억원",
+        bars: [
+          {
+            label: "23(A)",
+            revenue: null,
+            displayValue: "-",
+            dataType: "actual",
+            sourceLabel: "OpenDART Actual",
+          },
+          {
+            label: "24(A)",
+            revenue: null,
+            displayValue: "-",
+            dataType: "actual",
+            sourceLabel: "OpenDART Actual",
+          },
+          {
+            label: "25(A)",
+            revenue: null,
+            displayValue: "-",
+            dataType: "actual",
+            sourceLabel: "OpenDART Actual",
+          },
+          {
+            label: "26(E)",
+            revenue: null,
+            displayValue: "-",
+            dataType: "estimate",
+            sourceLabel: "Estimate Unavailable",
+          },
+        ],
+        estimateNote: "26(E) 추정 매출 데이터가 없어 예상치를 표시하지 못했습니다.",
+      },
       title: "성장성 분석",
       drivers: ["실데이터가 연결되면 성장 동력이 여기에 표시됩니다."],
       aiView: "AI 서버 응답이 오면 이 영역이 실제 데이터로 바뀝니다.",
@@ -178,6 +214,45 @@ function getPeerBarWidth(
   return `${Math.max(8, (Math.abs(item.value) / maxValue) * 100)}%`;
 }
 
+function getGrowthBarHeight(
+  bar: StockDetailAiReportGrowthRevenueBar,
+  maxRevenue: number,
+) {
+  if (!bar.revenue || maxRevenue <= 0) {
+    return "10px";
+  }
+
+  const ratio = bar.revenue / maxRevenue;
+  return `${Math.max(22, ratio * 100)}%`;
+}
+
+function getGrowthBarTone(dataType: string) {
+  if (dataType === "actual") {
+    return {
+      barClass: "bg-[#a9c8ff]",
+      capClass: "text-[#59739b]",
+      chipClass: "bg-[#edf4ff] text-[#4f6fd8]",
+      label: "A",
+    };
+  }
+
+  if (dataType === "fallback") {
+    return {
+      barClass: "bg-gradient-to-t from-[#4a7df2] to-[#7ba5ff]",
+      capClass: "text-[#2f5ec8]",
+      chipClass: "bg-[#e8f0ff] text-[#2f5ec8]",
+      label: "E*",
+    };
+  }
+
+  return {
+    barClass: "bg-[#3f82f7]",
+    capClass: "text-[#2f5ec8]",
+    chipClass: "bg-[#e8f0ff] text-[#2f5ec8]",
+    label: "E",
+  };
+}
+
 export default function AiReportModal({
   stockCode,
   stockName,
@@ -284,6 +359,11 @@ export default function AiReportModal({
 
   const report = reportData ?? buildFallbackReport(stockCode, stockName);
   const opinionTone = getOpinionTone(report.investmentSummary.opinion);
+  const growthBars = report.growthAnalysis.revenueChart.bars;
+  const maxGrowthRevenue = Math.max(
+    ...growthBars.map((bar) => bar.revenue ?? 0),
+    1,
+  );
   const maxPeerValue = Math.max(
     ...report.peerComparisons.map((item) => Math.abs(item.value)),
     1,
@@ -386,18 +466,74 @@ export default function AiReportModal({
               <span>2. {report.growthAnalysis.title}</span>
             </div>
 
-            <div className="space-y-2 rounded-xl bg-[#f8f9fc] p-3">
-              {report.growthAnalysis.drivers.map((driver, index) => (
-                <div
-                  key={`${driver}-${index}`}
-                  className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700"
-                >
-                  {driver}
+            <div className="rounded-[24px] bg-[#f8f9fc] p-4">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[15px] font-semibold text-[#344055]">
+                    {report.growthAnalysis.revenueChart.subtitle}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
+                    <span className="rounded-full bg-[#edf4ff] px-2.5 py-1 text-[#4f6fd8]">
+                      A: Actual (OpenDART)
+                    </span>
+                    <span className="rounded-full bg-[#e8f0ff] px-2.5 py-1 text-[#2f5ec8]">
+                      E: Estimate
+                    </span>
+                  </div>
                 </div>
-              ))}
+                <span className="text-sm font-medium text-[#6b7892]">
+                  (단위: {report.growthAnalysis.revenueChart.unitLabel})
+                </span>
+              </div>
+
+              <div className="grid h-[240px] grid-cols-4 items-end gap-3">
+                {growthBars.map((bar) => {
+                  const tone = getGrowthBarTone(bar.dataType);
+                  const hasValue = Boolean(bar.revenue);
+
+                  return (
+                    <div
+                      key={bar.label}
+                      className="flex h-full flex-col items-center justify-end"
+                    >
+                      <div
+                        className={`mb-3 text-[13px] font-semibold ${tone.capClass}`}
+                      >
+                        {bar.displayValue}
+                      </div>
+                      <div className="flex h-[148px] items-end">
+                        {hasValue ? (
+                          <div
+                            className={`w-11 rounded-t-[14px] shadow-[0_8px_18px_rgba(63,130,247,0.16)] ${tone.barClass}`}
+                            style={{
+                              height: getGrowthBarHeight(bar, maxGrowthRevenue),
+                            }}
+                          />
+                        ) : (
+                          <div className="h-2 w-11 rounded-full border border-dashed border-[#b9c5da] bg-white" />
+                        )}
+                      </div>
+                      <div className="mt-4 text-[13px] font-semibold text-[#334155]">
+                        {bar.label}
+                      </div>
+                      <div
+                        className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${tone.chipClass}`}
+                      >
+                        {tone.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {report.growthAnalysis.revenueChart.estimateNote ? (
+                <div className="mt-4 rounded-2xl border border-[#d7e4ff] bg-white px-3 py-2 text-[12px] leading-relaxed text-[#55719c]">
+                  {report.growthAnalysis.revenueChart.estimateNote}
+                </div>
+              ) : null}
             </div>
 
-            <div className="mt-3 rounded-xl bg-[#eaf2ff] px-3 py-2 text-sm text-[#2f5ec8]">
+            <div className="mt-3 rounded-xl bg-[#eaf2ff] px-3 py-2 text-sm leading-relaxed text-[#2f5ec8]">
               <span className="font-semibold">AI View:</span>{" "}
               {report.growthAnalysis.aiView}
             </div>

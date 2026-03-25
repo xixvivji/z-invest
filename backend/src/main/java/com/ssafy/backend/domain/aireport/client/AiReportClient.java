@@ -153,6 +153,7 @@ public class AiReportClient {
             CandleMetricsInput candleMetrics,
             PositionContextInput positionContext,
             List<PeerComparisonInput> peerComparisons,
+            List<AnnualRevenueInput> annualRevenueSeries,
             boolean forceRefresh
     ) {
     }
@@ -186,6 +187,15 @@ public class AiReportClient {
             String metric,
             double value,
             boolean highlighted
+    ) {
+    }
+
+    public record AnnualRevenueInput(
+            int fiscalYear,
+            String label,
+            Long revenue,
+            String dataType,
+            String sourceLabel
     ) {
     }
 }

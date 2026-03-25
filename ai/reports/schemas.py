@@ -93,6 +93,7 @@ class StockDetailGenerateRequest(BaseModel):
     candleMetrics: CandleMetricsInput | None = None
     positionContext: PositionContextInput | None = None
     peerComparisons: list[PeerComparisonInput] = Field(default_factory=list)
+    annualRevenueSeries: list["AnnualRevenueInput"] = Field(default_factory=list)
     forceRefresh: bool = False
 
 
@@ -167,9 +168,33 @@ class InvestmentSummarySection(BaseModel):
     summary: str
 
 
+class AnnualRevenueInput(BaseModel):
+    fiscalYear: int
+    label: str
+    revenue: int | None = None
+    dataType: str
+    sourceLabel: str
+
+
+class GrowthRevenueBar(BaseModel):
+    label: str
+    revenue: int | None = None
+    displayValue: str
+    dataType: str
+    sourceLabel: str
+
+
+class GrowthRevenueChart(BaseModel):
+    subtitle: str
+    unitLabel: str
+    bars: list[GrowthRevenueBar]
+    estimateNote: str | None = None
+
+
 class GrowthAnalysisSection(BaseModel):
     title: str
     drivers: list[str]
+    revenueChart: GrowthRevenueChart
     aiView: str
 
 

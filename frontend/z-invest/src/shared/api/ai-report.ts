@@ -85,9 +85,25 @@ export interface StockDetailAiReportInvestmentSummarySection {
   summary: string;
 }
 
+export interface StockDetailAiReportGrowthRevenueBar {
+  label: string;
+  revenue?: number | null;
+  displayValue: string;
+  dataType: "actual" | "estimate" | "fallback" | string;
+  sourceLabel: string;
+}
+
+export interface StockDetailAiReportGrowthRevenueChart {
+  subtitle: string;
+  unitLabel: string;
+  bars: StockDetailAiReportGrowthRevenueBar[];
+  estimateNote?: string | null;
+}
+
 export interface StockDetailAiReportGrowthAnalysisSection {
   title: string;
   drivers: string[];
+  revenueChart: StockDetailAiReportGrowthRevenueChart;
   aiView: string;
 }
 
