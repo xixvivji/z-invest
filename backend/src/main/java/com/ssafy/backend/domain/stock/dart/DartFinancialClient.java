@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.zip.ZipInputStream;
@@ -63,6 +65,27 @@ public class DartFinancialClient {
         return Optional.empty();
     }
 
+    public List<AnnualRevenue> fetchAnnualRevenues(String stockCode, int startYear, int endYear) {
+        if (!isConfigured()) {
+            return List.of();
+        }
+
+        String corpCode = resolveCorpCode(stockCode);
+        if (!StringUtils.hasText(corpCode)) {
+            return List.of();
+        }
+
+        List<AnnualRevenue> revenues = new ArrayList<>();
+        for (int year = startYear; year <= endYear; year++) {
+            Optional<BigDecimal> revenue = requestAnnualRevenue(corpCode, year, FS_DIV_CONSOLIDATED);
+            if (revenue.isEmpty()) {
+                revenue = requestAnnualRevenue(corpCode, year, FS_DIV_SEPARATE);
+            }
+            revenue.ifPresent(value -> revenues.add(new AnnualRevenue(year, value.longValue())));
+        }
+        return revenues;
+    }
+
     private boolean isConfigured() {
         return dartProperties.isEnabled() && StringUtils.hasText(dartProperties.getApiKey()) && StringUtils.hasText(dartProperties.getBaseUrl());
     }
@@ -103,31 +126,8 @@ public class DartFinancialClient {
     }
 
     private Optional<BigDecimal> requestOperatingProfitMargin(String corpCode, int year, String fsDiv) {
-        URI uri = UriComponentsBuilder
-                .fromHttpUrl(dartProperties.getBaseUrl() + FINANCIAL_STATEMENT_PATH)
-                .queryParam("crtfc_key", dartProperties.getApiKey())
-                .queryParam("corp_code", corpCode)
-                .queryParam("bsns_year", year)
-                .queryParam("reprt_code", REPORT_CODE_ANNUAL)
-                .queryParam("fs_div", fsDiv)
-                .build(true)
-                .toUri();
-
-        JsonNode body;
-        try {
-            body = restTemplate.getForObject(uri, JsonNode.class);
-        } catch (RestClientException exception) {
-            log.warn("Failed to request DART financial statement for corpCode={}, year={}: {}",
-                    corpCode, year, exception.getMessage());
-            return Optional.empty();
-        }
-
-        if (body == null || !STATUS_OK.equals(body.path("status").asText())) {
-            return Optional.empty();
-        }
-
-        JsonNode list = body.path("list");
-        if (!list.isArray() || list.isEmpty()) {
+        JsonNode list = requestFinancialStatementList(corpCode, year, fsDiv);
+        if (list == null) {
             return Optional.empty();
         }
 
@@ -155,6 +155,54 @@ public class DartFinancialClient {
                 operatingIncome.multiply(BigDecimal.valueOf(100))
                         .divide(revenue, 4, java.math.RoundingMode.HALF_UP)
         );
+    }
+
+    private Optional<BigDecimal> requestAnnualRevenue(String corpCode, int year, String fsDiv) {
+        JsonNode list = requestFinancialStatementList(corpCode, year, fsDiv);
+        if (list == null) {
+            return Optional.empty();
+        }
+
+        for (JsonNode row : list) {
+            String accountName = row.path("account_nm").asText("");
+            BigDecimal amount = parseAmount(row.path("thstrm_amount").asText(""));
+            if (amount == null || !isRevenueAccount(accountName)) {
+                continue;
+            }
+            return Optional.of(amount);
+        }
+        return Optional.empty();
+    }
+
+    private JsonNode requestFinancialStatementList(String corpCode, int year, String fsDiv) {
+        URI uri = UriComponentsBuilder
+                .fromHttpUrl(dartProperties.getBaseUrl() + FINANCIAL_STATEMENT_PATH)
+                .queryParam("crtfc_key", dartProperties.getApiKey())
+                .queryParam("corp_code", corpCode)
+                .queryParam("bsns_year", year)
+                .queryParam("reprt_code", REPORT_CODE_ANNUAL)
+                .queryParam("fs_div", fsDiv)
+                .build(true)
+                .toUri();
+
+        JsonNode body;
+        try {
+            body = restTemplate.getForObject(uri, JsonNode.class);
+        } catch (RestClientException exception) {
+            log.warn("Failed to request DART financial statement for corpCode={}, year={}: {}",
+                    corpCode, year, exception.getMessage());
+            return null;
+        }
+
+        if (body == null || !STATUS_OK.equals(body.path("status").asText())) {
+            return null;
+        }
+
+        JsonNode list = body.path("list");
+        if (!list.isArray() || list.isEmpty()) {
+            return null;
+        }
+        return list;
     }
 
     private Map<String, String> parseCorpCodeZip(byte[] payload) {
@@ -213,5 +261,11 @@ public class DartFinancialClient {
         } catch (NumberFormatException exception) {
             return null;
         }
+    }
+
+    public record AnnualRevenue(
+            int year,
+            long revenue
+    ) {
     }
 }

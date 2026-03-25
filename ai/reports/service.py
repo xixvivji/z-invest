@@ -14,6 +14,8 @@ from ai.news.service import NewsService, get_news_service
 
 from .cache import ReportCache
 from .schemas import (
+    AnnualRevenueInput,
+    AnnualRevenuePoint,
     CandleMetricsInput,
     GrowthAnalysisSection,
     HeaderSection,
@@ -322,6 +324,10 @@ class ReportService:
         opinion, upside_rate = self._stock_opinion(request=request, news_items=news_items, position_percent=position_percent)
         target_price = int(round((request.currentPrice or 0) * (1 + upside_rate / 100.0), -2))
         growth_drivers = self._growth_drivers(request=request, news_items=news_items)
+        annual_revenue_points = self._build_annual_revenue_points(
+            request=request,
+            news_items=news_items,
+        )
         risk_checks = self._risk_checks(request=request, news_items=news_items)
 
         response = StockDetailReportResponse(
@@ -340,6 +346,9 @@ class ReportService:
             growthAnalysis=GrowthAnalysisSection(
                 title="성장성 분석",
                 drivers=growth_drivers,
+                annualRevenueTitle="예상 매출 추이",
+                annualRevenueUnit="단위: 조원",
+                annualRevenues=annual_revenue_points,
                 aiView=self._growth_view(request=request, opinion=opinion, growth_drivers=growth_drivers),
             ),
             riskChecks=risk_checks,
@@ -825,6 +834,88 @@ class ReportService:
         if not drivers:
             drivers.append("현재 데이터와 뉴스만으로는 뚜렷한 성장 동력을 특정하기 어렵습니다.")
         return drivers[:3]
+
+    def _build_annual_revenue_points(
+        self,
+        request: StockDetailGenerateRequest,
+        news_items: list[ProcessedNews],
+    ) -> list[AnnualRevenuePoint]:
+        actual_revenues = sorted(
+            [item for item in request.annualRevenues if item.revenue > 0],
+            key=lambda item: item.year,
+        )
+        if not actual_revenues:
+            return []
+
+        points = [
+            AnnualRevenuePoint(
+                year=item.year,
+                revenue=self._to_trillion_won(item.revenue),
+                isEstimate=False,
+            )
+            for item in actual_revenues
+        ]
+        estimate_year = actual_revenues[-1].year + 1
+        estimate_revenue = self._estimate_next_year_revenue(
+            actual_revenues=actual_revenues,
+            request=request,
+            news_items=news_items,
+        )
+        points.append(
+            AnnualRevenuePoint(
+                year=estimate_year,
+                revenue=self._to_trillion_won(estimate_revenue),
+                isEstimate=True,
+            )
+        )
+        return points
+
+    def _estimate_next_year_revenue(
+        self,
+        actual_revenues: list[AnnualRevenueInput],
+        request: StockDetailGenerateRequest,
+        news_items: list[ProcessedNews],
+    ) -> int:
+        latest_revenue = actual_revenues[-1].revenue
+        growth_rates: list[float] = []
+        for previous, current in zip(actual_revenues, actual_revenues[1:]):
+            if previous.revenue <= 0:
+                continue
+            growth_rates.append((current.revenue - previous.revenue) / previous.revenue)
+
+        if not growth_rates:
+            base_growth = 0.03
+        elif len(growth_rates) == 1:
+            base_growth = growth_rates[0]
+        else:
+            weighted_sum = 0.0
+            weight_total = 0.0
+            for index, growth in enumerate(growth_rates, start=1):
+                weighted_sum += growth * index
+                weight_total += index
+            base_growth = weighted_sum / weight_total if weight_total else growth_rates[-1]
+
+        margin_adjustment = 0.0
+        if request.operatingProfitMargin is not None:
+            if request.operatingProfitMargin >= 15:
+                margin_adjustment += 0.015
+            elif request.operatingProfitMargin >= 8:
+                margin_adjustment += 0.0075
+            elif request.operatingProfitMargin < 5:
+                margin_adjustment -= 0.0125
+
+        positive_news = sum(1 for item in news_items if item.sentiment == POSITIVE)
+        negative_news = sum(1 for item in news_items if item.sentiment == NEGATIVE)
+        news_adjustment = clamp_float((positive_news - negative_news) * 0.01, -0.02, 0.02)
+
+        final_growth = clamp_float(base_growth + margin_adjustment + news_adjustment, -0.15, 0.25)
+        estimated_revenue = int(round(latest_revenue * (1 + final_growth)))
+        return max(estimated_revenue, 0)
+
+    def _to_trillion_won(self, revenue: int | None) -> float:
+        if not revenue or revenue <= 0:
+            return 0.0
+        return round(revenue / 1_000_000_000_000, 1)
 
     def _growth_view(self, request: StockDetailGenerateRequest, opinion: str, growth_drivers: list[str]) -> str:
         stock_name = _stock_name(request.stockCode, request.stockName)

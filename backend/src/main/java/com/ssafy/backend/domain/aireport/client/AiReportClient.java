@@ -150,6 +150,7 @@ public class AiReportClient {
             Double operatingProfitMargin,
             Long foreignNetBuyQuantity,
             Long institutionNetBuyQuantity,
+            List<AnnualRevenueInput> annualRevenues,
             CandleMetricsInput candleMetrics,
             PositionContextInput positionContext,
             List<PeerComparisonInput> peerComparisons,
@@ -186,6 +187,12 @@ public class AiReportClient {
             String metric,
             double value,
             boolean highlighted
+    ) {
+    }
+
+    public record AnnualRevenueInput(
+            int year,
+            long revenue
     ) {
     }
 }

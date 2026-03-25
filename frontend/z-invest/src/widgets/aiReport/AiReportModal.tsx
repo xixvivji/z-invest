@@ -47,6 +47,14 @@ function buildFallbackReport(
         "실시간 AI 리포트를 불러오지 못해 기본 안내만 표시하고 있습니다.",
     },
     growthAnalysis: {
+      annualRevenueTitle: "예상 매출 추이",
+      annualRevenueUnit: "단위: 조원",
+      annualRevenues: [
+        { year: 2023, revenue: 12.8, isEstimate: false },
+        { year: 2024, revenue: 13.6, isEstimate: false },
+        { year: 2025, revenue: 14.4, isEstimate: false },
+        { year: 2026, revenue: 15.2, isEstimate: true },
+      ],
       title: "성장성 분석",
       drivers: ["실데이터가 연결되면 성장 동력이 여기에 표시됩니다."],
       aiView: "AI 서버 응답이 오면 이 영역이 실제 데이터로 바뀝니다.",
@@ -178,6 +186,17 @@ function getPeerBarWidth(
   return `${Math.max(8, (Math.abs(item.value) / maxValue) * 100)}%`;
 }
 
+function formatRevenueValue(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return "-";
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString("ko-KR")
+    : rounded.toLocaleString("ko-KR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+}
+
 export default function AiReportModal({
   stockCode,
   stockName,
@@ -288,6 +307,11 @@ export default function AiReportModal({
     ...report.peerComparisons.map((item) => Math.abs(item.value)),
     1,
   );
+  const annualRevenuePoints = report.growthAnalysis.annualRevenues;
+  const maxAnnualRevenue = Math.max(
+    ...annualRevenuePoints.map((item) => item.revenue),
+    1,
+  );
   const ctaLabel = stockName ? `${stockName} 투자하기` : "종목 투자하기";
 
   return (
@@ -386,16 +410,67 @@ export default function AiReportModal({
               <span>2. {report.growthAnalysis.title}</span>
             </div>
 
-            <div className="space-y-2 rounded-xl bg-[#f8f9fc] p-3">
-              {report.growthAnalysis.drivers.map((driver, index) => (
-                <div
-                  key={`${driver}-${index}`}
-                  className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700"
-                >
-                  {driver}
+            {annualRevenuePoints.length > 0 ? (
+              <div className="rounded-xl bg-[#f8f9fc] p-4">
+                <div className="mb-4 flex items-center justify-between text-sm font-semibold text-gray-700">
+                  <span>{report.growthAnalysis.annualRevenueTitle}</span>
+                  <span className="text-xs text-gray-500">
+                    ({report.growthAnalysis.annualRevenueUnit})
+                  </span>
                 </div>
-              ))}
-            </div>
+
+                <div className="flex h-48 items-end justify-between gap-3">
+                  {annualRevenuePoints.map((item) => (
+                    <div
+                      key={`${item.year}-${item.isEstimate ? "estimate" : "actual"}`}
+                      className="flex flex-1 flex-col items-center gap-2"
+                    >
+                      <span
+                        className={`text-base font-bold ${
+                          item.isEstimate ? "text-[#3f82f7]" : "text-[#64748b]"
+                        }`}
+                      >
+                        {formatRevenueValue(item.revenue)}
+                      </span>
+                      <div className="flex h-24 items-end">
+                        <div
+                          className={`w-10 rounded-t-[14px] ${
+                            item.isEstimate
+                              ? "bg-[#3f82f7]"
+                              : "bg-[#cdd9ee]"
+                          }`}
+                          style={{
+                            height: `${Math.max(
+                              24,
+                              (item.revenue / maxAnnualRevenue) * 96,
+                            )}px`,
+                          }}
+                        />
+                      </div>
+                      <span
+                        className={`text-sm font-semibold ${
+                          item.isEstimate ? "text-[#1f2a3d]" : "text-gray-500"
+                        }`}
+                      >
+                        {String(item.year).slice(-2)}
+                        {item.isEstimate ? "(E)" : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded-xl bg-[#f8f9fc] p-3">
+                {report.growthAnalysis.drivers.map((driver, index) => (
+                  <div
+                    key={`${driver}-${index}`}
+                    className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700"
+                  >
+                    {driver}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="mt-3 rounded-xl bg-[#eaf2ff] px-3 py-2 text-sm text-[#2f5ec8]">
               <span className="font-semibold">AI View:</span>{" "}

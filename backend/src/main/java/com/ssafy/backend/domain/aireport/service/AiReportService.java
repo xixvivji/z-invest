@@ -1,6 +1,7 @@
 package com.ssafy.backend.domain.aireport.service;
 
 import com.ssafy.backend.domain.aireport.client.AiReportClient;
+import com.ssafy.backend.domain.aireport.client.AiReportClient.AnnualRevenueInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.CandleMetricsInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.PeerComparisonInput;
 import com.ssafy.backend.domain.aireport.client.AiReportClient.PositionContextInput;
@@ -27,6 +28,7 @@ import com.ssafy.backend.domain.shortform.repository.ShortformStockRepository;
 import com.ssafy.backend.domain.shortform.repository.ShortformSttResultRepository;
 import com.ssafy.backend.domain.stock.dto.StockDetailResponse;
 import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
+import com.ssafy.backend.domain.stock.dart.DartFinancialClient;
 import com.ssafy.backend.domain.stock.entity.MarketType;
 import com.ssafy.backend.domain.stock.entity.Stock;
 import com.ssafy.backend.domain.stock.entity.StockDailyCandle;
@@ -58,8 +60,10 @@ public class AiReportService {
     private static final int DAILY_VOLUME_BASELINE = 5;
     private static final int MINUTE_VOLUME_BASELINE = 10;
     private static final int RECENT_EXECUTION_LOOKBACK_DAYS = 7;
+    private static final int ANNUAL_REVENUE_HISTORY_YEARS = 3;
 
     private final AiReportClient aiReportClient;
+    private final DartFinancialClient dartFinancialClient;
     private final StockService stockService;
     private final ShortformRepository shortformRepository;
     private final ShortformStockRepository shortformStockRepository;
@@ -163,6 +167,7 @@ public class AiReportService {
                         detail.getOperatingProfitMargin(),
                         detail.getForeignNetBuyQuantity(),
                         detail.getInstitutionNetBuyQuantity(),
+                        buildAnnualRevenues(detail.getCode()),
                         buildCandleMetrics(stock),
                         buildPositionContext(userId, stock, price.getCurrentPrice()),
                         buildPeerComparisons(stock, detail),
@@ -231,6 +236,16 @@ public class AiReportService {
         }
 
         return items.size() >= 2 ? items : List.of();
+    }
+
+    private List<AnnualRevenueInput> buildAnnualRevenues(String stockCode) {
+        int currentYear = LocalDateTime.now().getYear();
+        int startYear = currentYear - ANNUAL_REVENUE_HISTORY_YEARS;
+        int endYear = currentYear - 1;
+
+        return dartFinancialClient.fetchAnnualRevenues(stockCode, startYear, endYear).stream()
+                .map(item -> new AnnualRevenueInput(item.year(), item.revenue()))
+                .toList();
     }
 
     private List<StockDetailResponse> loadPeerDetails(List<Stock> peers, int limit) {
