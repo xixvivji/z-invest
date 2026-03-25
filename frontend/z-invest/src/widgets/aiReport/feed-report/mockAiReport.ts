@@ -1,64 +1,70 @@
 import type { FeedAiReportData } from "./types";
 
-export const samsungFeedAiReportMock: FeedAiReportData = {
+export const loadingFeedAiReportMock: FeedAiReportData = {
   reportTitle: "AI 심층 분석 리포트",
-  stockLabel: "삼성전자 (005930.KS)",
+  stockLabel: "AI가 종목을 분석 중입니다...",
+
   videoSummary: [
     {
-      text: "반도체 업황 턴어라운드 및 HBM 수요 증가로 수익성 대폭 개선 전망",
+      text: "관련 영상과 시장 반응을 요약하고 있어요",
     },
     {
-      text: "외국인 및 기관의 강한 매수세 지속, 단기 목표가 상향 리포트 다수.",
+      text: "핵심 투자 포인트를 추리고 있어요",
     },
     {
-      text: "다만, 파운드리 부문의 적자 지속은 단기 리스크 요인으로 작용 가능.",
+      text: "긍정·부정 신호를 분석 중이에요",
     },
   ],
-  beginnerAnalysisTitle: "종목 심층 분석 (초보자용)",
+
+  beginnerAnalysisTitle: "종목 심층 분석",
+
   indicatorCards: [
     {
-      title: "이동평균선 (추세)",
-      subtitle: "현재 주가 흐름",
-      valueText: "상승 추세",
-      valueTone: "positive",
+      title: "수급 흐름",
+      subtitle: "외국인·기관 수급 합산",
+      valueText: "분석 중",
+      valueTone: "neutral",
       description:
-        "주가가 20일선(단기)과 60일선(중기) 위에 있어 꾸준히 오르는 힘이 강해요.",
+        "외국인·기관 수급 데이터를 분석하고 있어요. 잠시만 기다려 주세요.",
     },
     {
-      title: "RSI (과열 지표)",
-      subtitle: "사람들이 얼마나 샀나?",
-      valueText: "68 / 100",
-      valueTone: "warning",
+      title: "가격/변동성",
+      subtitle: "분봉·일봉 기반 단기 흐름",
+      valueText: "분석 중",
+      valueTone: "neutral",
       description:
-        "70에 가까워요. 단기적으로 너무 많이 사서 약간 쉴 수도(조정) 있어요.",
+        "현재 주가 흐름과 변동성을 분석하고 있어요. 곧 결과가 표시됩니다.",
     },
   ],
+
   riskNewsTitle: "최신 뉴스 & 리스크",
+
   riskNews: [
     {
-      score: 85,
-      label: "영향력",
-      title: "엔비디아 HBM 테스트 통과 기대감",
-      source: "머니투데이",
-      publishedAt: "3시간 전",
-      tone: "positive",
+      score: 0,
+      label: "분석 중",
+      title: "최근 뉴스 데이터를 수집 중입니다",
+      source: "AI 분석",
+      publishedAt: "지금",
+      tone: "neutral",
     },
     {
-      score: -30,
-      label: "리스크",
-      title: "파운드리 점유율 1위 TSMC와 격차 확대",
-      source: "한국경제",
-      publishedAt: "5시간 전",
-      tone: "negative",
+      score: 0,
+      label: "분석 중",
+      title: "긍정·부정 뉴스 영향력을 계산 중입니다",
+      source: "AI 분석",
+      publishedAt: "지금",
+      tone: "neutral",
     },
     {
-      score: 45,
-      label: "영향력",
-      title: "외국인 투자자 5거래일 연속 순매수",
-      source: "연합인포맥스",
-      publishedAt: "어제",
-      tone: "positive",
+      score: 0,
+      label: "분석 중",
+      title: "시장 리스크 신호를 탐지하고 있습니다",
+      source: "AI 분석",
+      publishedAt: "지금",
+      tone: "neutral",
     },
   ],
-  ctaText: "삼성전자 소액 투자하기",
+
+  ctaText: "AI 분석 결과 생성 중...",
 };
