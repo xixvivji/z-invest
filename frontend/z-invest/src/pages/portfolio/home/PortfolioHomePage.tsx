@@ -188,25 +188,6 @@ function SearchIcon() {
   );
 }
 
-function FilterIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-[18px] w-[18px]"
-      aria-hidden="true"
-    >
-      <path d="M4 6h16" />
-      <path d="M7 12h10" />
-      <path d="M10 18h4" />
-    </svg>
-  );
-}
-
 const PortfolioHomePage = () => {
   const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
   const [groupTouchStartX, setGroupTouchStartX] = useState<number | null>(null);
@@ -216,6 +197,8 @@ const PortfolioHomePage = () => {
   );
   const [userName, setUserName] = useState("회원님");
   const [loading, setLoading] = useState(true);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -263,6 +246,12 @@ const PortfolioHomePage = () => {
 
   const groupCards = dashboard?.groupPortfolios ?? [];
   const topHoldings = dashboard?.topHoldings ?? [];
+  const filteredHoldings = searchQuery.trim()
+    ? topHoldings.filter((h) =>
+        h.stockName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        h.stockCode.toLowerCase().includes(searchQuery.toLowerCase()),
+      )
+    : topHoldings;
   const safeGroupIndex =
     groupCards.length === 0 ? 0 : Math.min(currentGroupIndex, groupCards.length - 1);
 
@@ -613,31 +602,39 @@ const PortfolioHomePage = () => {
               보유 종목
             </h3>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="종목 검색"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-100 bg-white text-slate-400 shadow-[0_8px_16px_rgba(51,65,85,0.04)]"
-              >
-                <SearchIcon />
-              </button>
-              <button
-                type="button"
-                aria-label="종목 필터"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-100 bg-white text-slate-400 shadow-[0_8px_16px_rgba(51,65,85,0.04)]"
-              >
-                <FilterIcon />
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-label="종목 검색"
+              onClick={() => {
+                setIsSearchOpen((prev) => !prev);
+                setSearchQuery("");
+              }}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-100 bg-white text-slate-400 shadow-[0_8px_16px_rgba(51,65,85,0.04)]"
+            >
+              <SearchIcon />
+            </button>
           </div>
 
+          {isSearchOpen && (
+            <div className="mt-3 px-1">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="종목명 또는 종목코드 검색"
+                autoFocus
+                className="w-full rounded-[16px] border border-slate-200 bg-white px-4 py-2.5 text-[14px] font-normal text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C78E8]/40"
+              />
+            </div>
+          )}
+
           <div className="mt-3 space-y-3">
-            {topHoldings.length === 0 ? (
+            {filteredHoldings.length === 0 ? (
               <article className="rounded-[24px] border border-slate-100 bg-white px-4 py-8 text-center text-[14px] font-normal text-slate-400 shadow-[0_6px_18px_rgba(51,65,85,0.04)]">
-                보유 종목이 없습니다.
+                {searchQuery.trim() ? "검색 결과가 없습니다." : "보유 종목이 없습니다."}
               </article>
             ) : (
-              topHoldings.map((holding) => {
+              filteredHoldings.map((holding) => {
                 const profitLoss = estimateProfitLoss(
                   holding.evaluationAmount,
                   holding.profitRate,
