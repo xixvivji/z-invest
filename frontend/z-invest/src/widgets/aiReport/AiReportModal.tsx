@@ -144,16 +144,20 @@ function getRiskTone(score: number) {
 }
 
 function getNewsTone(item: StockDetailAiReportLatestNewsItem) {
-  const normalized = item.sentiment.toLowerCase();
+  const sentiment = item.sentiment.toLowerCase();
+  const label = item.toneLabel;
 
-  if (normalized.includes("positive")) {
+  const isPositive = sentiment.includes("positive") || label === "긍정";
+  const isNegative = sentiment.includes("negative") || label === "부정";
+
+  if (isPositive) {
     return {
       toneColor: "text-emerald-600",
       toneBg: "bg-emerald-50",
     };
   }
 
-  if (normalized.includes("negative")) {
+  if (isNegative) {
     return {
       toneColor: "text-red-500",
       toneBg: "bg-red-50",
