@@ -890,20 +890,14 @@ const GroupAccountHomePage = () => {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="truncate text-[15px] font-bold text-[#3A4053]">
-                              {item.stockName} · ₩{formatKRW(item.amount)}
-                            </p>
-                            <p className="shrink-0 text-[12px] font-semibold text-[#B1B6C6]">
-                              {formatDateTime(item.createdAt)}
-                            </p>
-                          </div>
+                          <p className="truncate text-[15px] font-bold text-[#3A4053]">
+                            {item.stockName} · ₩{formatKRW(item.amount)}
+                          </p>
                           <p className="mt-1 text-[12px] font-semibold text-[#B1B6C6]">
                             {item.title}
                           </p>
                           <p className="mt-1 text-[12px] font-medium text-[#9AA1B4]">
-                            찬성 {item.agreedCount}명 · 대기 {item.pendingCount}
-                            명
+                            찬성 {item.agreedCount}명 · 대기 {item.pendingCount}명 · {formatDateTime(item.createdAt)}
                           </p>
                         </div>
 

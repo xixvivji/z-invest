@@ -161,8 +161,8 @@ function getNewsTone(item: StockDetailAiReportLatestNewsItem) {
   }
 
   return {
-    toneColor: "text-gray-500",
-    toneBg: "bg-gray-100",
+    toneColor: "text-yellow-600",
+    toneBg: "bg-yellow-50",
   };
 }
 
