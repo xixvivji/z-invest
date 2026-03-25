@@ -36,13 +36,13 @@ public class NotificationPreference {
     private AppUser appUser;
 
     @Builder.Default
-    private boolean allEnabled = true;
+    private boolean allEnabled = false;
 
     @Builder.Default
-    private boolean priceEnabled = true;
+    private boolean priceEnabled = false;
 
     @Builder.Default
-    private boolean groupEnabled = true;
+    private boolean groupEnabled = false;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
