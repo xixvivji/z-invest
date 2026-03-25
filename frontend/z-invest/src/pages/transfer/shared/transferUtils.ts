@@ -1,6 +1,6 @@
 import type { TransferRecentTransactionResponse } from "@/shared/api/transfers";
 
-export type TransferFlowMode = "transfer" | "deposit";
+export type TransferFlowMode = "transfer" | "deposit" | "withdraw";
 
 export interface TransferFlowQuery {
   mode: TransferFlowMode;
@@ -76,8 +76,13 @@ export const buildTransferSearchParams = (
   return searchParams.toString();
 };
 
-const parseTransferMode = (value: string | null): TransferFlowMode =>
-  value === "deposit" ? "deposit" : "transfer";
+const parseTransferMode = (value: string | null): TransferFlowMode => {
+  if (value === "deposit" || value === "withdraw") {
+    return value;
+  }
+
+  return "transfer";
+};
 
 export const readTransferFlowQuery = (
   searchParams: URLSearchParams,
