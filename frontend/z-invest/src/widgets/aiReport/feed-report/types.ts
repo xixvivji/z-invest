@@ -6,7 +6,7 @@ export interface AiIndicatorCard {
   title: string;
   subtitle: string;
   valueText: string;
-  valueTone: "positive" | "warning";
+  valueTone: "positive" | "warning" | "neutral";
   description: string;
 }
 

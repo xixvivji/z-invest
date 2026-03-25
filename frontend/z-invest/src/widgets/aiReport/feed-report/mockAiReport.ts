@@ -68,3 +68,5 @@ export const loadingFeedAiReportMock: FeedAiReportData = {
 
   ctaText: "AI 분석 결과 생성 중...",
 };
+
+export const samsungFeedAiReportMock = loadingFeedAiReportMock;

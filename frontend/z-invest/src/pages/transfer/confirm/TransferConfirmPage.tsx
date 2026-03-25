@@ -100,15 +100,9 @@ const TransferConfirmPage = () => {
       ? "출금 투자계좌"
       : "출금 계좌";
   const submitDescription = isDepositMode
-    ? "계좌 비밀번호 4자리를 입력하면 예수금이 충전됩니다."
-    : isWithdrawMode
-      ? "계좌 비밀번호 4자리를 입력하면 입출금계좌로 출금됩니다."
-      : "계좌 비밀번호 4자리를 입력하면 이체가 진행됩니다.";
-  const submitButtonLabel = isDepositMode
-    ? "충전하기"
-    : isWithdrawMode
-      ? "출금하기"
-      : "이체하기";
+    ? "비밀번호 4자리를 입력하면 예수금이 충전됩니다."
+    : "비밀번호 4자리를 입력하면 이체가 실행됩니다.";
+  const submitButtonLabel = isDepositMode ? "충전하기" : "이체하기";
   const submittingMessage = isDepositMode
     ? "예수금 충전을 진행하고 있습니다."
     : isWithdrawMode
@@ -151,9 +145,8 @@ const TransferConfirmPage = () => {
             accountName: result.linkedCashAccountName ?? query.accountName,
             recipientAccountNo:
               result.investmentAccountNo ?? query.recipientAccountNo,
-            recipientBankName: query.recipientBankName || "투자 계좌",
-            recipientName:
-              result.investmentAccountName || query.recipientName,
+            recipientBankName: recipientBankName,
+            recipientName: result.investmentAccountName || query.recipientName,
             amount: query.amount,
             cashBalance: result.cashBalance,
             status: result.status,
@@ -342,7 +335,8 @@ const TransferConfirmPage = () => {
                   {query.recipientName}
                 </span>
                 <span className="text-[12px] text-[#8B95A1]">
-                  {recipientBankName} {formatAccountNo(query.recipientAccountNo)}
+                  {recipientBankName}{" "}
+                  {formatAccountNo(query.recipientAccountNo)}
                 </span>
               </div>
             </div>

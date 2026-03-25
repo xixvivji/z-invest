@@ -41,8 +41,8 @@ const TransferCompletePage = () => {
       : "수취인";
 
   return (
-    <section className="flex min-h-[calc(100vh-56px)] w-full flex-col overflow-hidden bg-white">
-      <main className="flex flex-grow flex-col items-center px-4 pt-24">
+    <section className="flex h-screen w-full flex-col overflow-hidden bg-white">
+      <main className="flex flex-grow flex-col items-center justify-center px-4">
         <img
           src="/images/Logo-success.png"
           alt={alt}
