@@ -865,12 +865,6 @@ const GroupAccountHomePage = () => {
                   >
                     투자 제안
                   </button>
-                  <button
-                    type="button"
-                    className="text-[15px] font-semibold text-[#B1B6C6]"
-                  >
-                    최근 활동
-                  </button>
                 </div>
 
                 {isDetailLoading ? (
