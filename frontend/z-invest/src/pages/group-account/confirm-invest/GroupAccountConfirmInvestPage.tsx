@@ -76,7 +76,14 @@ const GroupAccountConfirmInvestPage = () => {
 
         if (!isMounted) return;
 
-        setUserKey(profileResponse.data.userKey ?? null);
+        const nextUserKey = profileResponse.data.userKey ?? null;
+        const myMember = detailResponse.members.find((m) => m.userKey === nextUserKey);
+        if (!myMember || myMember.role !== "LEADER") {
+          navigate(`/group-account?groupId=${detailResponse.groupId}`, { replace: true });
+          return;
+        }
+
+        setUserKey(nextUserKey);
         setVoteDetail(detailResponse);
       } catch (error) {
         if (!isMounted) return;
