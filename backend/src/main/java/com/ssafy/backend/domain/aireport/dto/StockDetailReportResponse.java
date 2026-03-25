@@ -69,8 +69,30 @@ public record StockDetailReportResponse(
             @Schema(description = "성장 동력 목록")
             List<String> drivers,
 
+            @Schema(description = "연간 매출 차트 제목")
+            String annualRevenueTitle,
+
+            @Schema(description = "연간 매출 단위")
+            String annualRevenueUnit,
+
+            @Schema(description = "연간 매출 데이터")
+            List<AnnualRevenuePoint> annualRevenues,
+
             @Schema(description = "AI 해석 문구")
             String aiView
+    ) {
+    }
+
+    @Schema(description = "연간 매출 데이터 포인트")
+    public record AnnualRevenuePoint(
+            @Schema(description = "연도", example = "2026")
+            int year,
+
+            @Schema(description = "매출액, 조원 단위", example = "352.0")
+            double revenue,
+
+            @Schema(description = "예상치 여부")
+            boolean isEstimate
     ) {
     }
 

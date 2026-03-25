@@ -10,6 +10,11 @@ class PeerComparisonInput(BaseModel):
     highlighted: bool = False
 
 
+class AnnualRevenueInput(BaseModel):
+    year: int
+    revenue: int
+
+
 class CandleMetricsInput(BaseModel):
     dailyTrendRate5: float | None = None
     dailyTrendRate20: float | None = None
@@ -90,6 +95,7 @@ class StockDetailGenerateRequest(BaseModel):
     operatingProfitMargin: float | None = None
     foreignNetBuyQuantity: int | None = None
     institutionNetBuyQuantity: int | None = None
+    annualRevenues: list[AnnualRevenueInput] = Field(default_factory=list)
     candleMetrics: CandleMetricsInput | None = None
     positionContext: PositionContextInput | None = None
     peerComparisons: list[PeerComparisonInput] = Field(default_factory=list)
@@ -170,7 +176,16 @@ class InvestmentSummarySection(BaseModel):
 class GrowthAnalysisSection(BaseModel):
     title: str
     drivers: list[str]
+    annualRevenueTitle: str
+    annualRevenueUnit: str
+    annualRevenues: list["AnnualRevenuePoint"]
     aiView: str
+
+
+class AnnualRevenuePoint(BaseModel):
+    year: int
+    revenue: float
+    isEstimate: bool = False
 
 
 class RiskCheckItem(BaseModel):

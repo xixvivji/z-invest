@@ -88,7 +88,16 @@ export interface StockDetailAiReportInvestmentSummarySection {
 export interface StockDetailAiReportGrowthAnalysisSection {
   title: string;
   drivers: string[];
+  annualRevenueTitle: string;
+  annualRevenueUnit: string;
+  annualRevenues: StockDetailAiReportAnnualRevenuePoint[];
   aiView: string;
+}
+
+export interface StockDetailAiReportAnnualRevenuePoint {
+  year: number;
+  revenue: number;
+  isEstimate: boolean;
 }
 
 export interface StockDetailAiReportRiskCheckItem {
