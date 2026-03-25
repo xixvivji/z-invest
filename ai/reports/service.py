@@ -349,7 +349,12 @@ class ReportService:
                 annualRevenueTitle="예상 매출 추이",
                 annualRevenueUnit="단위: 조원",
                 annualRevenues=annual_revenue_points,
-                aiView=self._growth_view(request=request, opinion=opinion, growth_drivers=growth_drivers),
+                aiView=self._growth_view(
+                    request=request,
+                    opinion=opinion,
+                    growth_drivers=growth_drivers,
+                    annual_revenue_points=annual_revenue_points,
+                ),
             ),
             riskChecks=risk_checks,
             latestNews=[
@@ -917,13 +922,78 @@ class ReportService:
             return 0.0
         return round(revenue / 1_000_000_000_000, 1)
 
-    def _growth_view(self, request: StockDetailGenerateRequest, opinion: str, growth_drivers: list[str]) -> str:
+    def _format_growth_rate(self, value: float) -> str:
+        return f"{value:+.1f}%"
+
+    def _growth_view(
+        self,
+        request: StockDetailGenerateRequest,
+        opinion: str,
+        growth_drivers: list[str],
+        annual_revenue_points: list[AnnualRevenuePoint],
+    ) -> str:
         stock_name = _stock_name(request.stockCode, request.stockName)
-        if opinion == "BUY":
-            return f"{stock_name}는 현재 뉴스 흐름과 가격 데이터가 같은 방향을 가리키고 있습니다. {growth_drivers[0]}"
-        if opinion == "SELL":
-            return f"성장 재료보다 단기 부담 요인이 더 크게 반영되고 있습니다. {growth_drivers[0]}"
-        return f"성장 기대와 리스크가 공존하는 구간입니다. {growth_drivers[0]}"
+        if len(annual_revenue_points) < 2:
+            return growth_drivers[0]
+
+        actual_points = [point for point in annual_revenue_points if not point.isEstimate]
+        estimate_point = next((point for point in annual_revenue_points if point.isEstimate), None)
+
+        if len(actual_points) < 2:
+            return growth_drivers[0]
+
+        yoy_parts: list[str] = []
+        growth_rates: list[float] = []
+        for previous, current in zip(actual_points, actual_points[1:]):
+            if previous.revenue <= 0:
+                continue
+            growth_rate = ((current.revenue - previous.revenue) / previous.revenue) * 100.0
+            growth_rates.append(growth_rate)
+            yoy_parts.append(
+                f"{str(previous.year)[-2:]}->{str(current.year)[-2:]}년 {self._format_growth_rate(growth_rate)}"
+            )
+
+        estimate_growth_text = ""
+        estimate_growth_rate: float | None = None
+        if estimate_point is not None and actual_points[-1].revenue > 0:
+            estimate_growth_rate = ((estimate_point.revenue - actual_points[-1].revenue) / actual_points[-1].revenue) * 100.0
+            yoy_parts.append(
+                f"{str(actual_points[-1].year)[-2:]}->{str(estimate_point.year)[-2:]}년(E) {self._format_growth_rate(estimate_growth_rate)}"
+            )
+            estimate_growth_text = (
+                f"{estimate_point.year}년 예상 매출은 {estimate_point.revenue:.1f}조원으로 "
+                f"전년 대비 {self._format_growth_rate(estimate_growth_rate)} 수준입니다. "
+            )
+
+        trend_label = "완만한 성장"
+        if growth_rates and all(rate > 0 for rate in growth_rates):
+            trend_label = "우상향 성장"
+        elif growth_rates and any(rate < 0 for rate in growth_rates):
+            trend_label = "변동성 동반 성장"
+
+        estimate_comment = ""
+        if estimate_growth_rate is not None:
+            if estimate_growth_rate >= 8:
+                estimate_comment = "추정치 기준 성장 모멘텀이 이어질 가능성이 있습니다."
+            elif estimate_growth_rate >= 0:
+                estimate_comment = "추정치 기준 완만한 성장세가 이어지는 흐름입니다."
+            else:
+                estimate_comment = "추정치 기준 내년 성장 둔화 가능성도 함께 열어둘 필요가 있습니다."
+        elif opinion == "BUY":
+            estimate_comment = "최근 흐름은 성장 기대를 유지하는 쪽에 가깝습니다."
+        elif opinion == "SELL":
+            estimate_comment = "성장 추세보다 단기 부담 요인 점검이 더 중요합니다."
+        else:
+            estimate_comment = "성장성과 리스크를 함께 확인할 필요가 있습니다."
+
+        return (
+            f"{stock_name}의 매출은 "
+            f"{actual_points[0].year}년 {actual_points[0].revenue:.1f}조원에서 "
+            f"{actual_points[-1].year}년 {actual_points[-1].revenue:.1f}조원으로 {trend_label} 흐름을 보였습니다. "
+            f"{', '.join(yoy_parts)}. "
+            f"{estimate_growth_text}"
+            f"{estimate_comment} {growth_drivers[0]}"
+        ).strip()
 
     def _risk_checks(self, request: StockDetailGenerateRequest, news_items: list[ProcessedNews]) -> list[RiskCheckItem]:
         negative_news = sum(1 for item in news_items if normalize_sentiment(item.sentiment) == NEGATIVE)

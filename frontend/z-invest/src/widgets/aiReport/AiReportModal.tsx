@@ -234,7 +234,15 @@ export default function AiReportModal({
       const annualRevenues = data.growthAnalysis?.annualRevenues ?? [];
 
       if (annualRevenues.length === 0) {
-        return getStockDetailAiReport(stockCode, true);
+        try {
+          return await getStockDetailAiReport(stockCode, true);
+        } catch (error) {
+          console.warn(
+            "Failed to refresh stock detail AI report after empty growth data",
+            error,
+          );
+          return data;
+        }
       }
 
       return data;
