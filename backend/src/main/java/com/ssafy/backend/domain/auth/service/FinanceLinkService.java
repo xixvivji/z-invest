@@ -24,7 +24,7 @@ public class FinanceLinkService {
     public String getOrProvisionUserKey(AppUser appUser) {
         Optional<Member> linkedMember = memberRepository.findByAppUser(appUser);
         if (linkedMember.isPresent()) {
-            log.debug("Finance userKey cache hit: appUserId={}", appUser.getId());
+            log.debug("금융망 userKey cache hit: appUserId={}", appUser.getId());
             return linkedMember.get().getUserKey();
         }
 
@@ -37,39 +37,32 @@ public class FinanceLinkService {
             member.setFinanceLinkStatus("LINKED");
             member.setFinanceLinkedAt(LocalDateTime.now());
             memberRepository.save(member);
-            log.info("Linked existing member by email: userId={}, appUserId={}", email, appUser.getId());
+            log.info("기존 Member를 AppUser에 연결: userId={}, appUserId={}", email, appUser.getId());
             return member.getUserKey();
         }
 
         Map<String, Object> searchResult = memberClient.searchMember(email);
         if (searchResult.containsKey("userKey")) {
             Member member = saveAndLink(searchResult, appUser);
-            log.info("Finance member found by email search: userId={}", email);
+            log.info("금융망 조회 성공: userId={}", email);
             return member.getUserKey();
         }
 
         Map<String, Object> createResult = memberClient.createMember(email);
         if (createResult.containsKey("userKey")) {
             Member member = saveAndLink(createResult, appUser);
-            log.info("Finance member created by email: userId={}", email);
+            log.info("금융망 신규 회원 생성: userId={}", email);
             return member.getUserKey();
         }
 
         String errorCode = str(createResult, "responseCode");
         if ("E4002".equals(errorCode)) {
-            log.warn("Finance create returned E4002, retrying search: userId={}", email);
+            log.warn("금융망 E4002 발생, 재조회 시도: userId={}", email);
             Map<String, Object> retrySearch = memberClient.searchMember(email);
             if (retrySearch.containsKey("userKey")) {
-                return saveAndLink(retrySearch, appUser).getUserKey();
+                Member member = saveAndLink(retrySearch, appUser);
+                return member.getUserKey();
             }
-
-            String fallbackUserId = buildFallbackFinanceUserId(appUser);
-            log.warn(
-                    "Email-based finance link is inconsistent, retrying with fallback userId: email={}, fallbackUserId={}",
-                    email,
-                    fallbackUserId
-            );
-            return provisionWithFallbackUserId(appUser, fallbackUserId);
         }
 
         throw new RuntimeException(
@@ -102,39 +95,6 @@ public class FinanceLinkService {
         member.setFinanceLinkStatus("LINKED");
         member.setFinanceLinkedAt(LocalDateTime.now());
         return memberRepository.save(member);
-    }
-
-    private String provisionWithFallbackUserId(AppUser appUser, String fallbackUserId) {
-        Optional<Member> localMember = memberRepository.findByUserId(fallbackUserId);
-        if (localMember.isPresent()) {
-            Member member = localMember.get();
-            member.setAppUser(appUser);
-            member.setFinanceLinkStatus("LINKED");
-            member.setFinanceLinkedAt(LocalDateTime.now());
-            memberRepository.save(member);
-            return member.getUserKey();
-        }
-
-        Map<String, Object> searchResult = memberClient.searchMember(fallbackUserId);
-        if (searchResult.containsKey("userKey")) {
-            return saveAndLink(searchResult, appUser).getUserKey();
-        }
-
-        Map<String, Object> createResult = memberClient.createMember(fallbackUserId);
-        if (createResult.containsKey("userKey")) {
-            return saveAndLink(createResult, appUser).getUserKey();
-        }
-
-        throw new RuntimeException(
-                "금융망 fallback userKey 확보 실패: code="
-                        + str(createResult, "responseCode")
-                        + ", msg="
-                        + str(createResult, "responseMessage")
-        );
-    }
-
-    private String buildFallbackFinanceUserId(AppUser appUser) {
-        return "ssafy" + appUser.getId();
     }
 
     private String str(Map<String, Object> map, String key) {
