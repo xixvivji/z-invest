@@ -36,6 +36,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
@@ -108,7 +110,7 @@ public class InvestVoteService {
         payload.put("totalMembers", totalMembers);
         payload.put("agreedCount", 0);
         payload.put("status", vote.getStatus().name());
-        messagingTemplate.convertAndSend("/topic/group/" + groupId + "/invest-vote", payload);
+        sendWsAfterCommit("/topic/group/" + groupId + "/invest-vote", payload);
 
         notifyGroupMembers(
                 group,
@@ -178,7 +180,7 @@ public class InvestVoteService {
             return;
         }
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + group.getId() + "/invest-vote",
                 Map.of(
                         "event", "INVEST_VOTE_UPDATED",
@@ -221,7 +223,7 @@ public class InvestVoteService {
             vote.setCompletedAt(LocalDateTime.now());
             investVoteRepository.save(vote);
 
-            messagingTemplate.convertAndSend(
+            sendWsAfterCommit(
                     "/topic/group/" + group.getId() + "/invest-vote",
                     Map.of(
                             "event", "INVEST_EXECUTION_CANCELED",
@@ -318,7 +320,7 @@ public class InvestVoteService {
         vote.setCompletedAt(LocalDateTime.now());
         investVoteRepository.save(vote);
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + vote.getGroup().getId() + "/invest-vote",
                 Map.of(
                         "event", "INVEST_VOTE_REJECTED",
@@ -355,7 +357,7 @@ public class InvestVoteService {
                 totalMembers
         );
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + vote.getGroup().getId() + "/invest-vote",
                 Map.of(
                         "event", "INVEST_VOTE_UNANIMOUS_APPROVED",
@@ -424,7 +426,7 @@ public class InvestVoteService {
         vote.setCompletedAt(LocalDateTime.now());
         investVoteRepository.save(vote);
 
-        messagingTemplate.convertAndSend(
+        sendWsAfterCommit(
                 "/topic/group/" + group.getId() + "/invest-vote",
                 Map.ofEntries(
                         Map.entry("event", "INVEST_EXECUTION_CONFIRMED"),
@@ -526,5 +528,18 @@ public class InvestVoteService {
                     )
             );
         });
+    }
+
+    private void sendWsAfterCommit(String destination, Object payload) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    messagingTemplate.convertAndSend(destination, payload);
+                }
+            });
+        } else {
+            messagingTemplate.convertAndSend(destination, payload);
+        }
     }
 }
