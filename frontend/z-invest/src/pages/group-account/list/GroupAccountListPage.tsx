@@ -4,10 +4,11 @@ import { useNavigate } from "react-router-dom";
 import {
   formatDate,
   formatKRW,
-  getDaysSince,
+  getDaysUntil,
   getGroupStatusLabel,
   getInitials,
 } from "@/pages/group-account/shared/groupAccountUtils";
+
 import type {
   GroupAccountSummary,
   GroupInvitationResponse,
@@ -19,8 +20,6 @@ import {
   rejectGroupInvitation,
 } from "@/shared/api/group_account";
 import { getMyProfile } from "@/shared/api/profile";
-import penIcon from "@/shared/assets/icons/pen.svg";
-import trashIcon from "@/shared/assets/icons/trash.svg";
 import { Header } from "@/widgets/header/Header";
 
 function ChevronRightIcon() {
@@ -62,95 +61,68 @@ function GroupCard({
   group,
   isLeader,
   onClick,
-  onEdit,
-  onManage,
-  onDelete,
 }: {
   group: GroupAccountSummary;
   isLeader: boolean;
   onClick: () => void;
-  onEdit: () => void;
-  onManage: () => void;
-  onDelete: () => void;
 }) {
+  const daysUntil = getDaysUntil(group.endDate);
+  const dDayLabel =
+    daysUntil === null
+      ? null
+      : daysUntil > 0
+        ? `D-${daysUntil}`
+        : daysUntil === 0
+          ? "D-Day"
+          : `D+${Math.abs(daysUntil)}`;
+
   return (
-    <div className="w-full rounded-[30px] border border-[#E6E8EE] bg-white shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
-      <button
-        type="button"
-        onClick={onClick}
-        className="w-full px-4 py-4 text-left"
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-[20px] bg-[#F0EEFF] text-[18px] font-bold text-primary">
-            {group.groupImageUrl ? (
-              <img
-                src={group.groupImageUrl}
-                alt={group.groupName}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              getInitials(group.groupName)
-            )}
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-[30px] border border-[#E6E8EE] bg-white px-4 py-4 text-left shadow-[0_2px_10px_rgba(31,36,53,0.04)]"
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-[20px] bg-[#F0EEFF] text-[18px] font-bold text-primary">
+          {group.groupImageUrl ? (
+            <img
+              src={group.groupImageUrl}
+              alt={group.groupName}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            getInitials(group.groupName)
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-[#F0EEFF] px-2 py-1 text-[10px] font-medium text-[#8D84F4]">
+              {isLeader ? "방장" : "멤버"}
+            </span>
+            <span className="rounded-full bg-[#EEF1F6] px-2 py-1 text-[10px] font-medium text-[#6A7083]">
+              {getGroupStatusLabel(group.status)}
+            </span>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#F0EEFF] px-2 py-1 text-[10px] font-medium text-[#8D84F4]">
-                {isLeader ? "방장" : "멤버"}
-              </span>
-              <span className="rounded-full bg-[#EEF1F6] px-2 py-1 text-[10px] font-medium text-[#6A7083]">
-                {getGroupStatusLabel(group.status)}
-              </span>
-            </div>
+          <h3 className="mt-2 truncate text-[15px] font-semibold tracking-[-0.02em] text-[#2B3040]">
+            {group.groupName}
+          </h3>
 
-            <h3 className="mt-2 truncate text-[15px] font-semibold tracking-[-0.02em] text-[#2B3040]">
-              {group.groupName}
-            </h3>
+          <p className="mt-1 truncate text-[12px] font-medium text-[#8B92A3]">
+            {group.stockAccountNumber}
+          </p>
 
-            <p className="mt-1 truncate text-[12px] font-medium text-[#8B92A3]">
-              {group.stockAccountNumber}
-            </p>
-
-            <p className="mt-2 text-[12px] font-medium text-[#6A7083]">
-              예치금 {formatKRW(group.cashBalance)} · D+{getDaysSince(group.createdAt) ?? 0}일
-            </p>
-          </div>
-
-          <span className="shrink-0 text-[#A8AEBC]" aria-hidden="true">
-            <ChevronRightIcon />
-          </span>
+          <p className="mt-2 text-[12px] font-medium text-[#6A7083]">
+            예치금 {formatKRW(group.cashBalance)}{dDayLabel ? ` · ${dDayLabel}` : ""}
+          </p>
         </div>
-      </button>
 
-      {isLeader && (
-        <div className="flex gap-2 border-t border-[#F0F1F5] px-4 pb-4 pt-3">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#F7F8FB] py-2 text-[13px] font-semibold text-[#5E6475] active:opacity-70"
-          >
-            <img src={penIcon} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
-            수정
-          </button>
-          <button
-            type="button"
-            onClick={onManage}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#F7F8FB] py-2 text-[13px] font-semibold text-[#5E6475] active:opacity-70"
-          >
-            <img src={penIcon} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
-            통장 관리
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FFF2F2] py-2 text-[13px] font-semibold text-[#D15D5D] active:opacity-70"
-          >
-            <img src={trashIcon} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
-            삭제
-          </button>
-        </div>
-      )}
-    </div>
+        <span className="shrink-0 text-[#A8AEBC]" aria-hidden="true">
+          <ChevronRightIcon />
+        </span>
+      </div>
+    </button>
   );
 }
 
@@ -519,15 +491,6 @@ const GroupAccountListPage = () => {
                     isLeader={group.leaderUserKey === userKey}
                     onClick={() =>
                       navigate(`/group-account?groupId=${group.groupId}`)
-                    }
-                    onEdit={() =>
-                      navigate(`/group-account?groupId=${group.groupId}`)
-                    }
-                    onManage={() =>
-                      navigate(`/group-account?groupId=${group.groupId}`)
-                    }
-                    onDelete={() =>
-                      navigate(`/group-account/dissolution-vote?groupId=${group.groupId}`)
                     }
                   />
                 ))}
