@@ -642,6 +642,10 @@ public class GroupService {
                         .userKey(member.getUserKey())
                         .userId(member.getUserId())
                         .name(resolveMemberName(member))
+                        .displayName(accountRepository.findByUserKeyAndAccountType(member.getUserKey(), AccountType.PERSONAL)
+                                .map(Account::getAccountName)
+                                .filter(StringUtils::hasText)
+                                .orElse(null))
                         .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
                         .voteStatus(resolveVoteStatus(voteMap, member.getUserKey()))
                         .build())
@@ -851,6 +855,8 @@ public class GroupService {
     private GroupHomeMemberResponse toGroupHomeMemberResponse(Group group, GroupMember member) {
         Member foundMember = memberRepository.findByUserKey(member.getUserKey()).orElse(null);
         AppUser appUser = foundMember != null ? foundMember.getAppUser() : null;
+        Account personalAccount = accountRepository.findByUserKeyAndAccountType(member.getUserKey(), AccountType.PERSONAL)
+                .orElse(null);
         String avatarUrl = appUser == null || !StringUtils.hasText(appUser.getProfileImageKey())
                 ? null
                 : s3Uploader.generatePresignedGetUrl(
@@ -864,6 +870,9 @@ public class GroupService {
                 .name(foundMember != null && foundMember.getUserName() != null
                         ? foundMember.getUserName()
                         : member.getUserId())
+                .displayName(personalAccount != null && StringUtils.hasText(personalAccount.getAccountName())
+                        ? personalAccount.getAccountName()
+                        : null)
                 .role(group.getLeaderUserKey().equals(member.getUserKey()) ? "LEADER" : "MEMBER")
                 .avatarUrl(avatarUrl)
                 .build();

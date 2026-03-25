@@ -28,6 +28,7 @@ export interface GroupHomeMember {
   userKey: string;
   userId: string;
   name: string;
+  displayName?: string | null;
   role: string;
   avatarUrl?: string | null;
 }
@@ -140,6 +141,7 @@ export interface GroupVoteMemberStatus {
   userKey: string;
   userId: string;
   name: string;
+  displayName?: string | null;
   role: string;
   voteStatus: string;
 }
@@ -253,6 +255,7 @@ export interface GroupDissolutionVoteMember {
   userKey: string;
   userId: string;
   name: string;
+  displayName?: string | null;
   role: string;
   voteStatus: string;
 }
