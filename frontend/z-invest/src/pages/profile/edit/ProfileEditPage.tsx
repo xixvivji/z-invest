@@ -6,12 +6,9 @@ import {
   updateMyProfile,
 } from "@/shared/api/profile";
 
-const INTRO_LIMIT = 50;
-
 const ProfileEditPage = () => {
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [intro, setIntro] = useState("");
   const [isProfilePublic, setIsProfilePublic] = useState(true);
   const [currentProfileImageUrl, setCurrentProfileImageUrl] = useState<
     string | null
@@ -91,7 +88,6 @@ const ProfileEditPage = () => {
   };
 
   const displayImageUrl = previewImageUrl ?? currentProfileImageUrl;
-  const introCount = intro.length;
 
   return (
     <section className="min-h-[calc(100vh-68px)] bg-white pb-8">
@@ -140,24 +136,6 @@ const ProfileEditPage = () => {
               maxLength={20}
               placeholder="닉네임을 입력하세요"
               className="h-14 w-full rounded-2xl border-none bg-slate-100 px-4 text-base font-semibold text-slate-900 outline-none ring-2 ring-transparent transition focus:ring-secondary"
-            />
-          </label>
-
-          <label className="block">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-700">소개</span>
-              <span className="text-xs font-medium text-slate-400">
-                {introCount}/{INTRO_LIMIT}
-              </span>
-            </div>
-            <textarea
-              value={intro}
-              onChange={(event) =>
-                setIntro(event.target.value.slice(0, INTRO_LIMIT))
-              }
-              rows={4}
-              placeholder="소개를 입력하세요"
-              className="w-full resize-none rounded-2xl border-none bg-slate-100 p-4 text-base font-semibold text-slate-900 outline-none ring-2 ring-transparent transition focus:ring-secondary"
             />
           </label>
 
