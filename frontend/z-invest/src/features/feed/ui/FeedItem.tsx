@@ -508,7 +508,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
         onClose={() => setIsAiReportOpen(false)}
         onInvestClick={() => {
           setIsAiReportOpen(false);
-          navigate("/invest/holdings");
+          navigate(`/stock/${stockCode}`);
         }}
       />
     </div>
