@@ -2,7 +2,7 @@ import type { ShortformAiReportResponse } from "@/shared/api/ai-report";
 import { samsungFeedAiReportMock } from "./mockAiReport";
 import type { FeedAiReportData } from "./types";
 
-const SHORTFORM_BEGINNER_ANALYSIS_TITLE = "종목 심층 분석 (초보자용)";
+const SHORTFORM_BEGINNER_ANALYSIS_TITLE = "종목 심층 분석";
 const SHORTFORM_RISK_NEWS_TITLE = "최신 뉴스 & 리스크";
 
 interface BuildFeedAiReportDataOptions {
