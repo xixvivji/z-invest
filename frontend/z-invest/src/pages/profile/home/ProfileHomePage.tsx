@@ -129,6 +129,17 @@ const ProfileHomePage = () => {
       ? "더 많은 영상이 다음 페이지에 남아 있어요."
       : "좋아요한 영상이 더 있어 다음 페이지에도 결과가 남아 있어요.";
 
+  const investmentPropensityItems = investmentPropensity
+    ? [
+        { label: "위험 선호", value: investmentPropensity.riskPreference },
+        { label: "장기 투자", value: investmentPropensity.longTermInvestment },
+        { label: "기술 친화", value: investmentPropensity.techAffinity },
+        { label: "배당 선호", value: investmentPropensity.dividendPreference },
+        { label: "시장 민감", value: investmentPropensity.marketSensitivity },
+        { label: "사회 기여", value: investmentPropensity.socialContribution },
+      ]
+    : [];
+
   useEffect(() => {
     if (accountCards.length === 0) return;
     if (
@@ -551,6 +562,31 @@ const ProfileHomePage = () => {
                       {investmentPropensity.personaDescription}
                     </p>
                   </div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {investmentPropensityItems.map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-2xl bg-white/75 px-3 py-3"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[12px] font-semibold text-[#667085]">
+                          {item.label}
+                        </span>
+                        <span className="text-[12px] font-extrabold text-[#2a2d40]">
+                          {Math.round(item.value * 100)}%
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E5E7F3]">
+                        <div
+                          className="h-full rounded-full bg-[linear-gradient(90deg,#7D7BEF_0%,#2DC98E_100%)]"
+                          style={{
+                            width: `${Math.max(0, Math.min(100, Math.round(item.value * 100)))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </article>
             </Link>
