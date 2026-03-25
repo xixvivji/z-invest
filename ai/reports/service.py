@@ -236,7 +236,7 @@ class ReportService:
                             "reportTitle": "AI 심층 분석 리포트",
                             "beginnerAnalysisTitle": "종목 심층 분석 (초보자용)",
                             "riskNewsTitle": "최신 뉴스 & 리스크",
-                            "ctaText": f"{stock_name} 종목 리포트 보러가기",
+                            "ctaText": f"{stock_name} 소액 투자하기",
                             "videoSummary": video_points,
                             "indicatorCards": indicator_cards,
                         }
@@ -298,7 +298,7 @@ class ReportService:
             indicatorCards=indicator_cards,
             riskNewsTitle="관련 뉴스 분석",
             riskNews=risk_news,
-            ctaText=f"{stock_name} 종목 리포트 보러가기",
+            ctaText=f"{stock_name} 소액 투자하기",
             generatedAt=self._generated_at_iso(),
         )
         response = response.model_copy(
@@ -306,7 +306,7 @@ class ReportService:
                 "reportTitle": "AI 심층 분석 리포트",
                 "beginnerAnalysisTitle": "종목 심층 분석 (초보자용)",
                 "riskNewsTitle": "최신 뉴스 & 리스크",
-                "ctaText": f"{stock_name} 종목 리포트 보러가기",
+                "ctaText": f"{stock_name} 소액 투자하기",
                 "indicatorCards": [card for card in response.indicatorCards if "숏폼 반응" not in card.title],
             }
         )
