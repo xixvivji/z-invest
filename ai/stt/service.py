@@ -45,6 +45,25 @@ def _normalize_summary(text: str, max_chars: int = 320) -> str:
     return normalized
 
 
+def _split_text_into_chunks(text: str, max_bullets: int = 3) -> list[str]:
+    if not text:
+        return []
+
+    normalized = re.sub(r"\s+", " ", text).strip()
+    if not normalized:
+        return []
+
+    sentences = [
+        sentence.strip(" -*\u2022\t")
+        for sentence in re.split(r"(?<=[.!?])\s+", normalized)
+        if sentence.strip()
+    ]
+    if sentences:
+        return sentences[:max_bullets]
+
+    return [normalized]
+
+
 def extract_summary_bullets(summary_text: str, max_bullets: int = 3) -> list[str]:
     if not summary_text:
         return []
@@ -67,12 +86,7 @@ def extract_summary_bullets(summary_text: str, max_bullets: int = 3) -> list[str
     if has_bullet_lines and bullets:
         return bullets[:max_bullets]
 
-    chunks = [
-        chunk.strip()
-        for chunk in re.split(r"[.!?]\s+|(?<=다)\.\s*|(?<=요)\.\s*", summary_text)
-        if chunk.strip()
-    ]
-    return chunks[:max_bullets]
+    return _split_text_into_chunks(summary_text, max_bullets=max_bullets)
 
 
 @lru_cache(maxsize=1)
@@ -96,12 +110,14 @@ def get_openai_client():
 
 
 async def summarize_transcript_with_llm(transcript: str) -> list[str]:
-    fallback_bullets = extract_summary_bullets(transcript, max_bullets=3)
+    fallback_bullets = _split_text_into_chunks(transcript, max_bullets=3)
     if not transcript or transcript.startswith("[EMPTY]"):
+        logger.info("Skipping LLM summary because transcript is empty")
         return fallback_bullets
 
     client = get_openai_client()
     if client is None:
+        logger.warning("Skipping LLM summary because OPENAI_API_KEY is not configured")
         return fallback_bullets
 
     try:
@@ -112,23 +128,23 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
                 {
                     "role": "system",
                     "content": (
-                        "You summarize STT transcripts for a stock/investing app. "
+                        "You summarize STT transcripts for a stock and investing app. "
                         "Be concise, factual, and output only Korean bullet points."
                     ),
                 },
                 {
                     "role": "user",
                     "content": (
-                        "다음 STT 원문을 한국어로 핵심만 요약해.\n"
-                        "출력 형식은 반드시 아래 형식만 사용해:\n"
-                        "• (핵심 요약 1)\n"
-                        "• (핵심 요약 2)\n"
-                        "• (핵심 요약 3)\n\n"
-                        "규칙:\n"
-                        "1) 정확히 3개 불릿만 작성\n"
-                        "2) 각 불릿은 18~35자 내외의 짧은 문장\n"
-                        "3) 종목명/숫자/전망/리스크 등 투자 판단 포인트 우선\n"
-                        "4) 서론, 결론, 제목, 번호, 추가 문장 금지\n\n"
+                        "Summarize the following STT transcript into exactly 3 concise Korean bullet points.\n"
+                        "Output format:\n"
+                        "- (summary 1)\n"
+                        "- (summary 2)\n"
+                        "- (summary 3)\n\n"
+                        "Rules:\n"
+                        "1. Return exactly 3 bullets.\n"
+                        "2. Each bullet should be one short sentence.\n"
+                        "3. Prioritize stock names, numbers, price moves, catalysts, and risks.\n"
+                        "4. Do not add a title, numbering, or extra commentary.\n\n"
                         f"Transcript:\n{transcript}"
                     ),
                 },
@@ -139,7 +155,10 @@ async def summarize_transcript_with_llm(transcript: str) -> list[str]:
         parsed_bullets = extract_summary_bullets(summary_text, max_bullets=3)
         if not parsed_bullets:
             logger.warning("LLM summary response was empty or unparsable; falling back to transcript split")
-        return parsed_bullets or fallback_bullets
+            return fallback_bullets
+
+        logger.info("LLM summary generated successfully with model=%s", settings.openai_model)
+        return parsed_bullets
     except Exception:
         logger.exception("LLM summarization failed; falling back to transcript split")
         return fallback_bullets
