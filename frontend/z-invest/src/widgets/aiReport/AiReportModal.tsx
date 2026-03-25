@@ -229,7 +229,18 @@ export default function AiReportModal({
     setIsLoading(true);
     setLoadFailed(false);
 
-    getStockDetailAiReport(stockCode)
+    const loadReport = async () => {
+      const data = await getStockDetailAiReport(stockCode);
+      const annualRevenues = data.growthAnalysis?.annualRevenues ?? [];
+
+      if (annualRevenues.length === 0) {
+        return getStockDetailAiReport(stockCode, true);
+      }
+
+      return data;
+    };
+
+    loadReport()
       .then((data) => {
         if (!cancelled) {
           setReportData(data);
