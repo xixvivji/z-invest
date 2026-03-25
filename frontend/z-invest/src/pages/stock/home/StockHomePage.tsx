@@ -12,7 +12,6 @@ import {
   type StockDetail,
   type StockPrice,
 } from "@/shared/api/stock";
-import { backfillStockMinute } from "@/shared/api/stock-batch";
 import {
   addFavorite,
   getFavorites,
@@ -112,14 +111,11 @@ const chartTypeToInterval = (type: ChartType): StockCandleInterval => {
   }
 };
 
-const minuteChartTypes: ChartType[] = ["1min", "5min", "15min"];
-
 const StockHomePage = () => {
   const { stockCode } = useParams<{ stockCode: string }>();
   const [isFavorite, setIsFavorite] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [chartType, setChartType] = useState<ChartType>("day");
-  const [minuteLoading, setMinuteLoading] = useState(false);
   const [detail, setDetail] = useState<StockDetail | null>(null);
   const [candles, setCandles] = useState<StockCandlesResponse | null>(null);
   const [price, setPrice] = useState<StockPrice | null>(null);
@@ -129,8 +125,6 @@ const StockHomePage = () => {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const isMinuteTab = minuteChartTypes.includes(chartType);
 
   useEffect(() => {
     if (!stockCode) {
@@ -264,27 +258,6 @@ const StockHomePage = () => {
       .catch(() => setCandles(null));
   }, [stockCode, chartType]);
 
-  const handleBackfillMinute = async () => {
-    if (!stockCode) return;
-
-    setMinuteLoading(true);
-
-    try {
-      await backfillStockMinute(stockCode);
-      const candlesData = await getStockCandles(
-        stockCode,
-        chartTypeToInterval(chartType),
-        30,
-      );
-      setCandles(candlesData);
-      alert("분봉 데이터가 갱신되었습니다.");
-    } catch {
-      alert("분봉 데이터 갱신에 실패했습니다.");
-    } finally {
-      setMinuteLoading(false);
-    }
-  };
-
   return (
     <div className="mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden bg-white">
       <Header
@@ -369,18 +342,6 @@ const StockHomePage = () => {
           <>
             <StockPriceSection price={price ?? undefined} />
             <ChartTabs value={chartType} onChange={setChartType} />
-            {isMinuteTab ? (
-              <div className="mb-1 flex justify-end px-4">
-                <button
-                  type="button"
-                  className="rounded bg-secondary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
-                  onClick={handleBackfillMinute}
-                  disabled={minuteLoading}
-                >
-                  {minuteLoading ? "분봉 갱신 중..." : "분봉 갱신"}
-                </button>
-              </div>
-            ) : null}
             <StockChart type={chartType} candles={candles?.candles ?? []} />
             <AiReportSummary
               stockCode={detail.code}
