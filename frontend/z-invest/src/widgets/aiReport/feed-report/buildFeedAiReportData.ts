@@ -46,13 +46,6 @@ function buildCtaText(
   stockCode?: string,
   stockLabel?: string,
 ) {
-  const normalizedStockName =
-    stockName?.trim() ||
-    stockLabel?.split(" (")[0]?.trim() ||
-    stockCode?.trim() ||
-    samsungFeedAiReportMock.stockLabel.split(" (")[0]?.trim() ||
-    "이 종목";
-
   return "AI 리포트";
 }
 

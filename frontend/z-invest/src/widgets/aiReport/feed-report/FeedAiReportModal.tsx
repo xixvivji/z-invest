@@ -83,16 +83,6 @@ function getIndicatorIcon(item: AiIndicatorCard) {
   return { svg: UpIconRaw, alt: "up", className: "h-4 w-4 text-[#A855F7]" };
 }
 
-function getInvestCtaText(data: FeedAiReportData) {
-  const stockNameFromLabel = data.stockLabel.split(" (")[0]?.trim();
-  const stockNameFromCta = data.ctaText
-    .replace("종목 리포트 보러가기", "")
-    .replace("소액 투자하기", "")
-    .trim();
-  const stockName = stockNameFromLabel || stockNameFromCta || "이 종목";
-
-  return `${stockName} 종목 리포트 보러가기`;
-}
 
 export default function FeedAiReportModal({
   open,
@@ -101,7 +91,6 @@ export default function FeedAiReportModal({
   onInvestClick,
 }: FeedAiReportModalProps) {
   const SHEET_HEIGHT_VH = 88;
-  const investCtaText = getInvestCtaText(data);
   const startY = useRef(0);
   const startOffset = useRef(0);
   const [sheetOffset, setSheetOffset] = useState(0);
