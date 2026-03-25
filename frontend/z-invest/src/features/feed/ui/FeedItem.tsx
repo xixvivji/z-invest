@@ -13,7 +13,6 @@ import {
 import { buildFeedAiReportData, FeedAiReportModal } from "@/widgets/aiReport/feed-report";
 import { Button } from "@/shared/ui/button";
 import { toggleShortformLike, increaseShortformView } from "@/shared/api/shortform";
-import { followUser, unfollowUser } from "@/shared/api/profile";
 
 interface FeedItemProps {
   id: string;
@@ -80,7 +79,6 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
   const [likeCount, setLikeCount] = useState(likeCountProp);
   const [playbackMuted, setPlaybackMuted] = useState(preferredMuted);
   const [isPlaybackPaused, setIsPlaybackPaused] = useState(false);
-  const [isFollowSubmitting, setIsFollowSubmitting] = useState(false);
   const [playbackIndicator, setPlaybackIndicator] = useState<
     "play" | "pause" | null
   >(null);
@@ -213,28 +211,14 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
     onMutedChange(nextMuted);
   };
 
-  const handleFollowToggle = async (event: MouseEvent<HTMLElement>) => {
+  const handleProfileClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
 
-    if (!uploaderAppUserId || isFollowSubmitting) {
+    if (!uploaderAppUserId) {
       return;
     }
 
-    try {
-      setIsFollowSubmitting(true);
-      if (isFollowed) {
-        await unfollowUser(uploaderAppUserId);
-        setIsFollowed(false);
-        return;
-      }
-
-      await followUser(uploaderAppUserId);
-      setIsFollowed(true);
-    } catch (error) {
-      console.error("Failed to toggle follow", error);
-    } finally {
-      setIsFollowSubmitting(false);
-    }
+    navigate(`/profile/user?appUserId=${uploaderAppUserId}`);
   };
 
 
@@ -372,7 +356,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
         <div className="relative mb-2">
           <button
             type="button"
-            onClick={handleFollowToggle}
+            onClick={handleProfileClick}
             className={`h-12 w-12 overflow-hidden rounded-full border-2 shadow-lg ${
               isFollowed ? "border-secondary" : "border-primary-2"
             }`}
@@ -389,30 +373,15 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
               </div>
             )}
           </button>
-          <button
-            onClick={handleFollowToggle}
-            disabled={isFollowSubmitting}
-            className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 transition-transform active:scale-95"
-          >
-            <div
-              className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                isFollowed
-                  ? "border-secondary bg-secondary"
-                  : "border-primary-1 bg-primary-1"
-              }`}
-            >
-              {isFollowed ? (
+          {isFollowed && (
+            <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2">
+              <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-secondary bg-secondary">
                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M6 12.5L10 16.5L18 8.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
-              ) : (
-                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 6V18" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                  <path d="M6 12H18" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-              )}
+              </div>
             </div>
-          </button>
+          )}
         </div>
 
         <div className="flex flex-col items-center">
