@@ -16,7 +16,7 @@ export interface AiRiskNewsItem {
   title: string;
   source: string;
   publishedAt: string;
-  tone: "positive" | "negative";
+  tone: "positive" | "negative" | "neutral";
   url?: string;
 }
 
