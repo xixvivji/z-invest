@@ -1,10 +1,14 @@
-import { useEffect, useState, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import bankAddressIcon from "@/shared/assets/icons/bank_address.svg";
 import sendIcon from "@/shared/assets/icons/Send.svg";
 import { useProfileHomeData } from "@/pages/profile/home/model/useProfileHomeData";
 import { deleteShortform } from "@/shared/api/shortform";
+import {
+  getProfileImagePresignedUrl,
+  updateMyProfile,
+} from "@/shared/api/profile";
 import FeedCard from "@/shared/ui/feed-card/FeedCard";
 
 type TabId = "mine" | "liked";
@@ -64,6 +68,8 @@ const ProfileHomePage = () => {
   const [isAccountTransitioning, setIsAccountTransitioning] = useState(false);
   const [badgeTingle, setBadgeTingle] = useState(false);
   const [benefitBtnTingle, setBenefitBtnTingle] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
   const {
     profile,
     profileLoading,
@@ -222,6 +228,36 @@ const ProfileHomePage = () => {
     });
   };
 
+  const handleProfileImageClick = () => {
+    profileImageInputRef.current?.click();
+  };
+
+  const handleProfileImageChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file || isUploadingImage) return;
+    event.target.value = "";
+
+    setIsUploadingImage(true);
+    try {
+      const contentType = file.type || "image/jpeg";
+      const presignRes = await getProfileImagePresignedUrl(file.name, contentType);
+      const { presignedPutUrl, s3Key } = presignRes.data;
+      await fetch(presignedPutUrl, {
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        body: file,
+      });
+      await updateMyProfile({ name: profile?.name ?? "", profileImageKey: s3Key });
+      window.location.reload();
+    } catch (e) {
+      console.error("프로필 사진 변경 실패", e);
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const handleDeleteShortform = async (shortformId: string) => {
     const confirmed = window.confirm("이 숏폼을 삭제할까요?");
     if (!confirmed) {
@@ -250,7 +286,13 @@ const ProfileHomePage = () => {
       <div className="mx-auto max-w-[420px] space-y-7 px-5 py-6">
         <section className="flex flex-col items-center pt-1">
           <div className="relative">
-            <div className="block rounded-full" aria-label="프로필 사진">
+            <button
+              type="button"
+              onClick={handleProfileImageClick}
+              disabled={isUploadingImage}
+              className="block rounded-full focus:outline-none disabled:opacity-60"
+              aria-label="프로필 사진 변경"
+            >
               <div className="h-24 w-24 rounded-full bg-[linear-gradient(135deg,#4C47EE_0%,#B79AF2_100%)] p-[3px] shadow-[0_14px_28px_rgba(76,71,238,0.16)]">
                 <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#d7c8bb]">
                   {profile?.profileImageUrl ? (
@@ -264,7 +306,17 @@ const ProfileHomePage = () => {
                   )}
                 </div>
               </div>
-            </div>
+              <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[16px] text-white shadow-md">
+                +
+              </span>
+            </button>
+            <input
+              ref={profileImageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handleProfileImageChange}
+            />
 
             {/* 수수료 무료 혜택 뱃지 */}
             {profile && profile.feeDiscountCount > 0 && (

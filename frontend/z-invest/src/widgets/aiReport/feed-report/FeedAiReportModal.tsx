@@ -349,7 +349,7 @@ export default function FeedAiReportModal({
             className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[18px] font-semibold text-white shadow-[0_6px_16px_rgba(83,94,207,0.35)]"
           >
             <img src={MoneyIcon} alt="invest" className="h-5 w-5" />
-            <span>소액 투자하기</span>
+            <span>{data.stockLabel} 소액 투자하기</span>
           </button>
         </div>
       </section>
