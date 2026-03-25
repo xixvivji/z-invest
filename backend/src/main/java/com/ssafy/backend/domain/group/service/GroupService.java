@@ -397,7 +397,7 @@ public class GroupService {
     }
 
     @Transactional
-    public GroupMember acceptInvitation(String userKey, Long invitationId) {
+    public void acceptInvitation(String userKey, Long invitationId) {
         GroupInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new IllegalArgumentException("Invitation was not found."));
         Member member = memberRepository.findByUserKey(userKey)
@@ -425,11 +425,12 @@ public class GroupService {
                         .build()
         );
 
+        Long savedGroupId = invitation.getGroup().getId();
         messagingTemplate.convertAndSend(
-                "/topic/group/" + invitation.getGroup().getId() + "/member",
+                "/topic/group/" + savedGroupId + "/member",
                 Map.of(
                         "event", "GROUP_MEMBER_JOINED",
-                        "groupId", invitation.getGroup().getId(),
+                        "groupId", savedGroupId,
                         "userKey", userKey,
                         "userId", member.getUserId()
                 )
@@ -445,10 +446,8 @@ public class GroupService {
                 invitation.getGroup().getLeaderUserKey(),
                 "모임 초대가 수락되었습니다",
                 member.getUserId() + " 님이 " + invitation.getGroup().getGroupName() + " 모임에 참여했습니다.",
-                "/group-account?groupId=" + invitation.getGroup().getId()
+                "/group-account?groupId=" + savedGroupId
         );
-
-        return groupMember;
     }
 
     @Transactional
