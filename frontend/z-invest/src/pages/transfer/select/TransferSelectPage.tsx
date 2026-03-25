@@ -32,7 +32,8 @@ const initialVerificationState: VerificationState = {
 const getErrorMessage = (error: unknown) => {
   if (isAxiosError<ApiResponse<unknown>>(error)) {
     return (
-      error.response?.data?.message ?? "수취인 정보를 확인하지 못했습니다."
+      error.response?.data?.message ??
+      "수취인 확인 중 문제가 발생했습니다."
     );
   }
 
@@ -40,7 +41,7 @@ const getErrorMessage = (error: unknown) => {
     return error.message;
   }
 
-  return "수취인 정보를 확인하지 못했습니다.";
+  return "수취인 확인 중 문제가 발생했습니다.";
 };
 
 const TransferSelectPage = () => {
@@ -52,7 +53,7 @@ const TransferSelectPage = () => {
     transferSetupError,
     reloadTransferSetup,
   } = useTransferSetup();
-  // 출금 계좌 선택 상태
+
   const [selectedAccountNo, setSelectedAccountNo] = useState<string>(
     searchParams.get("accountNo")?.trim() ?? "",
   );
@@ -64,6 +65,7 @@ const TransferSelectPage = () => {
 
   const accounts = transferSetup?.accounts ?? [];
   const recentRecipients = transferSetup?.recentRecipients ?? [];
+
   const selectedAccount = useMemo(() => {
     if (accounts.length === 0) {
       return null;
@@ -75,17 +77,15 @@ const TransferSelectPage = () => {
     );
   }, [accounts, selectedAccountNo]);
 
-  // accounts가 바뀔 때만 초기화 (selectedAccountNo는 의존성에서 제외)
   useEffect(() => {
     if (accounts.length === 0) return;
+
     setSelectedAccountNo((prev) => {
-      // prev가 없거나, 계좌 목록에 없으면 첫 번째 계좌로 초기화
       if (!prev || !accounts.some((account) => account.accountNo === prev)) {
         return accounts[0].accountNo;
       }
       return prev;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accounts]);
 
   useEffect(() => {
@@ -111,7 +111,7 @@ const TransferSelectPage = () => {
       lastVerifiedKeyRef.current = verificationKey;
       setVerificationState({
         loading: false,
-        error: "출금 계좌와 동일한 계좌로는 이체할 수 없습니다.",
+        error: "출금 계좌와 같은 계좌로는 이체할 수 없습니다.",
         result: null,
       });
       return;
@@ -141,7 +141,8 @@ const TransferSelectPage = () => {
         if (!response.data.valid || !response.data.accountHolderName) {
           setVerificationState({
             loading: false,
-            error: "조회된 수취인이 없습니다. 계좌번호를 다시 확인해주세요.",
+            error:
+              "유효한 수취 계좌를 찾지 못했습니다. 계좌번호를 다시 확인해주세요.",
             result: response.data,
           });
           return;
@@ -274,42 +275,43 @@ const TransferSelectPage = () => {
         ) : null}
 
         {!transferSetupLoading && !transferSetupError ? (
-          <button
-            type="button"
-            onClick={() => navigate("/transfer/amount?mode=deposit")}
-            className="mt-4 flex w-full items-start justify-between rounded-[24px] border border-[#DDE7FF] bg-[#F5F8FF] px-5 py-3 text-left shadow-[0_10px_22px_rgba(80,100,248,0.08)] transition active:scale-[0.99]"
-          >
-            <div>
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
-                예수금 충전
-              </p>
-              <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
-                연결된 입출금계좌에서 투자계좌 예수금으로 바로 충전합니다.
-              </p>
-            </div>
-            <span className="mt-1 text-[18px] font-semibold text-[#6A7CFF]">
-              ›
-            </span>
-          </button>
-        ) : null}
+          <>
+            <button
+              type="button"
+              onClick={() => navigate("/transfer/amount?mode=deposit")}
+              className="mt-4 flex w-full items-start justify-between rounded-[24px] border border-[#DDE7FF] bg-[#F5F8FF] px-5 py-3 text-left shadow-[0_10px_22px_rgba(80,100,248,0.08)] transition active:scale-[0.99]"
+            >
+              <div>
+                <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
+                  예수금 충전
+                </p>
+                <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
+                  연결된 입출금계좌에서 투자계좌 예수금으로 바로 충전합니다.
+                </p>
+              </div>
+              <span className="mt-1 text-[18px] font-semibold text-[#6A7CFF]">
+                ›
+              </span>
+            </button>
 
-        {!transferSetupLoading && !transferSetupError ? (
-          <button
-            type="button"
-            onClick={() => navigate("/transfer/amount?mode=withdraw")}
-            className="mt-3 flex w-full items-start justify-between rounded-[24px] border border-[#E6F1EA] bg-[#F6FCF8] px-5 py-3 text-left shadow-[0_10px_22px_rgba(45,201,142,0.08)] transition active:scale-[0.99]"
-          >
-            <div>
-              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
-                예수금 출금하기
-              </p>
-              <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
-                투자계좌에 있는 예수금을 연결된 입출금계좌로 다시 보낼 수 있어요.
-              </p>
-            </div>
-            <span className="mt-1 text-[18px] font-semibold text-secondary">
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => navigate("/transfer/amount?mode=withdraw")}
+              className="mt-3 flex w-full items-start justify-between rounded-[24px] border border-[#E6F1EA] bg-[#F6FCF8] px-5 py-3 text-left shadow-[0_10px_22px_rgba(45,201,142,0.08)] transition active:scale-[0.99]"
+            >
+              <div>
+                <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
+                  예수금 출금하기
+                </p>
+                <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
+                  투자계좌에 있는 예수금을 연결된 입출금계좌로 다시 보낼 수 있어요.
+                </p>
+              </div>
+              <span className="mt-1 text-[18px] font-semibold text-secondary">
+                ›
+              </span>
+            </button>
+          </>
         ) : null}
       </div>
 
@@ -357,7 +359,7 @@ const TransferSelectPage = () => {
                   최근 이체한 계좌가 없습니다.
                 </p>
                 <p className="mt-2 text-[13px] leading-6 text-[#7A8395]">
-                  계좌번호를 직접 입력해 수취인을 조회해보세요.
+                  계좌번호를 직접 입력해서 수취인을 찾아보세요.
                 </p>
               </div>
             ) : (
@@ -390,7 +392,7 @@ const TransferSelectPage = () => {
         ) : accountNoInput.length < ACCOUNT_NUMBER_LENGTH ? (
           <div className="rounded-[24px] border border-[#E9EDF4] bg-[#FAFBFD] px-6 py-6">
             <p className="text-[15px] font-semibold text-[#3A4154]">
-              계좌번호를 모두 입력해주세요.
+              계좌번호를 끝까지 입력해주세요.
             </p>
             <p className="mt-2 text-[13px] text-[#7A8395]">
               현재 {accountNoInput.length}자리 입력되었습니다.
@@ -399,16 +401,16 @@ const TransferSelectPage = () => {
         ) : verificationState.loading ? (
           <div className="rounded-[24px] border border-[#E9EDF4] bg-[#FAFBFD] px-6 py-6">
             <p className="text-[15px] font-semibold text-[#3A4154]">
-              수취인을 확인하는 중입니다.
+              수취인을 확인하고 있습니다.
             </p>
             <p className="mt-2 text-[13px] text-[#7A8395]">
-              입력한 계좌번호 {formatAccountNo(accountNoInput)}
+              입력한 계좌번호: {formatAccountNo(accountNoInput)}
             </p>
           </div>
         ) : verificationState.error ? (
           <div className="rounded-[24px] border border-[#F2D7D7] bg-[#FFF7F7] px-6 py-6">
             <p className="text-[15px] font-semibold text-[#B34A4A]">
-              수취인을 확인할 수 없습니다.
+              수취인 확인에 실패했습니다.
             </p>
             <p className="mt-2 text-[13px] leading-6 text-[#8C6060]">
               {verificationState.error}
@@ -427,7 +429,7 @@ const TransferSelectPage = () => {
             className="w-full rounded-[24px] border border-[#D7F0E5] bg-[#F5FCF8] px-6 py-5 text-left shadow-[0_12px_24px_rgba(45,201,142,0.08)]"
           >
             <p className="text-[13px] font-semibold text-secondary">
-              조회된 수취인
+              확인된 수취인
             </p>
             <p className="mt-3 text-[20px] font-extrabold text-[#1F2435]">
               {verifiedRecipient.accountHolderName}
@@ -443,7 +445,7 @@ const TransferSelectPage = () => {
         ) : (
           <div className="rounded-[24px] border border-[#F2D7D7] bg-[#FFF7F7] px-6 py-6">
             <p className="text-[15px] font-semibold text-[#B34A4A]">
-              수취인을 찾지 못했습니다.
+              수취인 정보를 찾지 못했습니다.
             </p>
             <p className="mt-2 text-[13px] leading-6 text-[#8C6060]">
               계좌번호를 다시 확인해주세요.

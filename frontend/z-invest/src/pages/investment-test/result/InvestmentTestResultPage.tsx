@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Header } from "@/widgets/header/Header";
 import { Button } from "@/shared/ui/button";
 import {
@@ -7,10 +7,22 @@ import {
   type InvestmentTestResult,
 } from "@/shared/api/investmentApi";
 
+type RadarAxis = {
+  label: string;
+  angle: number;
+  value: number;
+  labelClassName: string;
+};
+
+const RADAR_CENTER = 160;
+const RADAR_OUTER_RADIUS = 112;
+
 const InvestmentTestResultPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const stateResult = (location.state as { result?: InvestmentTestResult } | null)?.result ?? null;
+  const stateResult =
+    (location.state as { result?: InvestmentTestResult } | null)?.result ?? null;
+
   const [result, setResult] = useState<InvestmentTestResult | null>(stateResult);
   const [loading, setLoading] = useState(!stateResult);
 
@@ -22,102 +34,126 @@ const InvestmentTestResultPage = () => {
         const data = await investmentApi.getMyPropensity();
         if (data) {
           setResult(data);
-        } else {
-          navigate("/investment-test");
         }
       } catch (error) {
-        console.error("결과 조회 실패", error);
+        console.error("투자 성향 결과 조회 실패", error);
       } finally {
         setLoading(false);
       }
     };
+
     void fetchResult();
-  }, []);
+  }, [stateResult]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        분석 중...
+        불러오는 중...
       </div>
     );
-  if (!result)
-    return (
-      <div className="flex h-screen items-center justify-center">
-        결과를 불러올 수 없습니다.
-      </div>
-    );
+  }
 
-  // 백엔드 데이터를 차트용 축 데이터로 변환
-  const radarAxes = [
+  if (!result) {
+    return (
+      <>
+        <Header title="나의 투자 성향" showBackButton={false} />
+        <div className="h-screen overflow-hidden bg-[#F6F6F8]">
+          <div className="mx-auto flex h-full w-full max-w-[480px] flex-col bg-white shadow-xl">
+            <main className="flex flex-1 flex-col justify-center px-6 pb-6 pt-[72px]">
+              <section className="rounded-[28px] border border-[#e7e9f1] bg-[#f8f9fb] px-6 py-8 text-center shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eef1ff] text-[22px] font-extrabold text-primary">
+                  ?
+                </div>
+                <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.03em] text-[#2a2d40]">
+                  투자 성향 결과가 아직 없어요
+                </h2>
+                <p className="mt-3 text-[14px] leading-6 text-[#616779]">
+                  투자 성향 테스트를 완료하면 나만의 투자 페르소나와 성향
+                  점수를 여기에서 바로 확인할 수 있어요.
+                </p>
+              </section>
+
+              <Button
+                width="full"
+                className="mt-6 bg-[#2DC98E] text-white"
+                onClick={() => navigate("/investment-test")}
+              >
+                투자 성향 테스트 하러가기
+              </Button>
+            </main>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const radarAxes: RadarAxis[] = [
     {
-      label: "위험선호",
+      label: "위험 선호",
       angle: -90,
       value: result.riskPreference,
       labelClassName: "left-1/2 top-4 -translate-x-1/2",
     },
     {
-      label: "장기투자",
+      label: "장기 투자",
       angle: -30,
       value: result.longTermInvestment,
       labelClassName: "right-4 top-[28%]",
     },
     {
-      label: "기술친화",
+      label: "기술 친화",
       angle: 30,
       value: result.techAffinity,
       labelClassName: "right-4 bottom-[25%]",
     },
     {
-      label: "배당선호",
+      label: "배당 선호",
       angle: 90,
       value: result.dividendPreference,
       labelClassName: "bottom-4 left-1/2 -translate-x-1/2",
     },
     {
-      label: "시장민감",
+      label: "시장 민감",
       angle: 150,
       value: result.marketSensitivity,
       labelClassName: "left-4 bottom-[25%]",
     },
     {
-      label: "사회공헌",
+      label: "사회 기여",
       angle: 210,
       value: result.socialContribution,
       labelClassName: "left-4 top-[28%]",
     },
   ];
 
-  const radarCenter = 160;
-  const radarOuterRadius = 112;
-
   const polarToPoint = (angle: number, radius: number) => {
     const radian = (Math.PI / 180) * angle;
     return {
-      x: radarCenter + radius * Math.cos(radian),
-      y: radarCenter + radius * Math.sin(radian),
+      x: RADAR_CENTER + radius * Math.cos(radian),
+      y: RADAR_CENTER + radius * Math.sin(radian),
     };
   };
 
   const buildRadarPolygon = (radius: number, values?: number[]) => {
     return radarAxes
       .map((axis, index) => {
-        const r = radius * (values ? values[index] : 1);
-        const point = polarToPoint(axis.angle, r);
+        const currentRadius = radius * (values ? values[index] : 1);
+        const point = polarToPoint(axis.angle, currentRadius);
         return `${point.x},${point.y}`;
       })
       .join(" ");
   };
 
-  const radarOuterPolygon = buildRadarPolygon(radarOuterRadius);
+  const radarOuterPolygon = buildRadarPolygon(RADAR_OUTER_RADIUS);
   const radarDataPolygon = buildRadarPolygon(
-    radarOuterRadius,
-    radarAxes.map((a) => a.value),
+    RADAR_OUTER_RADIUS,
+    radarAxes.map((axis) => axis.value),
   );
 
   return (
     <>
-      <Header title="나의 투자 페르소나" showBackButton={false} />
-      <div className="h-screen overflow-hidden bg-[#F6F6F8] font-['Manrope',sans-serif]">
+      <Header title="나의 투자 성향" showBackButton={false} />
+      <div className="h-screen overflow-hidden bg-[#F6F6F8]">
         <div className="mx-auto flex h-full w-full max-w-[480px] flex-col bg-white shadow-xl">
           <main className="flex flex-1 flex-col overflow-hidden px-6 pb-4 pt-[72px]">
             <section className="flex flex-col items-center py-2 text-center">
@@ -139,12 +175,12 @@ const InvestmentTestResultPage = () => {
                     strokeWidth="1.5"
                   />
                   {radarAxes.map((axis) => {
-                    const end = polarToPoint(axis.angle, radarOuterRadius);
+                    const end = polarToPoint(axis.angle, RADAR_OUTER_RADIUS);
                     return (
                       <line
                         key={axis.label}
-                        x1={radarCenter}
-                        y1={radarCenter}
+                        x1={RADAR_CENTER}
+                        y1={RADAR_CENTER}
                         x2={end.x}
                         y2={end.y}
                         stroke="#D7DDE7"
