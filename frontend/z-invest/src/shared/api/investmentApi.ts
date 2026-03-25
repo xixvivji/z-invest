@@ -22,8 +22,8 @@ export const investmentApi = {
     return response.data;
   },
 
-  getMyPropensity: async () => {
-    const response = await base.get("/v1/investment-test/me");
-    return response.data;
+  getMyPropensity: async (): Promise<InvestmentTestResult | null> => {
+    const response = await base.get<{ data: InvestmentTestResult | null }>("/v1/investment-test/me");
+    return response.data.data ?? null;
   },
 };
