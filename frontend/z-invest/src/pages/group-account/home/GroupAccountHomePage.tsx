@@ -620,7 +620,7 @@ const GroupAccountHomePage = () => {
                 type="button"
                 width="fit"
                 onClick={() => navigate("/group-account/create")}
-                className="mt-6 h-[46px] rounded-full px-6 text-[15px] shadow-[0_12px_24px_rgba(123,120,223,0.24)]"
+                className="mx-auto mt-6 h-[46px] rounded-full px-6 text-[15px] shadow-[0_12px_24px_rgba(123,120,223,0.24)]"
               >
                 새 모임 만들기
               </Button>
