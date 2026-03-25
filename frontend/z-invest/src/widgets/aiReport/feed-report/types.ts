@@ -22,6 +22,7 @@ export interface AiRiskNewsItem {
 
 export interface FeedAiReportData {
   reportTitle: string;
+  stockName: string;
   stockLabel: string;
   videoSummary: AiVideoSummaryPoint[];
   beginnerAnalysisTitle: string;

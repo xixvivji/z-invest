@@ -1,6 +1,7 @@
 import type { FeedAiReportData } from "./types";
 
 export const loadingFeedAiReportMock: FeedAiReportData = {
+  stockName: "종목",
   reportTitle: "AI 심층 분석 리포트",
   stockLabel: "AI가 종목을 분석 중입니다...",
 
