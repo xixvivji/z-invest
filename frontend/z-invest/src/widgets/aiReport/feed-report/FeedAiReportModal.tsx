@@ -91,7 +91,7 @@ function getInvestCtaText(data: FeedAiReportData) {
     .trim();
   const stockName = stockNameFromLabel || stockNameFromCta || "이 종목";
 
-  return `${stockName} 소액 투자하기`;
+  return `${stockName} 종목 리포트 보러가기`;
 }
 
 export default function FeedAiReportModal({

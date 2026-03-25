@@ -41,6 +41,7 @@ const TransferConfirmPage = () => {
   const [pin, setPin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
 
   const query = readTransferFlowQuery(searchParams);
   const isDepositMode = query.mode === "deposit";
@@ -143,9 +144,13 @@ const TransferConfirmPage = () => {
         })}`,
       );
     } catch (error) {
-      setSubmitError(getErrorMessage(error, isDepositMode));
+      const errorMsg = getErrorMessage(error, isDepositMode);
+      setSubmitError(errorMsg);
       setPin("");
       setIsSubmitting(false);
+      if (errorMsg.includes("한도") || errorMsg.includes("초과")) {
+        setIsLimitModalOpen(true);
+      }
     }
   });
 
@@ -329,6 +334,57 @@ const TransferConfirmPage = () => {
           </Button>
         </section>
       </main>
+
+      {isLimitModalOpen ? (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center px-6">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setIsLimitModalOpen(false)}
+          />
+          <div className="relative w-full max-w-[360px] rounded-[24px] bg-white px-6 pb-6 pt-8 shadow-xl">
+            <h2 className="text-center text-[18px] font-bold text-[#191F28]">
+              이체 한도 초과
+            </h2>
+            <p className="mt-3 text-center text-[14px] leading-6 text-[#6B7684]">
+              {submitError}
+            </p>
+            <p className="mt-1 text-center text-[14px] leading-6 text-[#6B7684]">
+              어떻게 하시겠어요?
+            </p>
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLimitModalOpen(false);
+                  navigate(
+                    `/transfer/amount?${buildTransferSearchParams({
+                      mode: query.mode,
+                      accountNo: query.accountNo,
+                      accountName: query.accountName,
+                      recipientAccountNo: query.recipientAccountNo,
+                      recipientBankName: query.recipientBankName,
+                      recipientName: query.recipientName,
+                    })}`,
+                  );
+                }}
+                className="w-full rounded-[100px] bg-secondary py-4 text-[16px] font-bold text-white"
+              >
+                이체 금액 변경
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLimitModalOpen(false);
+                  navigate("/transfer/select");
+                }}
+                className="w-full rounded-[100px] bg-[#F2F4F7] py-4 text-[16px] font-bold text-[#4E5968]"
+              >
+                처음부터 다시 입력
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {isPinSheetOpen ? (
         <div className="fixed inset-0 z-[100]">
