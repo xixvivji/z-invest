@@ -147,22 +147,22 @@ const ProfileSettingsPage = () => {
           </Link>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-500">계좌</h2>
-          <Link
-            to="/account/settings"
-            className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white px-1 py-1"
-          >
-            <div className="flex items-center gap-3">
-              <SettingsIcon glyph="A" />
-              <div>
-                <p className="font-semibold text-slate-800">계좌 설정</p>
-                <p className="text-xs text-slate-500">이체 한도와 계좌 정보를 관리합니다.</p>
-              </div>
-            </div>
-            <span className="pr-2 text-slate-400">&gt;</span>
-          </Link>
-        </section>
+        {/*<section className="space-y-3">*/}
+        {/*  <h2 className="text-sm font-semibold text-slate-500">계좌</h2>*/}
+        {/*  <Link*/}
+        {/*    to="/account/settings"*/}
+        {/*    className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white px-1 py-1"*/}
+        {/*  >*/}
+        {/*    <div className="flex items-center gap-3">*/}
+        {/*      <SettingsIcon glyph="A" />*/}
+        {/*      <div>*/}
+        {/*        <p className="font-semibold text-slate-800">계좌 설정</p>*/}
+        {/*        <p className="text-xs text-slate-500">이체 한도와 계좌 정보를 관리합니다.</p>*/}
+        {/*      </div>*/}
+        {/*    </div>*/}
+        {/*    <span className="pr-2 text-slate-400">&gt;</span>*/}
+        {/*  </Link>*/}
+        {/*</section>*/}
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-500">알림</h2>
