@@ -89,3 +89,11 @@ export function getInitials(name: string) {
   const trimmed = name.trim();
   return trimmed ? trimmed.slice(0, 2).toUpperCase() : "?";
 }
+
+export function getDaysSince(dateStr: string | null | undefined) {
+  if (!dateStr) return null;
+  const created = new Date(dateStr);
+  const today = new Date();
+  const diff = Math.floor((today.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
+  return diff;
+}
