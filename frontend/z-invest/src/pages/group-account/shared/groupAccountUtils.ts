@@ -90,10 +90,11 @@ export function getInitials(name: string) {
   return trimmed ? trimmed.slice(0, 2).toUpperCase() : "?";
 }
 
-export function getDaysSince(dateStr: string | null | undefined) {
+export function getDaysUntil(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null;
-  const created = new Date(dateStr);
+  const target = new Date(dateStr);
   const today = new Date();
-  const diff = Math.floor((today.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
-  return diff;
+  today.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }

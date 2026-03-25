@@ -14,6 +14,7 @@ export interface GroupAccountSummary {
   stockAccountNumber: string;
   stockAccountName: string;
   groupImageUrl?: string | null;
+  endDate?: string | null;
   cashBalance: number;
   status: string;
   createdAt: string;
