@@ -23,7 +23,7 @@ interface CategoryOption {
 }
 
 const categoryOptions: CategoryOption[] = [
-  { key: "travel", label: "여행", icon: "✈" },
+  { key: "travel", label: "여행", icon: "✈️" },
   { key: "car", label: "자동차", icon: "🚗" },
   { key: "home", label: "주거", icon: "🏠" },
   { key: "gift", label: "선물", icon: "🎁" },

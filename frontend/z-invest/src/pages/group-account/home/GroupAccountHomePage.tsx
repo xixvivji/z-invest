@@ -665,18 +665,6 @@ const GroupAccountHomePage = () => {
                           : "참여 중"}
                       </span>
                     </div>
-                    {currentGroup.leaderUserKey === userKey ? (
-                      <div className="mt-3 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => groupImageInputRef.current?.click()}
-                          disabled={isUpdatingImage}
-                          className="rounded-full bg-white/18 px-3 py-1 text-[12px] font-semibold text-white/90 disabled:opacity-50 border border-white/50"
-                        >
-                          {isUpdatingImage ? "업로드 중..." : "이미지 변경"}
-                        </button>
-                      </div>
-                    ) : null}
 
                     <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
                       모임 계좌
@@ -834,33 +822,35 @@ const GroupAccountHomePage = () => {
                           className="flex min-w-0 flex-col items-center"
                           aria-label={`${member.name} 프로필 보기`}
                         >
-                          <div
-                            className={cn(
-                              "relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#EEF1FF] text-[16px] font-bold text-primary",
-                              isLeader &&
-                                "ring-[3px] ring-primary/80 ring-offset-2 ring-offset-white",
-                            )}
-                          >
-                            {member.avatarUrl ? (
-                              <img
-                                src={member.avatarUrl}
-                                alt={member.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              getInitials(member.name)
-                            )}
+                          <div className="relative">
+                            <div
+                              className={cn(
+                                "flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#EEF1FF] text-[16px] font-bold text-primary",
+                                isLeader &&
+                                  "ring-[3px] ring-primary/80 ring-offset-2 ring-offset-white",
+                              )}
+                            >
+                              {member.avatarUrl ? (
+                                <img
+                                  src={member.avatarUrl}
+                                  alt={member.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                getInitials(member.name)
+                              )}
+                            </div>
                             {isLeader ? (
-                              <span className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
+                              <span className="absolute -bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_6px_14px_rgba(143,136,241,0.28)]">
                                 방장
                               </span>
                             ) : null}
                           </div>
                           <span className="mt-3 truncate text-sm font-semibold text-[#53596D]">
-                            {member.name}
+                            {member.displayName ?? member.name}
                           </span>
                           <span className="mt-1 truncate text-[12px] font-medium text-[#A0A6B6]">
-                            {member.displayName ?? member.userId}
+                            {member.name}
                           </span>
                         </Link>
                       );
@@ -932,7 +922,7 @@ const GroupAccountHomePage = () => {
                 )}
               </section>
 
-              <section className="flex gap-3 px-6 pb-2 pt-12">
+              <section className="flex gap-3 pb-2 pt-12">
                 <Button
                   type="button"
                   width="fit"
@@ -960,7 +950,7 @@ const GroupAccountHomePage = () => {
                   투자 제안하기
                 </Button>
               </section>
-              <section className="px-6 pt-3">
+              <section className="pt-3">
                 <Button
                   type="button"
                   width="full"
@@ -1008,7 +998,7 @@ const GroupAccountHomePage = () => {
         }}
       />
       {fundModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-4 pb-6 pt-20 sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-4 pb-24 pt-20 sm:items-center sm:pb-6">
           <div className="w-full max-w-[420px] rounded-[28px] bg-white px-6 py-6 shadow-[0_24px_48px_rgba(22,26,38,0.24)]">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1023,10 +1013,13 @@ const GroupAccountHomePage = () => {
               <button
                 type="button"
                 onClick={closeFundModal}
-                className="text-[14px] font-semibold text-[#8B90A0] disabled:opacity-40"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F7] text-[#8B90A0] disabled:opacity-40"
                 disabled={isFunding}
+                aria-label="닫기"
               >
-                닫기
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
@@ -1071,7 +1064,7 @@ const GroupAccountHomePage = () => {
                 type="button"
                 width="full"
                 onClick={() => void handleFundSubmit()}
-                className="h-[48px] rounded-full"
+                className="h-[48px] rounded-full bg-primary"
                 disabled={isFunding || !fundAmount.trim()}
               >
                 {isFunding ? "충전 중..." : "충전하기"}
