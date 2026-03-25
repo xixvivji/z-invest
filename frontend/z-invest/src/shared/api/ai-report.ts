@@ -90,7 +90,7 @@ export interface StockDetailAiReportGrowthAnalysisSection {
   drivers: string[];
   annualRevenueTitle: string;
   annualRevenueUnit: string;
-  annualRevenues: StockDetailAiReportAnnualRevenuePoint[];
+  annualRevenues: StockDetailAiReportAnnualRevenuePoint[] | null;
   aiView: string;
 }
 

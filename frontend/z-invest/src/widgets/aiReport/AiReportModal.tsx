@@ -307,7 +307,7 @@ export default function AiReportModal({
     ...report.peerComparisons.map((item) => Math.abs(item.value)),
     1,
   );
-  const annualRevenuePoints = report.growthAnalysis.annualRevenues;
+  const annualRevenuePoints = report.growthAnalysis.annualRevenues ?? [];
   const maxAnnualRevenue = Math.max(
     ...annualRevenuePoints.map((item) => item.revenue),
     1,
