@@ -101,8 +101,38 @@ const InvestmentTest1Page = () => {
     }
   };
 
+  const getPersona = (s: Record<Axis, number[]>): { name: string; description: string } => {
+    const avg = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b) / arr.length : 0.5;
+    const r = avg(s.risk);
+    const l = avg(s.longTerm);
+    const t = avg(s.tech);
+    const d = avg(s.dividend);
+    const m = avg(s.market);
+    const sc = avg(s.social);
+
+    const candidates = [
+      { name: "혁신 기술 탐험가",     score: r * 0.5 + t * 0.5,
+        description: "새로운 기술과 트렌드에 빠르게 반응하며 고위험·고수익을 추구하는 도전적인 투자자입니다." },
+      { name: "단기 차익 트레이더",   score: r * 0.45 + m * 0.45 + (1 - l) * 0.1,
+        description: "시장 흐름을 예민하게 읽고 빠른 매매로 단기 차익을 실현하는 민첩한 투자자입니다." },
+      { name: "장기 성장 추구자",     score: l * 0.6 + (1 - d) * 0.4,
+        description: "기업의 장기적 성장 가능성을 믿고 꾸준히 보유하며 복리 효과를 노리는 투자자입니다." },
+      { name: "안정적 배당 투자자",   score: d * 0.6 + (1 - r) * 0.4,
+        description: "꾸준한 배당 수익과 낮은 변동성을 선호하며 현금흐름을 중시하는 안정 지향 투자자입니다." },
+      { name: "냉철한 데이터 분석가", score: m * 0.5 + (1 - r) * 0.3 + (1 - t) * 0.2,
+        description: "데이터에 기반한 철저한 분석을 통해 위험을 최소화하고 안정적인 수익을 추구하는 투자자입니다." },
+      { name: "ESG 가치 투자자",      score: sc * 0.5 + l * 0.3 + (1 - r) * 0.2,
+        description: "수익보다 사회적 가치를 중시하며, 지속 가능한 기업에 투자하는 신념형 투자자입니다." },
+      { name: "균형 잡힌 투자자",     score: 0.4,
+        description: "특정 스타일에 치우치지 않고 다양한 전략을 유연하게 활용하는 올라운드 투자자입니다." },
+    ];
+
+    return candidates.reduce((best, p) => p.score > best.score ? p : best);
+  };
+
   const submitResults = async (finalScores: Record<Axis, number[]>) => {
     const avg = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b) / arr.length : 0.5;
+    const persona = getPersona(finalScores);
 
     const result = {
       riskPreference: avg(finalScores.risk),
@@ -111,8 +141,8 @@ const InvestmentTest1Page = () => {
       dividendPreference: avg(finalScores.dividend),
       marketSensitivity: avg(finalScores.market),
       socialContribution: avg(finalScores.social),
-      personaName: "냉철한 데이터 분석가",
-      personaDescription: "데이터에 기반한 철저한 분석을 통해 위험을 최소화하고 안정적인 수익을 추구하는 스타일입니다."
+      personaName: persona.name,
+      personaDescription: persona.description,
     };
 
     try {
