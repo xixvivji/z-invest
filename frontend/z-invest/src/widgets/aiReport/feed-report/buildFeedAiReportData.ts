@@ -41,11 +41,7 @@ function buildStockLabel(stockName?: string, stockCode?: string) {
   return samsungFeedAiReportMock.stockLabel;
 }
 
-function buildCtaText(
-  stockName?: string,
-  stockCode?: string,
-  stockLabel?: string,
-) {
+function buildCtaText() {
   return "AI 리포트";
 }
 
@@ -84,6 +80,6 @@ export function buildFeedAiReportData({
       reportData?.riskNews && reportData.riskNews.length > 0
         ? reportData.riskNews
         : samsungFeedAiReportMock.riskNews,
-    ctaText: buildCtaText(stockName, stockCode, reportData?.stockLabel),
+    ctaText: buildCtaText(),
   };
 }
