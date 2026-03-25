@@ -810,13 +810,38 @@ public class GroupService {
             Member invitee = memberRepository.findByUserId(inviteeUserId)
                     .orElseThrow(() -> new IllegalArgumentException("Invitee member was not found: " + inviteeUserId));
 
-            invitationRepository.save(
+            GroupInvitation invitation = invitationRepository.save(
                     GroupInvitation.builder()
                             .group(group)
                             .inviteeUserId(invitee.getUserId())
                             .status(InvitationStatus.PENDING)
                             .build()
             );
+
+            sendWsAfterCommit(
+                    "/topic/group/" + group.getId() + "/invite",
+                    Map.of(
+                            "event", "GROUP_INVITATION_CREATED",
+                            "groupId", group.getId(),
+                            "invitationId", invitation.getId(),
+                            "inviteeUserId", invitee.getUserId()
+                    )
+            );
+
+            runAfterCommit(() -> {
+                sendUserNotification(
+                        invitee.getUserKey(),
+                        "GROUP_INVITATION_RECEIVED",
+                        "모임 초대가 도착했어요",
+                        group.getGroupName() + " 모임에 초대되었어요."
+                );
+                pushNotificationService.sendGroupNotificationToUserKey(
+                        invitee.getUserKey(),
+                        "모임 초대가 도착했어요",
+                        group.getGroupName() + " 모임에 초대되었어요.",
+                        "/group-account/list"
+                );
+            });
         }
     }
 
@@ -1023,6 +1048,19 @@ public class GroupService {
             });
         } else {
             messagingTemplate.convertAndSend(destination, payload);
+        }
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
         }
     }
 }
