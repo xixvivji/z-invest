@@ -705,7 +705,7 @@ const StockBuySellPage = () => {
           onClose={() => setIsTradeReportOpen(false)}
           onConfirm={handleSubmitTrade}
           submitting={isSubmitting}
-          confirmDisabled={!canSubmit || tradeReportLoading}
+          confirmDisabled={!canSubmit}
         />
       ) : null}
 
