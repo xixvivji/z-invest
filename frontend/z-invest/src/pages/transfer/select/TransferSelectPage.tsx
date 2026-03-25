@@ -292,6 +292,26 @@ const TransferSelectPage = () => {
             </span>
           </button>
         ) : null}
+
+        {!transferSetupLoading && !transferSetupError ? (
+          <button
+            type="button"
+            onClick={() => navigate("/transfer/amount?mode=withdraw")}
+            className="mt-3 flex w-full items-start justify-between rounded-[24px] border border-[#E6F1EA] bg-[#F6FCF8] px-5 py-3 text-left shadow-[0_10px_22px_rgba(45,201,142,0.08)] transition active:scale-[0.99]"
+          >
+            <div>
+              <p className="text-[18px] font-extrabold tracking-[-0.03em] text-[#202435]">
+                ?ÑŠì˜„æ€¨ê¾©ì¥– ì¶œê¸ˆí•˜ê¸°
+              </p>
+              <p className="mt-2 text-[13px] leading-6 text-[#6A7590]">
+                ?ÑŠì˜„æ€¨ê¾©ì¥– ì˜ˆìˆ˜ê¸ˆì„ ì—°ê²°ëœ ìž…ì¶œê¸ˆê³„ì¢Œë¡œ ëŒë ¤ë³´ëƒ…ë‹ˆë‹¤.
+              </p>
+            </div>
+            <span className="mt-1 text-[18px] font-semibold text-secondary">
+              ??
+            </span>
+          </button>
+        ) : null}
       </div>
 
       <div className="px-6 py-6">

@@ -1,27 +1,35 @@
 import { isAxiosError } from "axios";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/shared/ui/button/Button";
 import {
   buildTransferSearchParams,
   formatAccountNo,
   formatNumber,
   readTransferFlowQuery,
 } from "@/pages/transfer/shared/transferUtils";
-import { depositInvestmentCash } from "@/shared/api/invest-account";
+import {
+  depositInvestmentCash,
+  withdrawInvestmentCash,
+} from "@/shared/api/invest-account";
 import { executeTransfer } from "@/shared/api/transfers";
 import type { ApiResponse } from "@/shared/type/api";
+import { Button } from "@/shared/ui/button/Button";
 
 const PIN_LENGTH = 4;
 const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-const getErrorMessage = (error: unknown, isDepositMode: boolean) => {
+const getErrorMessage = (
+  error: unknown,
+  mode: "deposit" | "withdraw" | "transfer",
+) => {
   if (isAxiosError<ApiResponse<unknown>>(error)) {
     return (
       error.response?.data?.message ??
-      (isDepositMode
-        ? "예수금 충전을 처리하지 못했습니다."
-        : "이체를 처리하지 못했습니다.")
+      (mode === "deposit"
+        ? "예수금 충전에 실패했습니다."
+        : mode === "withdraw"
+          ? "예수금 출금에 실패했습니다."
+          : "이체에 실패했습니다.")
     );
   }
 
@@ -29,9 +37,15 @@ const getErrorMessage = (error: unknown, isDepositMode: boolean) => {
     return error.message;
   }
 
-  return isDepositMode
-    ? "예수금 충전을 처리하지 못했습니다."
-    : "이체를 처리하지 못했습니다.";
+  if (mode === "deposit") {
+    return "예수금 충전에 실패했습니다.";
+  }
+
+  if (mode === "withdraw") {
+    return "예수금 출금에 실패했습니다.";
+  }
+
+  return "이체에 실패했습니다.";
 };
 
 const TransferConfirmPage = () => {
@@ -45,7 +59,10 @@ const TransferConfirmPage = () => {
 
   const query = readTransferFlowQuery(searchParams);
   const isDepositMode = query.mode === "deposit";
-  const hasRequiredData = isDepositMode
+  const isWithdrawMode = query.mode === "withdraw";
+  const isInvestmentTransferMode = isDepositMode || isWithdrawMode;
+
+  const hasRequiredData = isInvestmentTransferMode
     ? Boolean(query.accountNo) &&
       Boolean(query.recipientAccountNo) &&
       Boolean(query.recipientName) &&
@@ -55,21 +72,42 @@ const TransferConfirmPage = () => {
       Boolean(query.recipientName) &&
       Boolean(query.recipientBankName) &&
       query.amount > 0;
+
   const pinDots = Array.from(
     { length: PIN_LENGTH },
     (_, idx) => idx < pin.length,
   );
-  const recipientBankName = query.recipientBankName || "투자 계좌";
-  const heading = isDepositMode ? "예수금을 충전할까요?" : "이체할까요?";
-  const recipientLabel = isDepositMode ? "충전 계좌" : "받는 분";
-  const amountLabel = isDepositMode ? "충전 금액" : "보낼 금액";
+
+  const recipientBankName = query.recipientBankName || "입출금 계좌";
+  const heading = isDepositMode
+    ? "예수금 충전 확인"
+    : isWithdrawMode
+      ? "예수금 출금 확인"
+      : "이체 확인";
+  const recipientLabel = isDepositMode
+    ? "충전 대상"
+    : isWithdrawMode
+      ? "입금 계좌"
+      : "받는 계좌";
+  const amountLabel = isDepositMode
+    ? "충전 금액"
+    : isWithdrawMode
+      ? "출금 금액"
+      : "이체 금액";
+  const sourceLabel = isDepositMode
+    ? "출금 계좌"
+    : isWithdrawMode
+      ? "출금 투자계좌"
+      : "출금 계좌";
   const submitDescription = isDepositMode
     ? "비밀번호 4자리를 입력하면 예수금이 충전됩니다."
     : "비밀번호 4자리를 입력하면 이체가 실행됩니다.";
   const submitButtonLabel = isDepositMode ? "충전하기" : "이체하기";
   const submittingMessage = isDepositMode
-    ? "예수금 충전을 처리하는 중입니다."
-    : "이체를 처리하는 중입니다.";
+    ? "예수금 충전을 진행하고 있습니다."
+    : isWithdrawMode
+      ? "예수금 출금을 진행하고 있습니다."
+      : "이체를 진행하고 있습니다.";
 
   useEffect(() => {
     if (!isPinSheetOpen) {
@@ -117,6 +155,31 @@ const TransferConfirmPage = () => {
         return;
       }
 
+      if (isWithdrawMode) {
+        const response = await withdrawInvestmentCash({
+          amount: query.amount,
+          accountPin,
+        });
+        const result = response.data;
+
+        navigate(
+          `/transfer/complete?${buildTransferSearchParams({
+            mode: "withdraw",
+            accountNo: result.investmentAccountNo ?? query.accountNo,
+            accountName: result.investmentAccountName ?? query.accountName,
+            recipientAccountNo:
+              result.linkedCashAccountNo ?? query.recipientAccountNo,
+            recipientBankName: query.recipientBankName || "입출금 계좌",
+            recipientName:
+              result.linkedCashAccountName || query.recipientName,
+            amount: query.amount,
+            cashBalance: result.cashBalance,
+            status: result.status,
+          })}`,
+        );
+        return;
+      }
+
       const response = await executeTransfer({
         withdrawalAccountNo: query.accountNo,
         depositAccountNo: query.recipientAccountNo,
@@ -143,10 +206,16 @@ const TransferConfirmPage = () => {
         })}`,
       );
     } catch (error) {
-      const errorMsg = getErrorMessage(error, isDepositMode);
+      const mode = isDepositMode
+        ? "deposit"
+        : isWithdrawMode
+          ? "withdraw"
+          : "transfer";
+      const errorMsg = getErrorMessage(error, mode);
       setSubmitError(errorMsg);
       setPin("");
       setIsSubmitting(false);
+
       if (errorMsg.includes("한도") || errorMsg.includes("초과")) {
         setIsLimitModalOpen(true);
       }
@@ -208,14 +277,10 @@ const TransferConfirmPage = () => {
       <section className="flex min-h-screen flex-col bg-white px-6 py-10">
         <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
           <p className="text-[16px] font-semibold text-[#252B3B]">
-            {isDepositMode
-              ? "확인할 충전 정보가 없습니다."
-              : "확인할 이체 정보가 없습니다."}
+            필요한 이체 정보를 찾지 못했습니다.
           </p>
           <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
-            {isDepositMode
-              ? "충전 계좌와 금액을 다시 확인해주세요."
-              : "수취인과 금액을 다시 선택해주세요."}
+            계좌와 금액을 다시 선택한 뒤 다시 시도해 주세요.
           </p>
           <Link
             to="/transfer/select"
@@ -288,11 +353,11 @@ const TransferConfirmPage = () => {
 
           <div className="flex items-center justify-between gap-4 py-4">
             <span className="text-base font-medium text-[#8B95A1]">
-              출금 계좌
+              {sourceLabel}
             </span>
             <div className="text-right">
               <span className="block text-base font-medium text-[#4E5968]">
-                {query.accountName || "출금 계좌"}
+                {query.accountName || "계좌"}
               </span>
               <span className="text-[12px] text-[#8B95A1]">
                 {formatAccountNo(query.accountNo)}
@@ -343,13 +408,10 @@ const TransferConfirmPage = () => {
           />
           <div className="relative w-full max-w-[360px] rounded-[24px] bg-white px-6 pb-6 pt-8 shadow-xl">
             <h2 className="text-center text-[18px] font-bold text-[#191F28]">
-              이체 한도 초과
+              한도를 초과했습니다
             </h2>
             <p className="mt-3 text-center text-[14px] leading-6 text-[#6B7684]">
               {submitError}
-            </p>
-            <p className="mt-1 text-center text-[14px] leading-6 text-[#6B7684]">
-              어떻게 하시겠어요?
             </p>
             <div className="mt-6 flex flex-col gap-3">
               <button
@@ -369,7 +431,7 @@ const TransferConfirmPage = () => {
                 }}
                 className="w-full rounded-[100px] bg-secondary py-4 text-[16px] font-bold text-white"
               >
-                이체 금액 변경
+                금액 다시 입력
               </button>
               <button
                 type="button"
@@ -379,7 +441,7 @@ const TransferConfirmPage = () => {
                 }}
                 className="w-full rounded-[100px] bg-[#F2F4F7] py-4 text-[16px] font-bold text-[#4E5968]"
               >
-                처음부터 다시 입력
+                이체 화면으로 이동
               </button>
             </div>
           </div>
@@ -452,7 +514,7 @@ const TransferConfirmPage = () => {
                 onClick={handleBackspace}
                 disabled={isSubmitting}
                 className="flex h-14 items-center justify-center rounded-xl text-[#191F28] transition-colors active:bg-[#F2F4F7] disabled:opacity-40"
-                aria-label="계좌 비밀번호 지우기"
+                aria-label="계좌 비밀번호 삭제"
               >
                 <svg
                   viewBox="0 0 24 24"

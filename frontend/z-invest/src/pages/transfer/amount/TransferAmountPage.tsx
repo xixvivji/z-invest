@@ -15,24 +15,24 @@ import {
 } from "@/shared/api/invest-account";
 import type { ApiResponse } from "@/shared/type/api";
 
-type DepositSetupState = {
+type InvestmentTransferSetupState = {
   data: InvestmentAccountResponse | null;
   loading: boolean;
   error: string | null;
   initialized: boolean;
 };
 
-const initialDepositSetupState: DepositSetupState = {
+const initialInvestmentTransferSetupState: InvestmentTransferSetupState = {
   data: null,
   loading: false,
   error: null,
   initialized: false,
 };
 
-const getDepositErrorMessage = (error: unknown) => {
+const getInvestmentTransferErrorMessage = (error: unknown) => {
   if (isAxiosError<ApiResponse<unknown>>(error)) {
     return (
-      error.response?.data?.message ?? "예수금 충전 정보를 불러오지 못했습니다."
+      error.response?.data?.message ?? "투자계좌 정보를 불러오지 못했습니다."
     );
   }
 
@@ -40,10 +40,10 @@ const getDepositErrorMessage = (error: unknown) => {
     return error.message;
   }
 
-  return "예수금 충전 정보를 불러오지 못했습니다.";
+  return "투자계좌 정보를 불러오지 못했습니다.";
 };
 
-function parseSafe(value: string) {
+const parseSafe = (value: string) => {
   const num = Number(value);
 
   if (Number.isNaN(num) || num < 0) {
@@ -51,7 +51,7 @@ function parseSafe(value: string) {
   }
 
   return Math.floor(num);
-}
+};
 
 const TransferAmountPage = () => {
   const navigate = useNavigate();
@@ -64,17 +64,18 @@ const TransferAmountPage = () => {
   } = useTransferSetup();
   const query = readTransferFlowQuery(searchParams);
   const isDepositMode = query.mode === "deposit";
+  const isWithdrawMode = query.mode === "withdraw";
+  const isInvestmentTransferMode = isDepositMode || isWithdrawMode;
   const [amount, setAmount] = useState(query.amount);
-  const [depositSetupState, setDepositSetupState] = useState(
-    initialDepositSetupState,
-  );
+  const [investmentTransferSetupState, setInvestmentTransferSetupState] =
+    useState(initialInvestmentTransferSetupState);
 
-  const loadDepositSetup = useCallback(async () => {
-    if (!isDepositMode) {
+  const loadInvestmentTransferSetup = useCallback(async () => {
+    if (!isInvestmentTransferMode) {
       return;
     }
 
-    setDepositSetupState((current) => ({
+    setInvestmentTransferSetupState((current) => ({
       ...current,
       loading: true,
       error: null,
@@ -83,40 +84,38 @@ const TransferAmountPage = () => {
     try {
       const response = await getInvestmentAccount();
 
-      setDepositSetupState({
+      setInvestmentTransferSetupState({
         data: response.data,
         loading: false,
         error: null,
         initialized: true,
       });
     } catch (error) {
-      setDepositSetupState({
+      setInvestmentTransferSetupState({
         data: null,
         loading: false,
-        error: getDepositErrorMessage(error),
+        error: getInvestmentTransferErrorMessage(error),
         initialized: true,
       });
     }
-  }, [isDepositMode]);
+  }, [isInvestmentTransferMode]);
 
   useEffect(() => {
-    if (!isDepositMode) {
+    if (!isInvestmentTransferMode) {
       return;
     }
 
-    (async () => {
-      await loadDepositSetup();
-    })();
-  }, [isDepositMode, loadDepositSetup]);
+    void loadInvestmentTransferSetup();
+  }, [isInvestmentTransferMode, loadInvestmentTransferSetup]);
 
   const linkedAccount = useMemo(() => {
-    if (!isDepositMode) {
+    if (!isInvestmentTransferMode) {
       return null;
     }
 
     const accounts = transferSetup?.accounts ?? [];
     const linkedCashAccountNo =
-      depositSetupState.data?.linkedCashAccountNo?.trim() ?? "";
+      investmentTransferSetupState.data?.linkedCashAccountNo?.trim() ?? "";
 
     if (!linkedCashAccountNo) {
       return null;
@@ -126,15 +125,15 @@ const TransferAmountPage = () => {
       accounts.find((item) => item.accountNo === linkedCashAccountNo) ?? null
     );
   }, [
-    depositSetupState.data?.linkedCashAccountNo,
-    isDepositMode,
+    investmentTransferSetupState.data?.linkedCashAccountNo,
+    isInvestmentTransferMode,
     transferSetup?.accounts,
   ]);
 
   const account = useMemo(() => {
     if (isDepositMode) {
       const linkedCashAccountNo =
-        depositSetupState.data?.linkedCashAccountNo?.trim() ?? "";
+        investmentTransferSetupState.data?.linkedCashAccountNo?.trim() ?? "";
 
       if (!linkedCashAccountNo) {
         return null;
@@ -143,10 +142,27 @@ const TransferAmountPage = () => {
       return {
         accountNo: linkedCashAccountNo,
         accountName:
-          depositSetupState.data?.linkedCashAccountName?.trim() ||
+          investmentTransferSetupState.data?.linkedCashAccountName?.trim() ||
           linkedAccount?.accountName ||
-          "연결 입출금계좌",
+          "입출금 계좌",
         balance: linkedAccount?.balance ?? 0,
+      };
+    }
+
+    if (isWithdrawMode) {
+      const investmentAccountNo =
+        investmentTransferSetupState.data?.investmentAccountNo?.trim() ?? "";
+
+      if (!investmentAccountNo) {
+        return null;
+      }
+
+      return {
+        accountNo: investmentAccountNo,
+        accountName:
+          investmentTransferSetupState.data?.investmentAccountName?.trim() ||
+          "투자 계좌",
+        balance: investmentTransferSetupState.data?.cashBalance ?? 0,
       };
     }
 
@@ -158,44 +174,65 @@ const TransferAmountPage = () => {
 
     return accounts.find((item) => item.accountNo === query.accountNo) ?? null;
   }, [
-    depositSetupState.data?.linkedCashAccountName,
-    depositSetupState.data?.linkedCashAccountNo,
+    investmentTransferSetupState.data?.cashBalance,
+    investmentTransferSetupState.data?.investmentAccountName,
+    investmentTransferSetupState.data?.investmentAccountNo,
+    investmentTransferSetupState.data?.linkedCashAccountName,
+    investmentTransferSetupState.data?.linkedCashAccountNo,
     isDepositMode,
+    isWithdrawMode,
     linkedAccount,
     query.accountNo,
     transferSetup?.accounts,
   ]);
 
-  const recipient = useMemo(
-    () =>
-      isDepositMode
-        ? {
-            accountNo:
-              depositSetupState.data?.investmentAccountNo?.trim() ?? "",
-            bankName: "투자 계좌",
-            name:
-              depositSetupState.data?.investmentAccountName?.trim() ||
-              "투자 계좌",
-            cashBalance: depositSetupState.data?.cashBalance ?? 0,
-          }
-        : {
-            accountNo: query.recipientAccountNo,
-            bankName: query.recipientBankName,
-            name: query.recipientName,
-            cashBalance: 0,
-          },
-    [
-      depositSetupState.data?.cashBalance,
-      depositSetupState.data?.investmentAccountName,
-      depositSetupState.data?.investmentAccountNo,
-      isDepositMode,
-      query.recipientAccountNo,
-      query.recipientBankName,
-      query.recipientName,
-    ],
-  );
+  const recipient = useMemo(() => {
+    if (isDepositMode) {
+      return {
+        accountNo:
+          investmentTransferSetupState.data?.investmentAccountNo?.trim() ?? "",
+        bankName: "투자 계좌",
+        name:
+          investmentTransferSetupState.data?.investmentAccountName?.trim() ||
+          "투자 계좌",
+        cashBalance: investmentTransferSetupState.data?.cashBalance ?? 0,
+      };
+    }
 
-  const hasRecipient = isDepositMode
+    if (isWithdrawMode) {
+      return {
+        accountNo:
+          investmentTransferSetupState.data?.linkedCashAccountNo?.trim() ?? "",
+        bankName: "입출금 계좌",
+        name:
+          investmentTransferSetupState.data?.linkedCashAccountName?.trim() ||
+          linkedAccount?.accountName ||
+          "입출금 계좌",
+        cashBalance: investmentTransferSetupState.data?.cashBalance ?? 0,
+      };
+    }
+
+    return {
+      accountNo: query.recipientAccountNo,
+      bankName: query.recipientBankName,
+      name: query.recipientName,
+      cashBalance: 0,
+    };
+  }, [
+    investmentTransferSetupState.data?.cashBalance,
+    investmentTransferSetupState.data?.investmentAccountName,
+    investmentTransferSetupState.data?.investmentAccountNo,
+    investmentTransferSetupState.data?.linkedCashAccountName,
+    investmentTransferSetupState.data?.linkedCashAccountNo,
+    isDepositMode,
+    isWithdrawMode,
+    linkedAccount,
+    query.recipientAccountNo,
+    query.recipientBankName,
+    query.recipientName,
+  ]);
+
+  const hasRecipient = isInvestmentTransferMode
     ? Boolean(recipient.accountNo) && Boolean(recipient.name)
     : Boolean(query.recipientAccountNo) &&
       Boolean(query.recipientBankName) &&
@@ -203,16 +240,18 @@ const TransferAmountPage = () => {
 
   const isPageLoading =
     transferSetupLoading ||
-    (isDepositMode &&
-      (!depositSetupState.initialized || depositSetupState.loading));
+    (isInvestmentTransferMode &&
+      (!investmentTransferSetupState.initialized ||
+        investmentTransferSetupState.loading));
   const pageError =
-    transferSetupError || (isDepositMode ? depositSetupState.error : null);
+    transferSetupError ||
+    (isInvestmentTransferMode ? investmentTransferSetupState.error : null);
   const isLinkedAccountUnavailable =
-    isDepositMode &&
-    depositSetupState.initialized &&
+    isInvestmentTransferMode &&
+    investmentTransferSetupState.initialized &&
     !transferSetupLoading &&
     !transferSetupError &&
-    Boolean(depositSetupState.data?.linkedCashAccountNo) &&
+    Boolean(investmentTransferSetupState.data?.linkedCashAccountNo) &&
     !linkedAccount;
   const canSubmit =
     Boolean(account) &&
@@ -223,7 +262,38 @@ const TransferAmountPage = () => {
     () => (amount > 0 ? formatNumber(amount) : ""),
     [amount],
   );
-  const amountLabel = isDepositMode ? "충전할 금액" : "보낼 금액";
+
+  const amountLabel = useMemo(() => {
+    if (isDepositMode) {
+      return "충전할 금액";
+    }
+
+    if (isWithdrawMode) {
+      return "출금할 금액";
+    }
+
+    return "보낼 금액";
+  }, [isDepositMode, isWithdrawMode]);
+
+  const sourceLabel = useMemo(() => {
+    if (isDepositMode) {
+      return "출금할 입출금 계좌";
+    }
+
+    if (isWithdrawMode) {
+      return "출금할 투자 계좌";
+    }
+
+    return "출금 계좌";
+  }, [isDepositMode, isWithdrawMode]);
+
+  const handleRetry = () => {
+    void reloadTransferSetup();
+
+    if (isInvestmentTransferMode) {
+      void loadInvestmentTransferSetup();
+    }
+  };
 
   const appendDigit = (token: string) => {
     setAmount((prev) => {
@@ -245,14 +315,6 @@ const TransferAmountPage = () => {
     setAmount((prev) => Math.floor(prev / 10));
   };
 
-  const handleRetry = () => {
-    void reloadTransferSetup();
-
-    if (isDepositMode) {
-      void loadDepositSetup();
-    }
-  };
-
   const handleNext = () => {
     if (!account || !hasRecipient || !canSubmit) {
       return;
@@ -260,14 +322,20 @@ const TransferAmountPage = () => {
 
     navigate(
       `/transfer/confirm?${buildTransferSearchParams({
-        mode: isDepositMode ? "deposit" : "transfer",
+        mode: isDepositMode
+          ? "deposit"
+          : isWithdrawMode
+            ? "withdraw"
+            : "transfer",
         accountNo: account.accountNo,
         accountName: account.accountName,
         recipientAccountNo: recipient.accountNo,
         recipientBankName: recipient.bankName,
         recipientName: recipient.name,
         amount,
-        cashBalance: isDepositMode ? recipient.cashBalance : undefined,
+        cashBalance: isInvestmentTransferMode
+          ? recipient.cashBalance
+          : undefined,
       })}`,
     );
   };
@@ -287,9 +355,7 @@ const TransferAmountPage = () => {
       <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white px-5 py-8">
         <div className="rounded-[24px] border border-[#F2D7D7] bg-[#FFF7F7] px-5 py-5">
           <p className="text-[16px] font-semibold text-[#B34A4A]">
-            {isDepositMode
-              ? "예수금 충전 정보를 불러오지 못했습니다."
-              : "이체 정보를 불러오지 못했습니다."}
+            정보를 불러오지 못했습니다.
           </p>
           <p className="mt-2 text-[13px] leading-6 text-[#8C6060]">
             {pageError}
@@ -311,10 +377,10 @@ const TransferAmountPage = () => {
       <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white px-5 py-8">
         <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
           <p className="text-[16px] font-semibold text-[#252B3B]">
-            연결된 입출금계좌를 찾지 못했습니다.
+            연결된 입출금 계좌를 찾지 못했습니다.
           </p>
           <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
-            예수금 충전을 위해 연결 계좌 정보를 다시 확인해주세요.
+            계좌 목록을 다시 불러온 뒤 다시 시도해 주세요.
           </p>
           <Link
             to="/transfer/select"
@@ -332,14 +398,10 @@ const TransferAmountPage = () => {
       <section className="flex min-h-[calc(100vh-56px)] flex-col bg-white px-5 py-8">
         <div className="rounded-[24px] border border-[#E5EAF2] bg-[#FAFBFD] px-5 py-5">
           <p className="text-[16px] font-semibold text-[#252B3B]">
-            {isDepositMode
-              ? "예수금 충전 계좌 정보가 없습니다."
-              : "이체 대상 정보가 없습니다."}
+            필요한 계좌 정보를 찾지 못했습니다.
           </p>
           <p className="mt-2 text-[13px] leading-6 text-[#6F7890]">
-            {isDepositMode
-              ? "연결된 투자계좌를 다시 확인해주세요."
-              : "수취인 계좌를 다시 선택해주세요."}
+            계좌를 다시 선택한 뒤 다시 시도해 주세요.
           </p>
           <Link
             to="/transfer/select"
@@ -359,7 +421,9 @@ const TransferAmountPage = () => {
           className={`rounded-[24px] border px-5 py-8 text-center max-[380px]:px-4 max-[380px]:py-5 ${
             isDepositMode
               ? "border-[#DDE7FF] bg-[#F5F8FF]"
-              : "border-[#E5E8F0] bg-secondary/10"
+              : isWithdrawMode
+                ? "border-[#D7F0E5] bg-[#F5FCF8]"
+                : "border-[#E5E8F0] bg-secondary/10"
           }`}
         >
           <p className="text-[22px] font-bold tracking-[-0.04em] text-[#232638] max-[380px]:text-[20px]">
@@ -370,16 +434,20 @@ const TransferAmountPage = () => {
           </p>
           {isDepositMode ? (
             <p className="mt-3 text-[13px] leading-6 text-[#6A7590] max-[380px]:mt-2.5 max-[380px]:text-[12px] max-[380px]:leading-5">
-              연결된 입출금계좌 잔액 안에서 투자계좌 예수금을 충전합니다.
+              선택한 입출금 계좌에서 투자계좌로 예수금을 충전합니다.
+            </p>
+          ) : null}
+          {isWithdrawMode ? (
+            <p className="mt-3 text-[13px] leading-6 text-[#6A7590] max-[380px]:mt-2.5 max-[380px]:text-[12px] max-[380px]:leading-5">
+              투자계좌 예수금을 연결된 입출금 계좌로 출금합니다.
             </p>
           ) : null}
         </div>
       </div>
 
-      {/* 금액 입력 영역을 세로 중앙에 배치 */}
-      <div className="flex flex-col flex-grow justify-center px-5 max-[380px]:px-4">
+      <div className="flex flex-grow flex-col justify-center px-5 max-[380px]:px-4">
         <div className="text-center">
-          <div className="min-h-[80px] max-[380px]:min-h-[60px] flex items-center justify-center">
+          <div className="flex min-h-[80px] items-center justify-center max-[380px]:min-h-[60px]">
             <p
               className={`text-[32px] font-extrabold tracking-[-0.04em] max-[380px]:text-[26px] ${
                 amount > 0 ? "text-[#232638]" : "text-[#C4CBD9]"
@@ -396,7 +464,7 @@ const TransferAmountPage = () => {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-[13px] font-semibold text-[#7C86A0]">
-                {isDepositMode ? "연결 입출금계좌" : "출금 계좌"}
+                {sourceLabel}
               </p>
               <p className="mt-2 text-[15px] font-medium text-[#2C3040] max-[380px]:mt-1.5 max-[380px]:text-[14px]">
                 {account.accountName}
@@ -410,6 +478,7 @@ const TransferAmountPage = () => {
             </p>
           </div>
         </div>
+
         <div className="mb-3 grid grid-cols-4 gap-3 max-[380px]:mb-2 max-[380px]:gap-2">
           <button
             type="button"
@@ -440,6 +509,7 @@ const TransferAmountPage = () => {
             전액
           </button>
         </div>
+
         <div className="grid w-full grid-cols-3 border-t border-[#ECEEF3] pt-2 max-[380px]:pt-1">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"].map(
             (key) => (

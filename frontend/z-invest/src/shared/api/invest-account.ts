@@ -39,3 +39,14 @@ export const depositInvestmentCash = async (
 
   return data;
 };
+
+export const withdrawInvestmentCash = async (
+  payload: InvestmentAccountDepositRequest,
+): Promise<ApiResponse<InvestmentAccountResponse>> => {
+  const { data } = await base.post<ApiResponse<InvestmentAccountResponse>>(
+    `${INVESTMENT_ACCOUNT_ENDPOINT}/withdraw`,
+    payload,
+  );
+
+  return data;
+};
