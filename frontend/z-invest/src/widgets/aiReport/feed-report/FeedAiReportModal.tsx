@@ -52,6 +52,13 @@ function getScoreToneClass(item: AiRiskNewsItem) {
     };
   }
 
+  if (item.tone === "neutral") {
+    return {
+      badge: "bg-[#f1f4f8] text-[#657085]",
+      label: "text-[#657085]",
+    };
+  }
+
   return {
     badge: "bg-[#edf6ef] text-[#2f9a58]",
     label: "text-[#2f9a58]",

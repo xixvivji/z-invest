@@ -43,6 +43,7 @@ from .scoring import (
     clamp_float,
     clamp_int,
     derive_news_category,
+    derive_news_display,
     derive_news_impact,
     descriptive_risk_level,
     normalize_sentiment,
@@ -246,8 +247,6 @@ class ReportService:
 
         news_items = self._load_news(stock_name, request.forceRefresh)
         flow_total = (request.foreignNetBuyQuantity or 0) + (request.institutionNetBuyQuantity or 0)
-        sentiment_sum = sum(sentiment_weight(item.sentiment) * item.impact_score for item in news_items)
-
         stt_video_points = [
             _text(request.sttSummary1),
             _text(request.sttSummary2),
@@ -277,18 +276,7 @@ class ReportService:
             ),
         ]
 
-        risk_news = [
-            RiskNewsItem(
-                score=item.impact_score if normalize_sentiment(item.sentiment) == POSITIVE else -item.impact_score,
-                label="영향력" if normalize_sentiment(item.sentiment) == POSITIVE else "리스크",
-                title=item.title,
-                source=item.source,
-                publishedAt=item.relative_time,
-                tone="positive" if normalize_sentiment(item.sentiment) == POSITIVE else "negative",
-                url=item.url,
-            )
-            for item in news_items[:3]
-        ]
+        risk_news = self._build_risk_news_items(news_items)
 
         response = ShortformReportResponse(
             reportTitle="AI 심층 분석 리포트",
@@ -398,6 +386,15 @@ class ReportService:
             sentiment = str(item.get("sentiment", "")).strip()
             date_text = str(item.get("time", "")).strip()
             category = derive_news_category(title, summary)
+            impact_score = derive_news_impact(
+                stock_name=stock_name,
+                title=title,
+                summary=summary,
+                category=category,
+                date_text=date_text,
+                url=url,
+            )
+            display_score, display_label, display_tone = derive_news_display(sentiment, impact_score)
             processed.append(
                 ProcessedNews(
                     title=title or f"{stock_name} 관련 뉴스",
@@ -409,10 +406,28 @@ class ReportService:
                     date_text=date_text,
                     relative_time=relative_time_label(date_text),
                     category=category,
-                    impact_score=derive_news_impact(sentiment, category, date_text),
+                    impact_score=impact_score,
+                    display_score=display_score,
+                    display_label=display_label,
+                    display_tone=display_tone,
                 )
             )
         return processed
+
+    def _build_risk_news_items(self, news_items: list[ProcessedNews]) -> list[RiskNewsItem]:
+        ranked_items = sorted(news_items, key=lambda item: (abs(item.display_score), item.impact_score), reverse=True)
+        return [
+            RiskNewsItem(
+                score=item.display_score,
+                label=item.display_label,
+                title=item.title,
+                source=item.source,
+                publishedAt=item.relative_time,
+                tone=item.display_tone,
+                url=item.url,
+            )
+            for item in ranked_items[:3]
+        ]
 
     def _trade_risk_score(self, request: TradeGenerateRequest, news_items: list[ProcessedNews]) -> int:
         risk = 42.0
