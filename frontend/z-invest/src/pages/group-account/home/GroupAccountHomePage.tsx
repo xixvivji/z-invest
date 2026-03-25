@@ -814,9 +814,11 @@ const GroupAccountHomePage = () => {
                       const isLeader = member.role === "LEADER";
 
                       return (
-                        <div
+                        <Link
                           key={member.userKey}
+                          to={member.appUserId ? `/profile/user?appUserId=${member.appUserId}` : "#"}
                           className="flex min-w-0 flex-col items-center"
+                          aria-label={`${member.name} 프로필 보기`}
                         >
                           <div
                             className={cn(
@@ -846,7 +848,7 @@ const GroupAccountHomePage = () => {
                           <span className="mt-1 truncate text-[12px] font-medium text-[#A0A6B6]">
                             @{member.userId}
                           </span>
-                        </div>
+                        </Link>
                       );
                     })}
                   </div>
