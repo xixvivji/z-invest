@@ -71,9 +71,9 @@ function ToggleSwitch({ enabled }: { enabled: boolean }) {
 
 const ProfileSettingsPage = () => {
   const [toggleState, setToggleState] = useState<Record<ToggleId, boolean>>({
-    all: true,
-    price: true,
-    group: true,
+    all: false,
+    price: false,
+    group: false,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<ToggleId | null>(null);
