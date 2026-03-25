@@ -555,7 +555,7 @@ const ProfileHomePage = () => {
               </article>
             </Link>
           ) : (
-            <Link to="/investment-test/test" style={{ textDecoration: "none" }}>
+            <Link to="/investment-test" style={{ textDecoration: "none" }}>
               <article className="rounded-[22px] border border-[#e2e3e8] bg-[#f8f9fb] px-4 py-5 shadow-[0_10px_18px_rgba(40,42,59,0.04)]">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#6b67ef] shadow-sm">
