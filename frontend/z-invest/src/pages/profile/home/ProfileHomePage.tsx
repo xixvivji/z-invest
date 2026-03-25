@@ -70,7 +70,6 @@ const ProfileHomePage = () => {
     profileError,
     investmentPropensity,
     investmentPropensityLoading,
-    investmentPropensityInitialized,
     myShortforms,
     myShortformsLoading,
     myShortformsError,
