@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     openai_base_url: str | None = None
     openai_model: str = "gpt-4o-mini"
+    stt_openai_model: str | None = None
     llm_timeout_sec: int = 60
 
     @field_validator("uploads_dir", "output_dir", mode="before")
