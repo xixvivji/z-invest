@@ -3,8 +3,6 @@ import { Link } from "react-router-dom";
 import { getPortfolioDashboard, type PortfolioDashboardResponse } from "@/shared/api/portfolio";
 import { getMyProfile } from "@/shared/api/profile";
 
-type ChartRange = "1일" | "1주" | "1달";
-
 type AllocationItem = {
   label: string;
   percent: number;
@@ -21,12 +19,6 @@ const currencyFormatter = new Intl.NumberFormat("ko-KR", {
   currency: "KRW",
   maximumFractionDigits: 0,
 });
-
-const chartRanges: Array<{ label: ChartRange; apiLabel: "1D" | "1W" | "1M" }> = [
-  { label: "1일", apiLabel: "1D" },
-  { label: "1주", apiLabel: "1W" },
-  { label: "1달", apiLabel: "1M" },
-];
 
 const DONUT_RADIUS = 42;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
@@ -142,29 +134,6 @@ function getGroupStatusLabel(status: string) {
   return status;
 }
 
-function buildChartPath(values: number[]) {
-  if (values.length === 0) {
-    return "M0,22 L100,22";
-  }
-
-  if (values.length === 1) {
-    return "M0,22 L100,22";
-  }
-
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-
-  const points = values.map((value, index) => {
-    const x = values.length === 1 ? 50 : (index / (values.length - 1)) * 100;
-    const normalized = (value - min) / range;
-    const y = 32 - normalized * 20;
-    return `${x},${y}`;
-  });
-
-  return `M${points.join(" L")}`;
-}
-
 function BellIcon() {
   return (
     <svg
@@ -239,7 +208,6 @@ function FilterIcon() {
 }
 
 const PortfolioHomePage = () => {
-  const [selectedRange, setSelectedRange] = useState<ChartRange>("1일");
   const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
   const [groupTouchStartX, setGroupTouchStartX] = useState<number | null>(null);
   const [isGroupTransitioning, setIsGroupTransitioning] = useState(false);
@@ -248,7 +216,6 @@ const PortfolioHomePage = () => {
   );
   const [userName, setUserName] = useState("회원님");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -263,8 +230,6 @@ const PortfolioHomePage = () => {
 
       if (dashboardResult.status === "fulfilled") {
         setDashboard(dashboardResult.value);
-      } else {
-        setError("포트폴리오 정보를 불러오지 못했습니다.");
       }
 
       if (profileResult.status === "fulfilled") {
@@ -300,45 +265,6 @@ const PortfolioHomePage = () => {
   const topHoldings = dashboard?.topHoldings ?? [];
   const safeGroupIndex =
     groupCards.length === 0 ? 0 : Math.min(currentGroupIndex, groupCards.length - 1);
-
-  const activeRangeMeta = chartRanges.find((range) => range.label === selectedRange);
-  const activeRangeApiLabel = activeRangeMeta?.apiLabel ?? "1D";
-
-  const activeChartPoints = useMemo(() => {
-    const chartPoints = dashboard?.chartPoints ?? [];
-    const pointMap = new Map(
-      chartPoints.map((point) => [point.label.toUpperCase(), point]),
-    );
-    const currentAssetAmount = summary?.totalAssetAmount ?? 0;
-
-    if (activeRangeApiLabel === "1D") {
-      const dayPoint = pointMap.get("1D");
-      return [
-        {
-          label: dayPoint?.label ?? "1D",
-          assetAmount: dayPoint?.assetAmount ?? currentAssetAmount,
-        },
-        { label: "NOW", assetAmount: currentAssetAmount },
-      ];
-    }
-
-    if (activeRangeApiLabel === "1W") {
-      return ["1D", "1W"].map((label) => ({
-        label,
-        assetAmount: pointMap.get(label)?.assetAmount ?? currentAssetAmount,
-      }));
-    }
-
-      return ["1D", "1W", "1M"].map((label) => ({
-      label,
-      assetAmount: pointMap.get(label)?.assetAmount ?? currentAssetAmount,
-    }));
-  }, [activeRangeApiLabel, dashboard?.chartPoints, summary?.totalAssetAmount]);
-
-  const activeChartPath = useMemo(
-    () => buildChartPath(activeChartPoints.map((point) => point.assetAmount)),
-    [activeChartPoints],
-  );
 
   const totalAssetAmount = summary?.totalAssetAmount ?? 0;
   const totalProfitLoss = summary?.totalProfitLoss ?? 0;
@@ -434,84 +360,6 @@ const PortfolioHomePage = () => {
             <span className="ml-1 text-[10px] font-normal text-white/80">
               평가금
             </span>
-          </div>
-        </section>
-
-        <section className="px-0 py-2">
-          <div className="rounded-[28px] border border-slate-200 bg-slate-50 p-5 shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-[18px] font-normal">수익률 분석</h3>
-              <div className="flex rounded-full bg-slate-200 p-1 text-[13px]">
-                {chartRanges.map((range) => {
-                  const isActive = range.label === selectedRange;
-
-                  return (
-                    <button
-                      key={range.label}
-                      type="button"
-                      onClick={() => setSelectedRange(range.label)}
-                      className={`rounded-full px-3 py-1 font-normal transition-colors ${
-                        isActive
-                          ? "bg-white font-normal text-slate-900 shadow-sm"
-                          : "text-slate-500"
-                      }`}
-                      aria-label={`${range.label} 수익률 보기`}
-                      aria-pressed={isActive}
-                    >
-                      {range.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {error ? (
-              <div className="flex h-22 items-center justify-center text-[13px] text-slate-400">
-                차트 데이터를 불러오지 못했습니다.
-              </div>
-            ) : (
-              <>
-                <div className="relative mb-4 h-22 w-full">
-                  <svg
-                    className="h-full w-full"
-                    preserveAspectRatio="none"
-                    viewBox="0 0 100 40"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="portfolio-chart-gradient"
-                        x1="0"
-                        x2="0"
-                        y1="0"
-                        y2="1"
-                      >
-                        <stop offset="0%" stopColor="#2DC98E" />
-                        <stop offset="100%" stopColor="transparent" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d={activeChartPath}
-                      fill="none"
-                      stroke="#2DC98E"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d={`${activeChartPath} V40 H0 Z`}
-                      fill="url(#portfolio-chart-gradient)"
-                      opacity="0.2"
-                    />
-                  </svg>
-                </div>
-
-                <div className="flex justify-between px-1 text-[10px] font-normal tracking-wider text-slate-400">
-                  {activeChartPoints.map((point) => (
-                    <span key={`${selectedRange}-${point.label}`}>{point.label}</span>
-                  ))}
-                </div>
-              </>
-            )}
           </div>
         </section>
 
