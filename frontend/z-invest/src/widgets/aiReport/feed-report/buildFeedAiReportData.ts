@@ -53,7 +53,7 @@ function buildCtaText(
     samsungFeedAiReportMock.stockLabel.split(" (")[0]?.trim() ||
     "이 종목";
 
-  return `${normalizedStockName} 소액 투자하기`;
+  return "AI 리포트";
 }
 
 function filterIndicatorCards(
