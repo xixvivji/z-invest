@@ -141,10 +141,10 @@ public class DartFinancialClient {
             if (amount == null) {
                 continue;
             }
-            if (operatingIncome == null && isOperatingIncomeAccount(accountName)) {
+            if (operatingIncome == null && isOperatingIncomeAccount(row, accountName)) {
                 operatingIncome = amount;
             }
-            if (revenue == null && isRevenueAccount(accountName)) {
+            if (revenue == null && isRevenueAccount(row, accountName)) {
                 revenue = amount;
             }
         }
@@ -168,7 +168,7 @@ public class DartFinancialClient {
         for (JsonNode row : list) {
             String accountName = row.path("account_nm").asText("");
             BigDecimal amount = parseAmount(row.path("thstrm_amount").asText(""));
-            if (amount == null || !isRevenueAccount(accountName)) {
+            if (amount == null || !isRevenueAccount(row, accountName)) {
                 continue;
             }
             return Optional.of(amount);
@@ -240,14 +240,57 @@ public class DartFinancialClient {
         return nodes.item(0).getTextContent();
     }
 
-    private boolean isOperatingIncomeAccount(String accountName) {
-        return accountName.contains("영업이익");
+    private boolean isOperatingIncomeAccount(JsonNode row, String accountName) {
+        return containsAny(accountName, "영업이익")
+                || containsAny(row.path("account_id").asText(""),
+                "dart_OperatingIncomeLoss",
+                "ifrs-full_ProfitLossFromOperatingActivities",
+                "ifrs_ProfitLossFromOperatingActivities");
     }
 
-    private boolean isRevenueAccount(String accountName) {
-        return accountName.contains("매출액")
-                || accountName.contains("영업수익")
-                || accountName.contains("수익(매출액)");
+    private boolean isRevenueAccount(JsonNode row, String accountName) {
+        String accountId = row.path("account_id").asText("");
+        String detailName = row.path("account_detail").asText("");
+
+        if (containsAny(accountId,
+                "ifrs-full_Revenue",
+                "ifrs_Revenue",
+                "dart_Revenue",
+                "dart_SalesRevenue",
+                "dart_InsuranceRevenue",
+                "dart_PremiumRevenue",
+                "dart_InterestRevenueOperatingRevenue",
+                "dart_FeeCommissionRevenue")) {
+            return true;
+        }
+
+        return containsAny(accountName,
+                "매출액",
+                "영업수익",
+                "순영업수익",
+                "보험영업수익",
+                "이자수익",
+                "수수료수익",
+                "수익(매출액)")
+                || containsAny(detailName,
+                "매출액",
+                "영업수익",
+                "순영업수익",
+                "보험영업수익",
+                "이자수익",
+                "수수료수익");
+    }
+
+    private boolean containsAny(String value, String... candidates) {
+        if (!StringUtils.hasText(value)) {
+            return false;
+        }
+        for (String candidate : candidates) {
+            if (value.contains(candidate)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private BigDecimal parseAmount(String raw) {
