@@ -147,7 +147,7 @@ const InvestmentTest1Page = () => {
 
     try {
       await investmentApi.saveResult(result);
-      navigate("/investment-test/result");
+      navigate("/investment-test/result", { state: { result } });
     } catch (error) {
       console.error("결과 저장 실패", error);
       alert("결과 저장 중 오류가 발생했습니다.");
