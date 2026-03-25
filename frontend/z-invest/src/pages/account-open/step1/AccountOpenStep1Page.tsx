@@ -4,20 +4,6 @@ import { Header } from "@/widgets/header/Header";
 import { AccountOpenHeroCard } from "@/widgets/account-open";
 import SafeIcon from "@/shared/assets/icons/safe.svg";
 
-function UserIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
-      <circle cx="12" cy="8" r="3.2" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M5.5 18C6.6 15.7 8.9 14.3 12 14.3C15.1 14.3 17.4 15.7 18.5 18"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function TermsIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none">
@@ -84,7 +70,6 @@ function IdCardIcon() {
 const AccountOpenStep1Page = () => {
   const navigate = useNavigate();
   const [allAgreed, setAllAgreed] = useState(false);
-  const [isVerified, setIsVerified] = useState(false);
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-white">
@@ -117,37 +102,11 @@ const AccountOpenStep1Page = () => {
         <section className="space-y-3">
           <article className="flex items-center gap-3 rounded-[22px] bg-gray-50 px-4 py-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-2/15 text-secondary">
-              <UserIcon />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-[#1f2335]">
-                1. 본인 인증
-              </p>
-              <p className="mt-1 text-[13px] font-medium text-[#6f7890]">
-                휴대폰 본인 인증이 필요합니다
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsVerified((prev) => !prev)}
-              aria-label="본인 인증 체크"
-              className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
-                isVerified
-                  ? "border-secondary-2 bg-secondary-2 text-white"
-                  : "border-[#c8cfdd] text-[#c8cfdd]"
-              }`}
-            >
-              <span className="text-[12px] font-bold">✓</span>
-            </button>
-          </article>
-
-          <article className="flex items-center gap-3 rounded-[22px] bg-gray-50 px-4 py-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-2/15 text-secondary">
               <TermsIcon />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-bold text-[#1f2335]">
-                2. 약관 동의
+                1. 약관 동의
               </p>
               <p className="mt-1 text-[13px] font-medium text-[#6f7890]">
                 필수 및 선택 약관 확인
@@ -177,10 +136,10 @@ const AccountOpenStep1Page = () => {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-bold text-[#1f2335]">
-                3. 준비물 안내
+                2. 계좌 정보 입력
               </p>
               <p className="mt-1 text-[13px] font-medium text-[#6f7890]">
-                주민등록증 또는 운전면허증
+                계좌 별명, 계좌 비밀번호 설정
               </p>
             </div>
           </article>
