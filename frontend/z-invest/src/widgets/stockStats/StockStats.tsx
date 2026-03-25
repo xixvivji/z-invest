@@ -76,7 +76,7 @@ export default function StockStats({
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border bg-white p-3 text-center shadow-sm">
           <div className="text-xs text-gray-400">시가총액</div>
-          <div className="font-semibold">{formatNumber(marketCap, 0)}</div>
+          <div className="text-center font-semibold">{formatNumber(marketCap, 0)}</div>
         </div>
 
         <div className="rounded-xl border bg-white p-3 text-center shadow-sm">

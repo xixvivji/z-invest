@@ -232,9 +232,15 @@ const GroupAccountVotePage = () => {
                 type="text"
                 inputMode="numeric"
                 value={amount}
+                onFocus={() => {
+                  if (amount === "0") setAmount("");
+                }}
+                onBlur={() => {
+                  if (!amount.trim()) setAmount("0");
+                }}
                 onChange={(event) => {
                   const nextValue = sanitizeNumber(event.target.value);
-                  setAmount(nextValue || "0");
+                  setAmount(nextValue);
                   setErrorMessage("");
                 }}
                 className="h-[52px] w-full rounded-[22px] border border-[#E6E8EF] bg-gray-50 px-5 pr-16 text-[15px] font-semibold text-[#3A4053] outline-none placeholder:text-[#B1B6C6] focus:border-[#8F88F1]"

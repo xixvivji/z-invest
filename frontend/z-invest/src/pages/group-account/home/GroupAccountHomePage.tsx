@@ -998,7 +998,7 @@ const GroupAccountHomePage = () => {
         }}
       />
       {fundModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-4 pb-24 pt-20 sm:items-center sm:pb-6">
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/35 px-4 pb-24 pt-20 sm:items-center sm:pb-6">
           <div className="w-full max-w-[420px] rounded-[28px] bg-white px-6 py-6 shadow-[0_24px_48px_rgba(22,26,38,0.24)]">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -1017,7 +1017,15 @@ const GroupAccountHomePage = () => {
                 disabled={isFunding}
                 aria-label="닫기"
               >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>
@@ -1064,7 +1072,8 @@ const GroupAccountHomePage = () => {
                 type="button"
                 width="full"
                 onClick={() => void handleFundSubmit()}
-                className="h-[48px] rounded-full bg-primary"
+                variant="primary"
+                className="h-[48px] rounded-full"
                 disabled={isFunding || !fundAmount.trim()}
               >
                 {isFunding ? "충전 중..." : "충전하기"}
