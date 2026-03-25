@@ -41,6 +41,21 @@ function buildStockLabel(stockName?: string, stockCode?: string) {
   return samsungFeedAiReportMock.stockLabel;
 }
 
+function buildCtaText(
+  stockName?: string,
+  stockCode?: string,
+  stockLabel?: string,
+) {
+  const normalizedStockName =
+    stockName?.trim() ||
+    stockLabel?.split(" (")[0]?.trim() ||
+    stockCode?.trim() ||
+    samsungFeedAiReportMock.stockLabel.split(" (")[0]?.trim() ||
+    "이 종목";
+
+  return `${normalizedStockName} 소액 투자하기`;
+}
+
 function filterIndicatorCards(
   cards: FeedAiReportData["indicatorCards"] | undefined,
 ) {
@@ -76,6 +91,6 @@ export function buildFeedAiReportData({
       reportData?.riskNews && reportData.riskNews.length > 0
         ? reportData.riskNews
         : samsungFeedAiReportMock.riskNews,
-    ctaText: reportData?.ctaText ?? samsungFeedAiReportMock.ctaText,
+    ctaText: buildCtaText(stockName, stockCode, reportData?.stockLabel),
   };
 }
