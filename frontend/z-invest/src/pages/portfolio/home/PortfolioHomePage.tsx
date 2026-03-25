@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { getPortfolioDashboard, type PortfolioDashboardResponse } from "@/shared/api/portfolio";
+import {
+  getPortfolioDashboard,
+  type PortfolioDashboardResponse,
+} from "@/shared/api/portfolio";
 import { getMyProfile } from "@/shared/api/profile";
 
 type AllocationItem = {
@@ -134,24 +137,6 @@ function getGroupStatusLabel(status: string) {
   return status;
 }
 
-function BellIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <path d="M6.5 9.5a5.5 5.5 0 1 1 11 0c0 6 2 7 2 7h-15s2-1 2-7" />
-      <path d="M10 19a2 2 0 0 0 4 0" />
-    </svg>
-  );
-}
-
 function TrendUpIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
     <svg
@@ -240,26 +225,32 @@ const PortfolioHomePage = () => {
     [dashboard?.allocations],
   );
   const allocationSegments = useMemo(
-    () => buildDonutSegments(allocationItems.filter((item) => item.percent > 0)),
+    () =>
+      buildDonutSegments(allocationItems.filter((item) => item.percent > 0)),
     [allocationItems],
   );
 
   const groupCards = dashboard?.groupPortfolios ?? [];
   const topHoldings = dashboard?.topHoldings ?? [];
   const filteredHoldings = searchQuery.trim()
-    ? topHoldings.filter((h) =>
-        h.stockName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        h.stockCode.toLowerCase().includes(searchQuery.toLowerCase()),
+    ? topHoldings.filter(
+        (h) =>
+          h.stockName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          h.stockCode.toLowerCase().includes(searchQuery.toLowerCase()),
       )
     : topHoldings;
   const safeGroupIndex =
-    groupCards.length === 0 ? 0 : Math.min(currentGroupIndex, groupCards.length - 1);
+    groupCards.length === 0
+      ? 0
+      : Math.min(currentGroupIndex, groupCards.length - 1);
 
   const totalAssetAmount = summary?.totalAssetAmount ?? 0;
   const totalProfitLoss = summary?.totalProfitLoss ?? 0;
   const totalProfitRate = summary?.totalProfitRate ?? 0;
   const isPositiveProfit = totalProfitLoss >= 0;
-  const totalProfitBadgeClass = isPositiveProfit ? "bg-secondary" : "bg-[#6A6FD9]";
+  const totalProfitBadgeClass = isPositiveProfit
+    ? "bg-secondary"
+    : "bg-[#6A6FD9]";
 
   const handleGroupTouchStart = (e: React.TouchEvent) => {
     setGroupTouchStartX(e.targetTouches[0].clientX);
@@ -314,20 +305,10 @@ const PortfolioHomePage = () => {
 
             <div>
               <h1 className="text-[12px] font-normal text-slate-500">
-                안녕하세요
+                안녕하세요!
               </h1>
-              <p className="text-[16px] font-normal">{userName}</p>
+              <p className="text-[16px] font-semibold">{userName}</p>
             </div>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100"
-              aria-label="알림"
-            >
-              <BellIcon />
-            </button>
           </div>
         </header>
 
@@ -340,7 +321,11 @@ const PortfolioHomePage = () => {
           <div
             className={`inline-flex items-center gap-1 rounded-full px-4 py-2 text-[13px] font-normal text-white ${totalProfitBadgeClass}`}
           >
-            <TrendUpIcon className={isPositiveProfit ? "h-3.5 w-3.5" : "h-3.5 w-3.5 rotate-180"} />
+            <TrendUpIcon
+              className={
+                isPositiveProfit ? "h-3.5 w-3.5" : "h-3.5 w-3.5 rotate-180"
+              }
+            />
             {loading
               ? "-"
               : `${formatSignedAmount(totalProfitLoss)} (${formatSignedRate(
@@ -391,7 +376,9 @@ const PortfolioHomePage = () => {
                   {groupCards.map((card, index) => {
                     const isFeatured = index === 0;
                     const extraMembers =
-                      card.memberCount > 1 ? `+${card.memberCount - 1}` : undefined;
+                      card.memberCount > 1
+                        ? `+${card.memberCount - 1}`
+                        : undefined;
 
                     return (
                       <Link
@@ -516,7 +503,9 @@ const PortfolioHomePage = () => {
                   총자산(Current)
                 </p>
                 <p className="mt-1 text-[20px] font-normal tracking-[-0.03em] text-slate-900">
-                  {loading ? "-" : formatCurrency(summary?.totalAssetAmount ?? 0)}
+                  {loading
+                    ? "-"
+                    : formatCurrency(summary?.totalAssetAmount ?? 0)}
                 </p>
               </div>
 
@@ -525,7 +514,9 @@ const PortfolioHomePage = () => {
                   totalProfitRate >= 0 ? "bg-secondary" : "bg-[#6A6FD9]"
                 }`}
               >
-                {loading ? "-" : formatSignedRate(summary?.totalProfitRate ?? 0)}
+                {loading
+                  ? "-"
+                  : formatSignedRate(summary?.totalProfitRate ?? 0)}
               </span>
             </div>
 
@@ -631,7 +622,9 @@ const PortfolioHomePage = () => {
           <div className="mt-3 space-y-3">
             {filteredHoldings.length === 0 ? (
               <article className="rounded-[24px] border border-slate-100 bg-white px-4 py-8 text-center text-[14px] font-normal text-slate-400 shadow-[0_6px_18px_rgba(51,65,85,0.04)]">
-                {searchQuery.trim() ? "검색 결과가 없습니다." : "보유 종목이 없습니다."}
+                {searchQuery.trim()
+                  ? "검색 결과가 없습니다."
+                  : "보유 종목이 없습니다."}
               </article>
             ) : (
               filteredHoldings.map((holding) => {
