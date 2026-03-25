@@ -793,13 +793,15 @@ const GroupAccountHomePage = () => {
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setInviteModalOpen(true)}
-                    className="text-[15px] font-bold text-primary active:opacity-70"
-                  >
-                    초대하기 +
-                  </button>
+                  {currentGroup?.leaderUserKey === userKey && (
+                    <button
+                      type="button"
+                      onClick={() => setInviteModalOpen(true)}
+                      className="text-[15px] font-bold text-primary active:opacity-70"
+                    >
+                      초대하기 +
+                    </button>
+                  )}
                 </div>
 
                 {isDetailLoading ? (
