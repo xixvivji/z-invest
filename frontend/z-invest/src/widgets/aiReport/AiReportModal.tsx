@@ -16,8 +16,11 @@ import ArrowIcon from "@/shared/assets/icons/arrow.svg";
 import MoneyIcon from "@/shared/assets/icons/money.svg";
 import Search2Icon from "@/shared/assets/icons/serch2.svg";
 import UpIcon from "@/shared/assets/icons/up.svg";
+import DownIcon from "@/shared/assets/icons/down.svg";
+import NoChangeIcon from "@/shared/assets/icons/NoChange.svg";
 import XIcon from "@/shared/assets/icons/X.svg";
 import TabIcon from "@/shared/assets/icons/tab.svg";
+import RobotIcon from "@/shared/assets/icons/robot.svg";
 
 interface AiReportModalProps {
   stockCode: string;
@@ -114,6 +117,7 @@ function getOpinionTone(opinion: string) {
     return {
       label: "매수 (Buy)",
       textClass: "text-emerald-500",
+      icon: UpIcon,
     };
   }
 
@@ -121,12 +125,14 @@ function getOpinionTone(opinion: string) {
     return {
       label: "매도 (Sell)",
       textClass: "text-red-500",
+      icon: DownIcon,
     };
   }
 
   return {
     label: "보유 (Hold)",
     textClass: "text-amber-500",
+    icon: NoChangeIcon,
   };
 }
 
@@ -376,7 +382,12 @@ export default function AiReportModal({
           </div>
         ) : null}
 
-        <div className="mb-3 rounded-2xl bg-gradient-to-br from-[#3f82f7] via-[#2d63eb] to-[#1f49d5] p-4 text-white shadow-lg">
+        <div className="relative mb-3 rounded-2xl bg-gradient-to-br from-[#3f82f7] via-[#2d63eb] to-[#1f49d5] p-4 text-white shadow-lg overflow-hidden">
+          <img
+            src={RobotIcon}
+            alt="robot"
+            className="absolute right-4 top-4 w-24 opacity-20 pointer-events-none"
+          />
           <div className="mb-2 inline-flex items-center rounded-[4px] bg-white/10 px-2 py-1 text-[11px] font-medium backdrop-blur-md">
             {report.header.stockLabel}
           </div>
@@ -402,7 +413,7 @@ export default function AiReportModal({
                   <div
                     className={`mt-1 flex items-center gap-1 text-xl font-bold ${opinionTone.textClass}`}
                   >
-                    <img src={UpIcon} alt="up" className="h-5 w-5" />
+                    <img src={opinionTone.icon} alt="opinion" className="h-5 w-5" />
                     <span>{opinionTone.label}</span>
                   </div>
                 </div>
