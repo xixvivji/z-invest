@@ -126,6 +126,36 @@ function GroupCard({
   );
 }
 
+function AddGroupCard({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-[30px] border-2 border-dashed border-[#D8D4F7] bg-[#FAF8FF] px-4 py-4 text-left text-[#8B84F4] shadow-[0_2px_10px_rgba(31,36,53,0.04)] transition active:scale-[0.99]"
+      aria-label={"\uBAA8\uC784 \uCD94\uAC00"}
+    >
+      <div className="flex h-[64px] w-[64px] items-center justify-center rounded-[20px] bg-[#F0EEFF]">
+        <PlusIcon />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#5F56D9]">
+          {"\uBAA8\uC784 \uCD94\uAC00"}
+        </h3>
+        <p className="mt-1 text-[12px] font-medium text-[#8B92A3]">
+          {
+            "\uC0C8\uB85C\uC6B4 \uBAA8\uC784\uC744 \uB9CC\uB4E4\uACE0 \uBA64\uBC84\uB97C \uCD08\uB300\uD574\uBCF4\uC138\uC694."
+          }
+        </p>
+      </div>
+
+      <span className="shrink-0 text-[#A8AEBC]" aria-hidden="true">
+        <ChevronRightIcon />
+      </span>
+    </button>
+  );
+}
+
 function InvitationCard({
   invitation,
   isSubmitting,
@@ -195,6 +225,8 @@ const GroupAccountListPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [groupErrorMessage, setGroupErrorMessage] = useState("");
   const [invitationErrorMessage, setInvitationErrorMessage] = useState("");
+  const shouldShowInlineAddCard =
+    !isGroupLoading && !groupErrorMessage && groups.length > 0;
 
   const loadGroups = async (
     nextUserKey: string,
@@ -494,6 +526,9 @@ const GroupAccountListPage = () => {
                     }
                   />
                 ))}
+                <AddGroupCard
+                  onClick={() => navigate("/group-account/create")}
+                />
               </div>
             ) : (
               <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
@@ -502,16 +537,18 @@ const GroupAccountListPage = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate("/group-account/create")}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-[#D8D4F7] bg-transparent px-4 py-4 text-[#8B84F4]"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F0EEFF]">
-              <PlusIcon />
-            </div>
-            <span className="text-[14px] font-medium">새 모임 만들기</span>
-          </button>
+          {!shouldShowInlineAddCard ? (
+            <button
+              type="button"
+              onClick={() => navigate("/group-account/create")}
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-[#D8D4F7] bg-transparent px-4 py-4 text-[#8B84F4]"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F0EEFF]">
+                <PlusIcon />
+              </div>
+              <span className="text-[14px] font-medium">새 모임 만들기</span>
+            </button>
+          ) : null}
         </section>
       </main>
     </div>
