@@ -38,6 +38,7 @@ export interface ProfileHomeProfileViewModel {
   name: string;
   handle: string;
   profileImageUrl: string | null;
+  profilePublic: boolean;
   followerCountText: string;
   followingCountText: string;
   financialLinked: boolean;
@@ -195,6 +196,7 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
     name: profile.name,
     handle: profile.userId ? `@${profile.userId}` : "@-",
     profileImageUrl: profile.profileImageUrl ?? null,
+    profilePublic: profile.profilePublic,
     followerCountText: formatCount(profile.followerCount),
     followingCountText: formatCount(profile.followingCount),
     financialLinked,

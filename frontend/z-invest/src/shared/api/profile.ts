@@ -33,6 +33,7 @@ export interface ProfileResponse {
   followerCount: number;
   followingCount: number;
   followedByMe: boolean;
+  profilePublic: boolean;
   primaryAccount: ProfileAccountSummaryResponse | null;
   investmentAccount?: ProfileInvestmentAccountResponse | null;
   feeDiscountCount?: number;
@@ -41,6 +42,7 @@ export interface ProfileResponse {
 export interface ProfileUpdateRequest {
   name: string;
   profileImageKey: string | null;
+  profilePublic: boolean;
 }
 
 export interface ProfileImagePresignResponse {

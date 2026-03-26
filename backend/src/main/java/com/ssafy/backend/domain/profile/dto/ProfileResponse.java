@@ -19,6 +19,7 @@ public record ProfileResponse(
         int followerCount,
         int followingCount,
         boolean followedByMe,
+        boolean profilePublic,
         ProfileAccountSummaryResponse primaryAccount,
         ProfileInvestmentAccountSummaryResponse investmentAccount,
         int feeDiscountCount

@@ -46,6 +46,10 @@ public class AppUser {
     @Column(name = "profile_image_key")
     private String profileImageKey;
 
+    @Column(name = "profile_public", nullable = false)
+    @Builder.Default
+    private boolean profilePublic = true;
+
     /** 수수료 무료 혜택 남은 거래 횟수 (퀴즈 정답 시 +3, 체결 시 -1) */
     @Column(name = "fee_discount_count", nullable = false, columnDefinition = "INTEGER DEFAULT 0")
     @Builder.Default

@@ -12,6 +12,7 @@ import {
 } from "@/shared/api/orders";
 import { Button } from "@/shared/ui/button";
 import XIcon from "@/shared/assets/icons/X.svg";
+import InvestTopTabs from "@/pages/invest/shared/InvestTopTabs";
 import { Header } from "@/widgets/header/Header";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import StockSearchModal from "@/widgets/stock-search/StockSearchModal";
@@ -688,11 +689,16 @@ const OrdersPage = () => {
     <div className="min-h-[calc(100vh-74px)] bg-white">
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+        showBackButton={false}
         title="주문 내역"
       />
 
       <main className="pb-8 pt-14">
-        <div className="sticky top-14 z-30 border-b border-[#E5E7EF] bg-white">
+        <div className="sticky top-14 z-30 bg-white">
+          <InvestTopTabs activeTab="orders" />
+        </div>
+
+        <div className="sticky top-[106px] z-20 border-b border-[#E5E7EF] bg-white">
           <div className="grid grid-cols-2 text-center">
             <button
               type="button"

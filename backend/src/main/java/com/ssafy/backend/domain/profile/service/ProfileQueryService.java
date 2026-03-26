@@ -152,6 +152,7 @@ public class ProfileQueryService {
                 .followerCount(userFollowRepository.countByFollowee(appUser))
                 .followingCount(userFollowRepository.countByFollower(appUser))
                 .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, appUser))
+                .profilePublic(appUser.isProfilePublic())
                 .primaryAccount(primaryAccount)
                 .investmentAccount(investmentAccount)
                 .feeDiscountCount(appUser.getFeeDiscountCount())

@@ -8,6 +8,8 @@ public record ProfileUpdateRequest(
         @Size(max = 20, message = "이름은 20자 이하여야 합니다.")
         String name,
 
-        String profileImageKey
+        String profileImageKey,
+
+        boolean profilePublic
 ) {
 }

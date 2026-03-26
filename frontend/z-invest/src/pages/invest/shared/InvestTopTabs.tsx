@@ -1,6 +1,11 @@
 import { useNavigate } from "react-router-dom";
 
-type InvestPageTab = "watchlist" | "holdings" | "recent" | "balance";
+type InvestPageTab =
+  | "watchlist"
+  | "holdings"
+  | "recent"
+  | "orders"
+  | "balance";
 
 type InvestTopTabsProps = {
   activeTab: InvestPageTab;
@@ -65,7 +70,7 @@ export default function InvestTopTabs({
         onClick={() => navigate("/invest/orders")}
         className={cx(
           "flex-1 border-b-[3px] pb-3 pt-4 text-center text-xs font-bold",
-          inactiveClassName,
+          activeTab === "orders" ? activeClassName : inactiveClassName,
         )}
       >
         주문내역

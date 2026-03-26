@@ -162,6 +162,7 @@ const BalancePage = () => {
     <div className="min-h-[calc(100vh-74px)] bg-white">
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
+        showBackButton={false}
         title="잔고 및 손익"
         rightContent={
           <button

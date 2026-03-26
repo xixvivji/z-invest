@@ -21,6 +21,7 @@ const ProfileEditPage = () => {
   useEffect(() => {
     getMyProfile().then((res) => {
       setName(res.data.name);
+      setIsProfilePublic(res.data.profilePublic);
       setCurrentProfileImageUrl(res.data.profileImageUrl ?? null);
     });
   }, []);
@@ -78,7 +79,7 @@ const ProfileEditPage = () => {
         profileImageKey = s3Key;
       }
 
-      await updateMyProfile({ name, profileImageKey });
+      await updateMyProfile({ name, profileImageKey, profilePublic: isProfilePublic });
       navigate(-1);
     } catch (e) {
       console.error("프로필 저장 실패", e);

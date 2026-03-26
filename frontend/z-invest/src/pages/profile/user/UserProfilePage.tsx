@@ -98,12 +98,16 @@ const UserProfilePage = () => {
         setIsLoading(true);
         setErrorMessage("");
 
-        const [profileResponse, summaryResponse, dashboardResponse] =
-          await Promise.all([
-            getPublicProfile(appUserId),
+        const profileResponse = await getPublicProfile(appUserId);
+        let summaryResponse: PortfolioSummaryResponse | null = null;
+        let dashboardResponse: PortfolioDashboardResponse | null = null;
+
+        if (profileResponse.data.profilePublic) {
+          [summaryResponse, dashboardResponse] = await Promise.all([
             getPublicPortfolioSummary(appUserId),
             getPublicPortfolioDashboard(appUserId),
           ]);
+        }
 
         if (!mounted) return;
 
@@ -182,6 +186,7 @@ const UserProfilePage = () => {
     () => dashboard?.topHoldings.slice(0, 3).map((item) => item.stockName) ?? [],
     [dashboard],
   );
+  const isPortfolioHidden = profile ? !profile.profilePublic : false;
 
   const handleFollowToggle = async () => {
     if (!profile || isFollowSubmitting) return;
@@ -314,7 +319,7 @@ const UserProfilePage = () => {
             </Link>
             <div className="text-center">
               <p className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1f2534]">
-                {summary?.holdingCount ?? 0}
+                {isPortfolioHidden ? "-" : summary?.holdingCount ?? 0}
               </p>
               <p className="mt-2 text-[12px] font-semibold text-[#8e92a1]">
                 보유종목
@@ -415,7 +420,18 @@ const UserProfilePage = () => {
             </section>
           ) : (
             <section className="space-y-4 pt-5">
-              <article className="rounded-[28px] border border-slate-200 bg-slate-50 px-5 py-6 shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
+              {isPortfolioHidden ? (
+                <article className="rounded-[28px] border border-slate-200 bg-slate-50 px-5 py-6 text-center shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
+                  <p className="text-[15px] font-semibold text-slate-900">
+                    이 사용자는 프로필 공개를 허용하지 않았습니다.
+                  </p>
+                  <p className="mt-2 text-[13px] text-slate-500">
+                    포트폴리오 요약은 비공개 상태입니다.
+                  </p>
+                </article>
+              ) : null}
+              {!isPortfolioHidden ? (
+                <article className="rounded-[28px] border border-slate-200 bg-slate-50 px-5 py-6 shadow-[0_8px_20px_rgba(15,23,42,0.03)]">
                 <h3 className="text-[18px] font-semibold text-slate-900">
                   포트폴리오 요약
                 </h3>
@@ -441,7 +457,8 @@ const UserProfilePage = () => {
                       : "보유 종목이 없습니다."}
                   </p>
                 </div>
-              </article>
+                </article>
+              ) : null}
             </section>
           )}
         </section>
