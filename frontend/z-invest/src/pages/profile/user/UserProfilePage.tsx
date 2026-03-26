@@ -279,9 +279,13 @@ const UserProfilePage = () => {
               type="button"
               onClick={() => void handleFollowToggle()}
               disabled={isFollowSubmitting}
-              className="mt-5 h-12 w-full rounded-full bg-primary text-[13px] font-bold text-white shadow-[0_10px_20px_rgba(76,71,238,0.24)] disabled:opacity-60"
+              className={`mt-5 h-12 w-full rounded-full border text-[13px] font-bold transition-colors disabled:opacity-60 ${
+                profile.followedByMe
+                  ? "border-[#D9DDE7] bg-[#F5F7FB] text-[#5F667A]"
+                  : "border-primary bg-primary text-white shadow-[0_10px_20px_rgba(76,71,238,0.24)]"
+              }`}
             >
-              {profile.followedByMe ? "언팔로우" : "팔로우"}
+              {profile.followedByMe ? "팔로잉" : "팔로우"}
             </button>
           </div>
 
