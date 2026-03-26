@@ -86,26 +86,6 @@ const formatAccountNumber = (accountNumber: string) => {
   return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 13)}-${digitsOnly.slice(13, 16)}`;
 };
 
-const maskAccountNumber = (accountNumber: string) => {
-  const parts = accountNumber.split("-").filter(Boolean);
-
-  if (parts.length >= 3) {
-    return parts
-      .map((part, index) =>
-        index === parts.length - 2 ? "*".repeat(Math.min(part.length, 3)) : part,
-      )
-      .join("-");
-  }
-
-  const digitsOnly = accountNumber.replace(/\D/g, "");
-
-  if (digitsOnly.length < 7) {
-    return accountNumber;
-  }
-
-  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
-};
-
 const formatInvestmentStatus = (status: string | null | undefined) => {
   const normalizedStatus = status?.trim().toUpperCase();
 
@@ -169,7 +149,7 @@ const buildAccountItems = (
       supportText: "주식 투자 전용 계좌",
       valueLabel: "연결 계좌",
       valueText: profile.investmentAccount.linkedCashAccountNo
-        ? maskAccountNumber(profile.investmentAccount.linkedCashAccountNo)
+        ? formatAccountNumber(profile.investmentAccount.linkedCashAccountNo)
         : "-",
     });
   }

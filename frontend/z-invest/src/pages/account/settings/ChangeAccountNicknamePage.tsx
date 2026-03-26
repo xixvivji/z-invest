@@ -15,6 +15,8 @@ type AccountContext = {
   id: AccountId;
   accountNo: string;
   accountName: string;
+  profileImageUrl: string | null;
+  profileName: string;
 };
 
 type LoadableState<T> = {
@@ -32,24 +34,14 @@ const initialAccountState: LoadableState<AccountContext> = {
 const isAccountId = (value: string | undefined): value is AccountId =>
   value === PRIMARY_ACCOUNT_ID || value === INVESTMENT_ACCOUNT_ID;
 
-const maskAccountNumber = (accountNumber: string) => {
-  const parts = accountNumber.split("-").filter(Boolean);
-
-  if (parts.length >= 3) {
-    return parts
-      .map((part, index) =>
-        index === parts.length - 2 ? "*".repeat(Math.min(part.length, 3)) : part,
-      )
-      .join("-");
-  }
-
+const formatAccountNumber = (accountNumber: string) => {
   const digitsOnly = accountNumber.replace(/\D/g, "");
 
-  if (digitsOnly.length < 7) {
+  if (digitsOnly.length !== 16) {
     return accountNumber;
   }
 
-  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
+  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 13)}-${digitsOnly.slice(13, 16)}`;
 };
 
 const getErrorMessage = (error: unknown) => {
@@ -62,6 +54,16 @@ const getErrorMessage = (error: unknown) => {
   }
 
   return "잠시 후 다시 시도해 주세요.";
+};
+
+const getProfileInitial = (name: string) => {
+  const trimmedName = name.trim();
+
+  if (!trimmedName) {
+    return "U";
+  }
+
+  return Array.from(trimmedName)[0];
 };
 
 const resolveAccountContext = (
@@ -79,6 +81,8 @@ const resolveAccountContext = (
   if (selectedAccountId === PRIMARY_ACCOUNT_ID && profile.primaryAccount?.accountNo) {
     return {
       id: PRIMARY_ACCOUNT_ID,
+      profileImageUrl: profile.profileImageUrl ?? null,
+      profileName: profile.name?.trim() || profile.userId || "User",
       accountNo: profile.primaryAccount.accountNo,
       accountName: profile.primaryAccount.accountName || "대표 계좌",
     };
@@ -90,6 +94,8 @@ const resolveAccountContext = (
   ) {
     return {
       id: INVESTMENT_ACCOUNT_ID,
+      profileImageUrl: profile.profileImageUrl ?? null,
+      profileName: profile.name?.trim() || profile.userId || "User",
       accountNo: profile.investmentAccount.investmentAccountNo,
       accountName: profile.investmentAccount.investmentAccountName || "투자 계좌",
     };
@@ -234,16 +240,20 @@ const ChangeAccountNicknamePage = () => {
                     {previewTitle}
                   </p>
                   <p className="text-sm font-medium text-slate-500">
-                    {maskAccountNumber(accountState.data.accountNo)}
+                    {formatAccountNumber(accountState.data.accountNo)}
                   </p>
                 </div>
-                <div
-                  className="aspect-square w-20 rounded-full bg-gradient-to-br from-primary to-primary/40 bg-cover bg-center"
-                  style={{
-                    backgroundImage:
-                      "url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80')",
-                  }}
-                />
+                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-2xl font-bold text-primary shadow-inner">
+                  {accountState.data.profileImageUrl ? (
+                    <img
+                      src={accountState.data.profileImageUrl}
+                      alt={`${accountState.data.profileName} profile`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getProfileInitial(accountState.data.profileName)
+                  )}
+                </div>
               </div>
             ) : null}
           </section>
