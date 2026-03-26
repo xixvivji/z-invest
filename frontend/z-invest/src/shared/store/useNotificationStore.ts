@@ -18,7 +18,6 @@ type NotificationState = {
   markAllAsRead: () => void;
   togglePanel: () => void;
   closePanel: () => void;
-  hasUnread: () => boolean;
 };
 
 function categorize(title: string, body: string): NotificationItem["category"] {
@@ -37,20 +36,32 @@ function categorize(title: string, body: string): NotificationItem["category"] {
   return "NOTICE";
 }
 
+const DEDUP_WINDOW_MS = 3000;
+
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
   panelOpen: false,
 
   addNotification: (item) => {
-    const category =
-      item.category ?? categorize(item.title, item.body);
+    const now = Date.now();
+    const existing = get().notifications;
+
+    const isDuplicate = existing.some(
+      (n) =>
+        n.title === item.title &&
+        n.body === item.body &&
+        now - n.createdAt < DEDUP_WINDOW_MS,
+    );
+    if (isDuplicate) return;
+
+    const category = item.category ?? categorize(item.title, item.body);
     set((state) => ({
       notifications: [
         {
           ...item,
           category,
           read: false,
-          createdAt: Date.now(),
+          createdAt: now,
         },
         ...state.notifications,
       ].slice(0, 100),
@@ -71,6 +82,4 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
   closePanel: () => set({ panelOpen: false }),
-
-  hasUnread: () => get().notifications.some((n) => !n.read),
 }));
