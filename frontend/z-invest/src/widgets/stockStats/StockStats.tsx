@@ -49,7 +49,7 @@ const formatCurrency = (value?: number | null) => {
     return "-";
   }
 
-  return `${value.toLocaleString("ko-KR")}원`;
+  return `${value.toLocaleString("ko-KR")}`;
 };
 
 const formatSignedCurrency = (value?: number | null) => {
@@ -58,7 +58,7 @@ const formatSignedCurrency = (value?: number | null) => {
   }
 
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-  return `${sign}${Math.abs(value).toLocaleString("ko-KR")}원`;
+  return `${sign}${Math.abs(value).toLocaleString("ko-KR")}`;
 };
 
 const formatSignedRate = (value?: number | null) => {
@@ -132,7 +132,7 @@ export default function StockStats({
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">평균단가</p>
               <p className="mt-2 text-center whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
-                {formatCurrency(holdingSummary.averagePrice)}
+                {formatCurrency(holdingSummary.averagePrice)}원
               </p>
             </div>
 
@@ -150,7 +150,7 @@ export default function StockStats({
               <p
                 className={`mt-2 text-center whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
               >
-                {formatSignedCurrency(holdingSummary.profitLoss)}
+                {formatSignedCurrency(holdingSummary.profitLoss)}원
               </p>
             </div>
           </div>
