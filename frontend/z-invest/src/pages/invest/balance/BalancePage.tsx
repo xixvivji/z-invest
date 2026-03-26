@@ -163,19 +163,6 @@ const BalancePage = () => {
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title="잔고 및 손익"
-        leftContent={
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
-            aria-label="뒤로가기"
-          >
-            <span
-              className="h-5 w-5 bg-current"
-              style={getIconStyle("/icons/header/back.svg")}
-            />
-          </button>
-        }
         rightContent={
           <button
             type="button"
