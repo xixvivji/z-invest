@@ -25,13 +25,17 @@ import type {
   GroupFundResponse,
   GroupHomeProposal,
   GroupHomeResponse,
+  GroupInvitationResponse,
 } from "@/shared/api/group_account";
 import {
+  acceptGroupInvitation,
+  rejectGroupInvitation,
   fundGroupAccount,
   getGroupAccounts,
   getGroupHome,
   getGroupImagePresignedUrl,
   getGroupInviteCandidates,
+  getGroupInvitations,
   getPendingSentGroupInvitations,
   inviteGroupMember,
   cancelGroupInvitation,
@@ -99,6 +103,58 @@ function PlusIcon({ className }: { className?: string }) {
   );
 }
 
+function InvitationCard({
+  invitation,
+  isSubmitting,
+  onAccept,
+  onReject,
+}: {
+  invitation: GroupInvitationResponse;
+  isSubmitting: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-4 py-4 shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-[#2B3040]">
+            {invitation.group.groupName}
+          </p>
+          <p className="mt-1 text-[12px] font-medium text-[#8B92A3]">
+            {invitation.group.stockAccountNumber}
+          </p>
+          <p className="mt-2 text-[12px] font-medium text-[#6A7083]">
+            초대일 {formatDate(invitation.createdAt)}
+          </p>
+        </div>
+        <span className="rounded-full bg-[#F4F5F8] px-3 py-1 text-[11px] font-semibold text-[#6A7083]">
+          대기중
+        </span>
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={onReject}
+          disabled={isSubmitting}
+          className="flex h-10 flex-1 items-center justify-center rounded-full border border-[#DFE0E5] bg-[#F7F8FB] text-[14px] font-semibold text-[#5E6475] disabled:opacity-50"
+        >
+          거절
+        </button>
+        <button
+          type="button"
+          onClick={onAccept}
+          disabled={isSubmitting}
+          className="flex h-10 flex-1 items-center justify-center rounded-full bg-primary text-[14px] font-semibold text-white disabled:opacity-50"
+        >
+          수락
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const GroupAccountHomePage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,14 +174,21 @@ const GroupAccountHomePage = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isListLoading, setIsListLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [isInvitationLoading, setIsInvitationLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [invitationErrorMessage, setInvitationErrorMessage] = useState("");
   const [userKey, setUserKey] = useState<string | null>(null);
+  const [profileUserId, setProfileUserId] = useState("");
   const [personalAccount, setPersonalAccount] =
     useState<Partial<GroupAccountsPersonalAccount> | null>(null);
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
+  const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
   const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
   const [isAddCardSelected, setIsAddCardSelected] = useState(false);
+  const [submittingInvitationId, setSubmittingInvitationId] = useState<
+    number | null
+  >(null);
   const [currentGroupDetail, setCurrentGroupDetail] =
     useState<GroupHomeResponse | null>(null);
   const groupImageInputRef = useRef<HTMLInputElement | null>(null);
@@ -143,6 +206,8 @@ const GroupAccountHomePage = () => {
   const totalCardCount = groups.length + (hasAddGroupCard ? 1 : 0);
   const proposalItems: GroupHomeProposal[] =
     currentGroupDetail?.recentProposals ?? [];
+  const shouldUseHorizontalMemberScroll =
+    (currentGroupDetail?.members.length ?? 0) >= 4;
   const formattedFundAmount = formatFundAmountInput(fundAmount);
 
   useEffect(() => {
@@ -152,22 +217,52 @@ const GroupAccountHomePage = () => {
       try {
         setIsListLoading(true);
         setErrorMessage("");
+        setIsInvitationLoading(true);
+        setInvitationErrorMessage("");
 
         const profileResponse = await getMyProfile();
-        const nextUserKey = profileResponse.data.userKey;
+        const profile = profileResponse.data;
+        const nextUserKey = profile.userKey;
 
         if (!nextUserKey) {
           throw new Error("금융 userKey가 없습니다.");
         }
 
-        const accounts = await getGroupAccounts(nextUserKey);
+        const [accountsResult, invitationsResult] = await Promise.allSettled([
+          getGroupAccounts(nextUserKey),
+          profile.userId
+            ? getGroupInvitations(profile.userId)
+            : Promise.resolve([] as GroupInvitationResponse[]),
+        ]);
         if (!isMounted) {
           return;
         }
 
         setUserKey(nextUserKey);
-        setPersonalAccount(accounts.personal ?? null);
-        setGroups(accounts.groups ?? []);
+        setProfileUserId(profile.userId || "");
+
+        if (accountsResult.status === "fulfilled") {
+          setPersonalAccount(accountsResult.value.personal ?? null);
+          setGroups(accountsResult.value.groups ?? []);
+        } else {
+          console.error(accountsResult.reason);
+          setErrorMessage("紐⑥엫 怨꾩쥖 ?뺣낫瑜?遺덈윭?ㅼ? 紐삵뻽?듬땲??");
+          setPersonalAccount(null);
+          setGroups([]);
+        }
+
+        if (!profile.userId) {
+          setInvitations([]);
+          setInvitationErrorMessage(
+            "?ъ슜??ID瑜??뺤씤?????놁뼱 諛쏆? 珥덈?瑜?遺덈윭?ㅼ? 紐삵뻽?듬땲??",
+          );
+        } else if (invitationsResult.status === "fulfilled") {
+          setInvitations(invitationsResult.value ?? []);
+        } else {
+          console.error(invitationsResult.reason);
+          setInvitations([]);
+          setInvitationErrorMessage("諛쏆? 珥덈?瑜?遺덈윭?ㅼ? 紐삵뻽?듬땲??");
+        }
       } catch (error) {
         if (!isMounted) {
           return;
@@ -175,10 +270,14 @@ const GroupAccountHomePage = () => {
 
         console.error(error);
         setErrorMessage("모임 계좌 정보를 불러오지 못했습니다.");
+        setPersonalAccount(null);
         setGroups([]);
+        setInvitations([]);
+        setInvitationErrorMessage("");
       } finally {
         if (isMounted) {
           setIsListLoading(false);
+          setIsInvitationLoading(false);
         }
       }
     };
@@ -410,6 +509,53 @@ const GroupAccountHomePage = () => {
     }
 
     setTouchStartX(null);
+  };
+
+  const handleInvitationAction = async (
+    invitationId: number,
+    action: "accept" | "reject",
+  ) => {
+    if (!userKey || !profileUserId || submittingInvitationId !== null) {
+      return;
+    }
+
+    try {
+      setSubmittingInvitationId(invitationId);
+      setErrorMessage("");
+      setInvitationErrorMessage("");
+      setSuccessMessage("");
+
+      if (action === "accept") {
+        await acceptGroupInvitation(invitationId, { userKey });
+      } else {
+        await rejectGroupInvitation(invitationId, { userKey });
+      }
+
+      const [accountsResult, invitationsResult] = await Promise.allSettled([
+        getGroupAccounts(userKey),
+        getGroupInvitations(profileUserId),
+      ]);
+
+      if (accountsResult.status === "fulfilled") {
+        setPersonalAccount(accountsResult.value.personal ?? null);
+        setGroups(accountsResult.value.groups ?? []);
+      }
+
+      if (invitationsResult.status === "fulfilled") {
+        setInvitations(invitationsResult.value ?? []);
+      }
+
+      setSuccessMessage(
+        action === "accept"
+          ? "받은 초대를 수락했습니다."
+          : "받은 초대를 거절했습니다.",
+      );
+    } catch (error) {
+      console.error(error);
+      setInvitationErrorMessage("초대 처리 중 오류가 발생했습니다.");
+    } finally {
+      setSubmittingInvitationId(null);
+    }
   };
 
   const toggleInvite = async (friendId: string) => {
@@ -707,15 +853,17 @@ const GroupAccountHomePage = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/group-account/create")}
-                    className="relative flex w-full flex-col items-center overflow-hidden rounded-[26px] border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] px-6 py-10 text-center shadow-[0_18px_36px_rgba(95,108,200,0.12)]"
+                    className="relative min-h-[240px] w-full overflow-hidden rounded-[26px] border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] px-6 py-6 text-left shadow-[0_18px_36px_rgba(95,108,200,0.12)]"
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(143,136,241,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(111,189,157,0.16),transparent_32%)]" />
-                    <div className="relative z-10 flex flex-col items-center">
-                      <span className="rounded-full border border-[#D8D4F7] bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary">
-                        새 모임
-                      </span>
-                      <div className="mt-6 flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-white text-primary shadow-[0_12px_28px_rgba(143,136,241,0.18)]">
-                        <PlusIcon className="h-8 w-8" />
+                    <div className="relative z-10">
+                      <div className="flex justify-end">
+                        <span className="rounded-full border border-[#D8D4F7] bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary">
+                          새 모임
+                        </span>
+                      </div>
+                      <div className="mt-6 flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/80 text-primary shadow-[0_10px_24px_rgba(143,136,241,0.18)]">
+                        <PlusIcon className="h-5 w-5" />
                       </div>
                       <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
                         Add Group
@@ -732,7 +880,7 @@ const GroupAccountHomePage = () => {
                     </div>
                   </button>
                 ) : currentGroup ? (
-                  <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
+                  <div className="relative min-h-[240px] overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
                   {currentGroupDetail?.groupImageUrl ? (
                     <img
                       src={currentGroupDetail.groupImageUrl}
@@ -940,7 +1088,13 @@ const GroupAccountHomePage = () => {
                     멤버 정보를 불러오는 중입니다.
                   </div>
                 ) : currentGroupDetail?.members.length ? (
-                  <div className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+                  <div
+                    className={cn(
+                      shouldUseHorizontalMemberScroll
+                        ? "-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 no-scrollbar"
+                        : "grid grid-cols-3 gap-4 sm:grid-cols-4",
+                    )}
+                  >
                     {currentGroupDetail.members.map((member) => {
                       const isLeader = member.role === "LEADER";
 
@@ -948,7 +1102,11 @@ const GroupAccountHomePage = () => {
                         <Link
                           key={member.userKey}
                           to={`/profile/user?appUserId=${member.appUserId}`}
-                          className="flex min-w-0 flex-col items-center"
+                          className={cn(
+                            "flex min-w-0 flex-col items-center",
+                            shouldUseHorizontalMemberScroll &&
+                              "w-[92px] shrink-0",
+                          )}
                           aria-label={`${member.name} 프로필 보기`}
                         >
                           <div className="relative">
