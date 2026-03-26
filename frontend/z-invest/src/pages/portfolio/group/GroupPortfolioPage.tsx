@@ -334,8 +334,8 @@ const GroupPortfolioPage = () => {
   const assetCards = useMemo<AssetCardItem[]>(() => {
     const stockCards: AssetCardItem[] = holdingItems.map((holding) => {
       const assetRate =
-        totalExecutedAmount > 0
-          ? (holding.investedAmount / totalExecutedAmount) * 100
+        totalAssetAmount > 0
+          ? (holding.investedAmount / totalAssetAmount) * 100
           : 0;
 
       return {
@@ -372,7 +372,7 @@ const GroupPortfolioPage = () => {
         avatarClassName: "bg-primary/10 text-primary",
       },
     ];
-  }, [groupDetail, holdingItems, totalAssetAmount, totalExecutedAmount]);
+  }, [groupDetail, holdingItems, totalAssetAmount]);
 
   const latestActivity = useMemo(() => {
     if (!groupDetail) {
