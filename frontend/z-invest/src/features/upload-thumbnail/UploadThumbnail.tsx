@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { UploadBox } from "@/shared/ui/upload-box/UploadBox";
-import Checkbox from "@/shared/ui/checkbox/Checkbox";
 import { Button } from "@/shared/ui/button";
 
 interface Props {
@@ -10,26 +8,13 @@ interface Props {
 }
 
 const UploadThumbnail = ({ thumbnailFile, onThumbnailChange, onThumbnailDelete }: Props) => {
-  const [autoExtract, setAutoExtract] = useState(false);
-
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div>
         <h2 className="text-sm font-semibold text-gray-800">썸네일 선택</h2>
-
-        <Checkbox
-          label="영상에서 자동 추출하기"
-          checked={autoExtract}
-          onChange={(e) => {
-            setAutoExtract(e.target.checked);
-            if (e.target.checked) {
-              onThumbnailDelete();
-            }
-          }}
-        />
       </div>
 
-      {!thumbnailFile && !autoExtract && (
+      {!thumbnailFile && (
         <UploadBox
           text="썸네일 선택"
           accept="image/*"
