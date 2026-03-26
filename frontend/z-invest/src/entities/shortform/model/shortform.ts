@@ -2,6 +2,7 @@ import type { CursorPageResponse } from "@/shared/type/api";
 
 export interface ShortformProfileItemResponse {
   shortformId: string;
+  title?: string;
   thumbnailUrl: string;
   likeCount: number;
   viewCount: number;

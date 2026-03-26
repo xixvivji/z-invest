@@ -60,6 +60,7 @@ public class ShortformProfileService {
         );
         return ShortformProfileItemResponse.builder()
                 .shortformId(s.getId())
+                .title(s.getTitle())
                 .thumbnailUrl(thumbnailUrl)
                 .likeCount(s.getLikeCount())
                 .viewCount(s.getViewCount())

@@ -22,6 +22,7 @@ type TabId = "feed" | "portfolio";
 type UserProfileShortformCard = {
   id: string;
   thumbnail: string | null;
+  title: string | null;
   viewsText: string;
 };
 
@@ -45,6 +46,7 @@ function mapShortformCard(
   return {
     id: item.shortformId,
     thumbnail: item.thumbnailUrl || null,
+    title: item.title || null,
     viewsText: formatCount(item.viewCount),
   };
 }
@@ -400,6 +402,7 @@ const UserProfilePage = () => {
                       >
                         <FeedCard
                           thumbnail={card.thumbnail}
+                          title={card.title}
                           views={card.viewsText}
                         />
                       </button>
