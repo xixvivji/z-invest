@@ -69,6 +69,22 @@ export interface GroupInvestVoteSummary {
   completedAt: string | null;
 }
 
+export interface GroupHoldingSummary {
+  stockCode: string;
+  stockName: string;
+  quantity: number;
+  averagePrice: number;
+  currentPrice: number;
+  evaluationAmount: number;
+  purchaseAmount: number;
+  profitLoss: number;
+  profitRate: number;
+  changePrice: number;
+  changeRate: number;
+  changeDirection: string;
+  executionCount: number;
+}
+
 export interface GroupHomeResponse {
   groupId: number;
   groupName: string;
@@ -81,12 +97,15 @@ export interface GroupHomeResponse {
   memberContribution?: number | null;
   endDate?: string | null;
   cashBalance: number;
+  totalStockEvaluationAmount: number;
+  totalAssetAmount: number;
   memberCount: number;
   leader: boolean;
   status: string;
   createdAt: string;
   members: GroupHomeMember[];
   recentProposals: GroupHomeProposal[];
+  holdings: GroupHoldingSummary[];
 }
 
 export interface CreateGroupRequest {

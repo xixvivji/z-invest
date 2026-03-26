@@ -422,6 +422,8 @@ public class InvestVoteService {
         groupRepository.save(group);
 
         vote.setAmount(executedAmount);
+        vote.setExecutionQuantity(affordableQuantity);
+        vote.setExecutionPrice(executionPrice);
         vote.setStatus(VoteStatus.EXECUTED);
         vote.setCompletedAt(LocalDateTime.now());
         investVoteRepository.save(vote);

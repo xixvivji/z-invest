@@ -53,6 +53,10 @@ public class InvestVote {
     @Column(nullable = false)
     private Long amount;
 
+    private Long executionQuantity;
+
+    private Long executionPrice;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

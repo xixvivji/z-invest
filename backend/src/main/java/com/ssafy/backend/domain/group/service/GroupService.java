@@ -13,6 +13,7 @@ import com.ssafy.backend.domain.group.dto.GroupDissolutionVoteDetailResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeMemberResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeProposalResponse;
 import com.ssafy.backend.domain.group.dto.GroupHomeResponse;
+import com.ssafy.backend.domain.group.dto.GroupHoldingSummaryResponse;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignRequest;
 import com.ssafy.backend.domain.group.dto.GroupImagePresignResponse;
 import com.ssafy.backend.domain.group.dto.GroupInvitationResponse;
@@ -24,6 +25,7 @@ import com.ssafy.backend.domain.group.entity.DissolutionVoteRecord;
 import com.ssafy.backend.domain.group.entity.Group;
 import com.ssafy.backend.domain.group.entity.GroupInvitation;
 import com.ssafy.backend.domain.group.entity.GroupMember;
+import com.ssafy.backend.domain.group.entity.InvestVote;
 import com.ssafy.backend.domain.group.entity.enums.GroupStatus;
 import com.ssafy.backend.domain.group.entity.enums.InvitationStatus;
 import com.ssafy.backend.domain.group.entity.enums.VoteStatus;
@@ -39,9 +41,21 @@ import com.ssafy.backend.domain.member.repository.MemberRepository;
 import com.ssafy.backend.domain.notification.service.PushNotificationService;
 import com.ssafy.backend.domain.profile.entity.UserFollow;
 import com.ssafy.backend.domain.profile.repository.UserFollowRepository;
+import com.ssafy.backend.domain.stock.dto.StockPriceResponse;
+import com.ssafy.backend.domain.stock.entity.StockDailyCandle;
+import com.ssafy.backend.domain.stock.entity.MarketType;
+import com.ssafy.backend.domain.stock.entity.Stock;
+import com.ssafy.backend.domain.stock.entity.StockMinuteCandle;
+import com.ssafy.backend.domain.stock.repository.StockDailyCandleRepository;
+import com.ssafy.backend.domain.stock.repository.StockMinuteCandleRepository;
+import com.ssafy.backend.domain.stock.repository.StockRepository;
+import com.ssafy.backend.domain.stock.service.StockMarketDataService;
 import com.ssafy.backend.global.s3.S3Uploader;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -88,6 +102,10 @@ public class GroupService {
     private final S3Uploader s3Uploader;
     private final SimpMessagingTemplate messagingTemplate;
     private final PushNotificationService pushNotificationService;
+    private final StockRepository stockRepository;
+    private final StockMarketDataService stockMarketDataService;
+    private final StockMinuteCandleRepository stockMinuteCandleRepository;
+    private final StockDailyCandleRepository stockDailyCandleRepository;
 
     @Transactional
     public GroupCreateResponse createGroup(GroupCreateRequest request) {
@@ -239,6 +257,12 @@ public class GroupService {
                 })
                 .toList();
 
+        List<GroupHoldingSummaryResponse> holdings = buildGroupHoldings(group);
+        long totalStockEvaluationAmount = holdings.stream()
+                .mapToLong(GroupHoldingSummaryResponse::evaluationAmount)
+                .sum();
+        long totalAssetAmount = totalStockEvaluationAmount + group.getCashBalance();
+
         return GroupHomeResponse.builder()
                 .groupId(group.getId())
                 .groupName(group.getGroupName())
@@ -251,13 +275,148 @@ public class GroupService {
                 .memberContribution(group.getMemberContribution())
                 .endDate(group.getEndDate())
                 .cashBalance(group.getCashBalance())
+                .totalStockEvaluationAmount(totalStockEvaluationAmount)
+                .totalAssetAmount(totalAssetAmount)
                 .memberCount(totalMembers)
                 .leader(group.getLeaderUserKey().equals(userKey))
                 .status(group.getStatus().name())
                 .createdAt(group.getCreatedAt())
                 .members(memberResponses)
                 .recentProposals(recentProposals)
+                .holdings(holdings)
                 .build();
+    }
+
+    private List<GroupHoldingSummaryResponse> buildGroupHoldings(Group group) {
+        Map<String, GroupHoldingAccumulator> grouped = new LinkedHashMap<>();
+
+        investVoteRepository.findByGroupAndStatus(group, VoteStatus.EXECUTED).forEach(vote -> {
+            Stock stock = stockRepository.findByCodeAndMarketAndActiveTrue(vote.getStockCode(), MarketType.KOSPI).orElse(null);
+            if (stock == null) {
+                return;
+            }
+
+            long executionPrice = resolveExecutionPrice(vote, stock);
+            if (executionPrice <= 0L) {
+                return;
+            }
+
+            long quantity = resolveExecutionQuantity(vote, executionPrice);
+            if (quantity <= 0L) {
+                return;
+            }
+
+            GroupHoldingAccumulator accumulator = grouped.computeIfAbsent(
+                    stock.getCode(),
+                    ignored -> new GroupHoldingAccumulator(stock)
+            );
+            accumulator.quantity += quantity;
+            accumulator.purchaseAmount += vote.getAmount();
+            accumulator.executionCount += 1;
+        });
+
+        Map<String, StockPriceResponse> currentPrices = stockMarketDataService.getCurrentPrices(
+                grouped.values().stream()
+                        .map(accumulator -> accumulator.stock)
+                        .toList()
+        );
+
+        return grouped.values().stream()
+                .map(accumulator -> toHoldingSummary(accumulator, currentPrices))
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparingLong(GroupHoldingSummaryResponse::evaluationAmount).reversed())
+                .toList();
+    }
+
+    private GroupHoldingSummaryResponse toHoldingSummary(
+            GroupHoldingAccumulator accumulator,
+            Map<String, StockPriceResponse> currentPrices
+    ) {
+        StockPriceResponse currentPrice = currentPrices.getOrDefault(
+                accumulator.stock.getCode(),
+                stockMarketDataService.getCurrentPrice(accumulator.stock)
+        );
+        if (currentPrice == null || currentPrice.getCurrentPrice() <= 0L || accumulator.quantity <= 0L) {
+            return null;
+        }
+
+        long evaluationAmount = currentPrice.getCurrentPrice() * accumulator.quantity;
+        long purchaseAmount = accumulator.purchaseAmount;
+        long averagePrice = accumulator.quantity == 0L ? 0L : purchaseAmount / accumulator.quantity;
+        long profitLoss = evaluationAmount - purchaseAmount;
+        double profitRate = purchaseAmount == 0L ? 0.0 : (profitLoss * 100.0) / purchaseAmount;
+
+        return GroupHoldingSummaryResponse.builder()
+                .stockCode(accumulator.stock.getCode())
+                .stockName(accumulator.stock.getName())
+                .quantity(accumulator.quantity)
+                .averagePrice(averagePrice)
+                .currentPrice(currentPrice.getCurrentPrice())
+                .evaluationAmount(evaluationAmount)
+                .purchaseAmount(purchaseAmount)
+                .profitLoss(profitLoss)
+                .profitRate(profitRate)
+                .changePrice(currentPrice.getChangePrice())
+                .changeRate(currentPrice.getChangeRate())
+                .changeDirection(currentPrice.getChangeDirection())
+                .executionCount(accumulator.executionCount)
+                .build();
+    }
+
+    private long resolveExecutionQuantity(InvestVote vote, long executionPrice) {
+        if (vote.getExecutionQuantity() != null && vote.getExecutionQuantity() > 0L) {
+            return vote.getExecutionQuantity();
+        }
+        if (executionPrice <= 0L || vote.getAmount() == null || vote.getAmount() <= 0L) {
+            return 0L;
+        }
+        return vote.getAmount() / executionPrice;
+    }
+
+    private long resolveExecutionPrice(InvestVote vote, Stock stock) {
+        if (vote.getExecutionPrice() != null && vote.getExecutionPrice() > 0L) {
+            return vote.getExecutionPrice();
+        }
+
+        LocalDateTime completedAt = vote.getCompletedAt();
+        if (completedAt != null) {
+            LocalDateTime from = completedAt.minusMinutes(10);
+            LocalDateTime to = completedAt.plusMinutes(10);
+            List<StockMinuteCandle> minuteCandles = stockMinuteCandleRepository.findByStockAndCandleTimeBetween(stock, from, to);
+            if (!minuteCandles.isEmpty()) {
+                return minuteCandles.stream()
+                        .min(Comparator.comparingLong(candle ->
+                                Math.abs(Duration.between(candle.getCandleTime(), completedAt).toMinutes())))
+                        .map(StockMinuteCandle::getClosePrice)
+                        .orElse(0L);
+            }
+
+            List<StockDailyCandle> dailyCandles = stockDailyCandleRepository.findByStockAndTradeDateBetween(
+                    stock,
+                    completedAt.toLocalDate().minusDays(3),
+                    completedAt.toLocalDate().plusDays(3)
+            );
+            if (!dailyCandles.isEmpty()) {
+                return dailyCandles.stream()
+                        .min(Comparator.comparing(candle ->
+                                Math.abs(ChronoUnit.DAYS.between(candle.getTradeDate(), completedAt.toLocalDate()))))
+                        .map(StockDailyCandle::getClosePrice)
+                        .orElse(0L);
+            }
+        }
+
+        return 0L;
+    }
+
+    private static final class GroupHoldingAccumulator {
+        private final Stock stock;
+        private long quantity;
+        private long purchaseAmount;
+        private int executionCount;
+
+        private GroupHoldingAccumulator(Stock stock) {
+            this.stock = stock;
+        }
     }
 
     @Transactional(readOnly = true)

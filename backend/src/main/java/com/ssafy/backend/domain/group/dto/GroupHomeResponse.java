@@ -18,11 +18,14 @@ public record GroupHomeResponse(
         Long memberContribution,
         LocalDate endDate,
         long cashBalance,
+        long totalStockEvaluationAmount,
+        long totalAssetAmount,
         int memberCount,
         boolean leader,
         String status,
         LocalDateTime createdAt,
         List<GroupHomeMemberResponse> members,
-        List<GroupHomeProposalResponse> recentProposals
+        List<GroupHomeProposalResponse> recentProposals,
+        List<GroupHoldingSummaryResponse> holdings
 ) {
 }
