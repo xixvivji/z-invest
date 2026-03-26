@@ -34,6 +34,7 @@ function timeAgo(ts: number): string {
 export default function NotificationBell() {
   const navigate = useNavigate();
   const panelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const notifications = useNotificationStore((s) => s.notifications);
   const panelOpen = useNotificationStore((s) => s.panelOpen);
@@ -47,6 +48,8 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (!panelOpen) return;
+
+    listRef.current?.scrollTo(0, 0);
 
     const handleClickOutside = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
@@ -93,11 +96,11 @@ export default function NotificationBell() {
       {panelOpen && (
         <div className="fixed left-2 right-2 top-14 z-[200] mx-auto max-w-[356px] overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
           {/* Header */}
-          <div className="flex h-11 items-center justify-between border-b border-[#f0f0f3] px-4">
-            <div className="flex items-center gap-2">
-              <span className="text-[14px] font-bold text-[#1f2235]">알림</span>
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#f0f0f3] px-4">
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <span className="text-[14px] font-bold leading-none text-[#1f2235]">알림</span>
               {unreadCount > 0 && (
-                <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
                   {unreadCount}
                 </span>
               )}
@@ -106,7 +109,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="text-[12px] font-medium text-[#3C6FE1] active:opacity-60"
+                className="shrink-0 whitespace-nowrap text-[12px] font-medium leading-none text-[#3C6FE1] active:opacity-60"
               >
                 모두 읽음
               </button>
@@ -114,7 +117,7 @@ export default function NotificationBell() {
           </div>
 
           {/* List */}
-          <div className="max-h-[calc(100vh-200px)] overflow-y-auto overscroll-contain">
+          <div ref={listRef} className="max-h-[calc(100vh-200px)] overflow-y-auto overscroll-contain">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16">
                 <span

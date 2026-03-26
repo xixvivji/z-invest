@@ -36,10 +36,29 @@ function categorize(title: string, body: string): NotificationItem["category"] {
   return "NOTICE";
 }
 
+const STORAGE_KEY = "z-invest-notifications";
 const DEDUP_WINDOW_MS = 3000;
 
+function loadFromStorage(): NotificationItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    return (JSON.parse(raw) as NotificationItem[]).slice(0, 50);
+  } catch {
+    return [];
+  }
+}
+
+function saveToStorage(notifications: NotificationItem[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+  } catch {
+    // storage full or unavailable
+  }
+}
+
 export const useNotificationStore = create<NotificationState>((set, get) => ({
-  notifications: [],
+  notifications: loadFromStorage(),
   panelOpen: false,
 
   addNotification: (item) => {
@@ -55,30 +74,33 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     if (isDuplicate) return;
 
     const category = item.category ?? categorize(item.title, item.body);
-    set((state) => ({
-      notifications: [
-        {
-          ...item,
-          category,
-          read: false,
-          createdAt: now,
-        },
-        ...state.notifications,
-      ].slice(0, 100),
-    }));
+    const next = [
+      {
+        ...item,
+        category,
+        read: false,
+        createdAt: now,
+      },
+      ...existing,
+    ].slice(0, 50);
+
+    saveToStorage(next);
+    set({ notifications: next });
   },
 
-  markAsRead: (id) =>
-    set((state) => ({
-      notifications: state.notifications.map((n) =>
-        n.id === id ? { ...n, read: true } : n,
-      ),
-    })),
+  markAsRead: (id) => {
+    const next = get().notifications.map((n) =>
+      n.id === id ? { ...n, read: true } : n,
+    );
+    saveToStorage(next);
+    set({ notifications: next });
+  },
 
-  markAllAsRead: () =>
-    set((state) => ({
-      notifications: state.notifications.map((n) => ({ ...n, read: true })),
-    })),
+  markAllAsRead: () => {
+    const next = get().notifications.map((n) => ({ ...n, read: true }));
+    saveToStorage(next);
+    set({ notifications: next });
+  },
 
   togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
   closePanel: () => set({ panelOpen: false }),
