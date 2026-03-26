@@ -12,6 +12,9 @@ public class ShortformProfileItemResponse {
     @Schema(description = "숏폼 ID (UUID)")
     private String shortformId;
 
+    @Schema(description = "숏폼 제목")
+    private String title;
+
     @Schema(description = "썸네일 Presigned GET URL (3600초 유효)")
     private String thumbnailUrl;
 
