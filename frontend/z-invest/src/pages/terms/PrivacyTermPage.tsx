@@ -4,6 +4,7 @@ import { useState } from "react";
 
 type LocationState = {
   agreeId?: string;
+  from?: string;
 };
 
 export default function PrivacyTermsPage() {
@@ -12,6 +13,7 @@ export default function PrivacyTermsPage() {
   const [checked, setChecked] = useState(false);
 
   const state = location.state as LocationState;
+  const isSettingsView = state?.from === "settings";
 
   const handleAgree = () => {
     if (!checked) return;
@@ -46,23 +48,25 @@ export default function PrivacyTermsPage() {
           이용이 제한될 수 있습니다.
         </p>
       </div>
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4 z-50 max-w-[600px] mx-auto">
-        <label className="flex gap-2 mb-4">
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={(e) => setChecked(e.target.checked)}
-          />
-          동의합니다
-        </label>
-        <button
-          disabled={!checked}
-          onClick={handleAgree}
-          className="w-full py-3 bg-primary text-white rounded-lg disabled:bg-gray-300"
-        >
-          동의하고 돌아가기
-        </button>
-      </div>
+      {!isSettingsView && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4 z-50 max-w-[600px] mx-auto">
+          <label className="flex gap-2 mb-4">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+            />
+            동의합니다
+          </label>
+          <button
+            disabled={!checked}
+            onClick={handleAgree}
+            className="w-full py-3 bg-primary text-white rounded-lg disabled:bg-gray-300"
+          >
+            동의하고 돌아가기
+          </button>
+        </div>
+      )}
     </div>
   );
 }
