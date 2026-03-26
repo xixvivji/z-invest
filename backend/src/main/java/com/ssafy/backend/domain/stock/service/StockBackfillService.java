@@ -179,7 +179,7 @@ public class StockBackfillService {
         if (stockLimit == null || stockLimit <= 0) {
             return DEFAULT_ADMIN_BATCH_SIZE;
         }
-        return Math.min(stockLimit, DEFAULT_ADMIN_BATCH_SIZE);
+        return stockLimit;
     }
 
     private long normalizeDelayMillis(Long delayMillis, long defaultValue) {

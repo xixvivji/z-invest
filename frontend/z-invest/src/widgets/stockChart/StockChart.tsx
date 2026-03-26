@@ -17,9 +17,36 @@ interface StockChartProps {
   candles?: StockCandle[];
 }
 
+const KST_TIME_ZONE = "Asia/Seoul";
+const TIMESTAMP_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+
+const parseKstTimestamp = (timestamp: string): Date | null => {
+  const match = TIMESTAMP_PATTERN.exec(timestamp.trim());
+
+  if (!match) {
+    return null;
+  }
+
+  const [, year, month, day, hour = "00", minute = "00", second = "00"] =
+    match;
+  const utcMillis = Date.UTC(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour) - 9,
+    Number(minute),
+    Number(second),
+  );
+
+  const date = new Date(utcMillis);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 const formatTickLabel = (date: Date, type: ChartType) => {
   if (type === "1min" || type === "5min" || type === "15min") {
     return new Intl.DateTimeFormat("ko-KR", {
+      timeZone: KST_TIME_ZONE,
       month: "numeric",
       day: "numeric",
       hour: "2-digit",
@@ -30,12 +57,14 @@ const formatTickLabel = (date: Date, type: ChartType) => {
 
   if (type === "week" || type === "month") {
     return new Intl.DateTimeFormat("ko-KR", {
+      timeZone: KST_TIME_ZONE,
       year: "numeric",
       month: "short",
     }).format(date);
   }
 
   return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: KST_TIME_ZONE,
     month: "numeric",
     day: "numeric",
   }).format(date);
@@ -53,7 +82,7 @@ const toChartDate = (time: Time): Date | null => {
   }
 
   if (isBusinessDay(time)) {
-    const date = new Date(time.year, time.month - 1, time.day);
+    const date = new Date(Date.UTC(time.year, time.month - 1, time.day, 12));
     return Number.isNaN(date.getTime()) ? null : date;
   }
 
@@ -61,16 +90,16 @@ const toChartDate = (time: Time): Date | null => {
 };
 
 const toBusinessDay = (timestamp: string): BusinessDay | null => {
-  const date = new Date(timestamp);
-
-  if (Number.isNaN(date.getTime())) {
+  const match = TIMESTAMP_PATTERN.exec(timestamp.trim());
+  if (!match) {
     return null;
   }
 
+  const [, year, month, day] = match;
   return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1,
-    day: date.getDate(),
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
   };
 };
 
@@ -129,9 +158,9 @@ export default function StockChart({ type, candles }: StockChartProps) {
       const rawData = candles
         .map((c) => {
           if (isIntradayType) {
-            const date = new Date(c.timestamp);
+            const date = parseKstTimestamp(c.timestamp);
 
-            if (Number.isNaN(date.getTime())) {
+            if (!date) {
               return null;
             }
 
