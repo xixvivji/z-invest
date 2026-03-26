@@ -21,10 +21,12 @@ import com.ssafy.backend.domain.shortform.repository.ShortformRepository;
 import com.ssafy.backend.global.exception.NotFoundException;
 import com.ssafy.backend.global.s3.S3Uploader;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -71,6 +73,40 @@ public class ProfileQueryService {
         return userFollowRepository.findAllByFollower(targetUser).stream()
                 .map(UserFollow::getFollowee)
                 .map(user -> toFollowUserResponse(user, viewer))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUserResponse> searchUsers(String viewerUserId, String query) {
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
+        if (!StringUtils.hasText(normalizedQuery)) {
+            return List.of();
+        }
+
+        AppUser viewer = resolveViewer(viewerUserId);
+        Long viewerId = viewer != null ? viewer.getId() : null;
+        Map<Long, FollowUserResponse> results = new LinkedHashMap<>();
+
+        appUserRepository
+                .findTop20ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByIdDesc(
+                        normalizedQuery,
+                        normalizedQuery
+                )
+                .stream()
+                .filter(candidate -> !candidate.getId().equals(viewerId))
+                .map(candidate -> toFollowUserResponse(candidate, viewer))
+                .filter(candidate -> matchesSearchQuery(candidate, normalizedQuery))
+                .forEach(candidate -> results.put(candidate.appUserId(), candidate));
+
+        memberRepository.findTop20ByUserIdContainingIgnoreCaseOrderByIdDesc(normalizedQuery).stream()
+                .map(Member::getAppUser)
+                .filter(candidate -> candidate != null && !candidate.getId().equals(viewerId))
+                .map(candidate -> toFollowUserResponse(candidate, viewer))
+                .filter(candidate -> matchesSearchQuery(candidate, normalizedQuery))
+                .forEach(candidate -> results.put(candidate.appUserId(), candidate));
+
+        return results.values().stream()
+                .limit(20)
                 .toList();
     }
 
@@ -131,6 +167,11 @@ public class ProfileQueryService {
                 .profileImageUrl(buildProfileImageUrl(targetUser))
                 .followedByMe(viewer != null && userFollowRepository.existsByFollowerAndFollowee(viewer, targetUser))
                 .build();
+    }
+
+    private boolean matchesSearchQuery(FollowUserResponse candidate, String query) {
+        return candidate.name().toLowerCase().contains(query)
+                || candidate.userId().toLowerCase().contains(query);
     }
 
     private String buildProfileImageUrl(AppUser appUser) {

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { FollowUserResponse } from "@/shared/api/profile";
-import { getFollowers, getFollowings, getMyProfile } from "@/shared/api/profile";
+import {
+  getFollowers,
+  getFollowings,
+  getMyProfile,
+  searchUsers,
+} from "@/shared/api/profile";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 
 type FollowTab = "followers" | "followings";
@@ -19,6 +24,9 @@ const FollowListPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<FollowUserResponse[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchErrorMessage, setSearchErrorMessage] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const requestedTab = searchParams.get("tab");
@@ -66,20 +74,48 @@ const FollowListPage = () => {
     searchInputRef.current?.focus();
   }, [isSearchOpen]);
 
-  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const normalizedSearchQuery = searchQuery.trim();
 
-  const filteredItems = useMemo(() => {
-    if (!normalizedSearchQuery) return items;
+  useEffect(() => {
+    if (!normalizedSearchQuery) {
+      setSearchResults([]);
+      setSearchErrorMessage("");
+      setIsSearching(false);
+      return;
+    }
 
-    return items.filter((item) => {
-      const name = item.name.toLowerCase();
-      const userId = item.userId.toLowerCase();
-      return (
-        name.includes(normalizedSearchQuery) ||
-        userId.includes(normalizedSearchQuery)
-      );
-    });
-  }, [items, normalizedSearchQuery]);
+    let cancelled = false;
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        setSearchErrorMessage("");
+        const response = await searchUsers(normalizedSearchQuery);
+        if (cancelled) return;
+        setSearchResults(response.data);
+      } catch (error) {
+        console.error(error);
+        if (cancelled) return;
+        setSearchResults([]);
+        setSearchErrorMessage("유저 검색에 실패했습니다.");
+      } finally {
+        if (!cancelled) {
+          setIsSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [normalizedSearchQuery]);
+
+  const visibleItems = useMemo(() => {
+    if (normalizedSearchQuery) {
+      return searchResults;
+    }
+    return items;
+  }, [items, normalizedSearchQuery, searchResults]);
 
   const title = tab === "followers" ? "팔로워" : "팔로잉";
 
@@ -93,6 +129,8 @@ const FollowListPage = () => {
             onClick={() => {
               if (isSearchOpen) {
                 setSearchQuery("");
+                setSearchResults([]);
+                setSearchErrorMessage("");
               }
               setIsSearchOpen((prev) => !prev);
             }}
@@ -138,11 +176,21 @@ const FollowListPage = () => {
           </div>
         ) : null}
 
+        {searchErrorMessage ? (
+          <div className="mt-4 rounded-[16px] border border-[#F2D4D4] bg-[#FFF7F7] px-4 py-3 text-[13px] font-medium text-[#C15D5D]">
+            {searchErrorMessage}
+          </div>
+        ) : null}
+
         {isLoading ? (
           <div className="mt-4 rounded-[16px] bg-[#F7F8FB] px-4 py-6 text-center text-[14px] text-[#7d8293]">
             유저 목록을 불러오는 중입니다.
           </div>
-        ) : filteredItems.length === 0 ? (
+        ) : isSearching ? (
+          <div className="mt-4 rounded-[16px] bg-[#F7F8FB] px-4 py-6 text-center text-[14px] text-[#7d8293]">
+            유저를 검색하는 중입니다.
+          </div>
+        ) : visibleItems.length === 0 ? (
           <div className="mt-4 rounded-[16px] bg-[#F7F8FB] px-4 py-6 text-center text-[14px] text-[#7d8293]">
             {normalizedSearchQuery
               ? "검색 결과가 없습니다."
@@ -150,7 +198,7 @@ const FollowListPage = () => {
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            {filteredItems.map((item) => (
+            {visibleItems.map((item) => (
               <Link
                 key={item.appUserId}
                 to={`/profile/user?appUserId=${item.appUserId}`}

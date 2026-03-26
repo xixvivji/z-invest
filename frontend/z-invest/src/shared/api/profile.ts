@@ -111,6 +111,18 @@ export const getFollowings = async (
   return data;
 };
 
+export const searchUsers = async (
+  query: string,
+): Promise<ApiResponse<FollowUserResponse[]>> => {
+  const { data } = await base.get<ApiResponse<FollowUserResponse[]>>(
+    `${PROFILES_ENDPOINT}/search`,
+    {
+      params: { query },
+    },
+  );
+  return data;
+};
+
 export const followUser = async (
   appUserId: number,
 ): Promise<ApiResponse<{ following: boolean }>> => {
