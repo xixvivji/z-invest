@@ -962,28 +962,45 @@ const GroupAccountHomePage = () => {
               </div>
 
               {isAddCardSelected ? (
-                <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-7 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
-                  <p className="text-[14px] font-semibold text-primary">
-                    새로운 모임 시작하기
-                  </p>
-                  <h3 className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[#20253A]">
-                    지금 보고 있는 카드가
-                    <br />
-                    다섯 번째 모임 추가 카드입니다.
-                  </h3>
-                  <p className="mt-3 text-[14px] font-medium leading-6 text-[#8B90A0]">
-                    여기서 새 모임을 만들면 기존 모임들과 같은 흐름으로
-                    <br />
-                    홈 캐러셀에 바로 이어서 관리할 수 있습니다.
-                  </p>
-                  <Button
-                    type="button"
-                    width="fit"
-                    onClick={() => navigate("/group-account/create")}
-                    className="mx-auto mt-6 h-[46px] rounded-full px-6 text-[15px] shadow-[0_12px_24px_rgba(123,120,223,0.24)]"
-                  >
-                    모임 추가하기
-                  </Button>
+                <section className="mt-6 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#20253A]">
+                      받은 초대
+                    </h2>
+                    <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-[#E8EBF3] px-2 text-[12px] font-bold text-[#6A7083]">
+                      {invitations.length}
+                    </span>
+                  </div>
+
+                  {isInvitationLoading ? (
+                    <div className="rounded-[24px] border border-[#E6E8EE] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0] shadow-[0_2px_10px_rgba(31,36,53,0.04)]">
+                      받은 초대 목록을 불러오는 중입니다.
+                    </div>
+                  ) : invitationErrorMessage ? (
+                    <div className="rounded-[24px] border border-[#F2D4D4] bg-[#FFF7F7] px-5 py-6 text-center text-[14px] font-medium text-[#C15D5D]">
+                      {invitationErrorMessage}
+                    </div>
+                  ) : invitations.length ? (
+                    <div className="space-y-3">
+                      {invitations.map((invitation) => (
+                        <InvitationCard
+                          key={invitation.id}
+                          invitation={invitation}
+                          isSubmitting={submittingInvitationId === invitation.id}
+                          onAccept={() => {
+                            void handleInvitationAction(invitation.id, "accept");
+                          }}
+                          onReject={() => {
+                            void handleInvitationAction(invitation.id, "reject");
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
+                      받은 초대가 없습니다.
+                    </div>
+                  )}
                 </section>
               ) : currentGroup ? (
                 <>
