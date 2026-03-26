@@ -40,8 +40,8 @@ const toggleRows: ToggleItem[] = [
 ];
 
 const serviceLinks = [
-  { id: "terms", label: "이용약관", icon: "T" },
-  { id: "privacy", label: "개인정보 처리방침", icon: "P" },
+  { id: "terms", label: "이용약관", icon: "T", to: "/service-term" },
+  { id: "privacy", label: "개인정보 처리방침", icon: "P", to: "/privacy-term" },
 ] as const;
 
 function SettingsIcon({ glyph }: { glyph: string }) {
@@ -199,9 +199,9 @@ const ProfileSettingsPage = () => {
           <h2 className="text-sm font-semibold text-slate-500">서비스 안내</h2>
           <div className="space-y-2">
             {serviceLinks.map((item) => (
-              <button
+              <Link
                 key={item.id}
-                type="button"
+                to={item.to}
                 className="flex w-full items-center justify-between rounded-2xl border border-slate-100 bg-white px-3 py-3 text-left"
               >
                 <div className="flex items-center gap-3">
@@ -209,7 +209,7 @@ const ProfileSettingsPage = () => {
                   <span className="font-semibold text-slate-800">{item.label}</span>
                 </div>
                 <span className="text-slate-400">&gt;</span>
-              </button>
+              </Link>
             ))}
           </div>
         </section>
