@@ -6,22 +6,29 @@ import {
   type NotificationItem,
 } from "@/shared/store/useNotificationStore";
 
-const categoryStyle: Record<
+const categoryConfig: Record<
   NotificationItem["category"],
-  { bg: string; text: string; label: string }
+  { bg: string; text: string; icon: string }
 > = {
-  GROUP: { bg: "bg-[#DDF8E6]", text: "text-[#1F9D55]", label: "GROUP" },
-  VOTE: { bg: "bg-[#FFF4CC]", text: "text-[#D7A100]", label: "VOTE" },
-  ALERT: { bg: "bg-[#FFE0D9]", text: "text-[#E05A33]", label: "ALERT" },
-  NOTICE: { bg: "bg-[#E5F0FF]", text: "text-[#3C6FE1]", label: "NOTICE" },
+  GROUP: { bg: "bg-[#E8F5ED]", text: "text-[#1F9D55]", icon: "G" },
+  VOTE: { bg: "bg-[#FFF8E1]", text: "text-[#D7A100]", icon: "V" },
+  ALERT: { bg: "bg-[#FFEBE6]", text: "text-[#E05A33]", icon: "!" },
+  NOTICE: { bg: "bg-[#EBF2FF]", text: "text-[#3C6FE1]", icon: "N" },
+};
+
+const categoryLabel: Record<NotificationItem["category"], string> = {
+  GROUP: "모임",
+  VOTE: "투표",
+  ALERT: "알림",
+  NOTICE: "공지",
 };
 
 function timeAgo(ts: number): string {
   const diff = Math.floor((Date.now() - ts) / 1000);
-  if (diff < 60) return "방금 전";
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-  return `${Math.floor(diff / 86400)}일 전`;
+  if (diff < 60) return "방금";
+  if (diff < 3600) return `${Math.floor(diff / 60)}분`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}시간`;
+  return `${Math.floor(diff / 86400)}일`;
 }
 
 export default function NotificationBell() {
@@ -36,6 +43,7 @@ export default function NotificationBell() {
   const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
 
   const hasUnread = notifications.some((n) => !n.read);
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -58,6 +66,7 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={panelRef}>
+      {/* Bell Button */}
       <button
         type="button"
         onClick={togglePanel}
@@ -69,14 +78,30 @@ export default function NotificationBell() {
           style={getIconStyle("/icons/header/bell.svg")}
         />
         {hasUnread && (
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
+          <span className="absolute right-1 top-1 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-red-500 px-[3px] text-[9px] font-bold leading-none text-white">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
         )}
       </button>
 
+      {/* Backdrop */}
       {panelOpen && (
-        <div className="absolute right-0 top-12 z-[200] w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e0e2e8] bg-white shadow-[0_18px_40px_rgba(24,39,75,0.15)]">
-          <div className="flex items-center justify-between border-b border-[#eef0f4] px-4 py-3">
-            <span className="text-[15px] font-bold text-[#1f2235]">알림</span>
+        <div className="fixed inset-0 z-[199] bg-black/10" onClick={closePanel} />
+      )}
+
+      {/* Panel */}
+      {panelOpen && (
+        <div className="fixed left-2 right-2 top-14 z-[200] mx-auto max-w-[356px] overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
+          {/* Header */}
+          <div className="flex h-11 items-center justify-between border-b border-[#f0f0f3] px-4">
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] font-bold text-[#1f2235]">알림</span>
+              {unreadCount > 0 && (
+                <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
             {hasUnread && (
               <button
                 type="button"
@@ -88,50 +113,66 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <div className="max-h-[400px] overflow-y-auto">
+          {/* List */}
+          <div className="max-h-[calc(100vh-200px)] overflow-y-auto overscroll-contain">
             {notifications.length === 0 ? (
-              <div className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">
-                알림이 없습니다
+              <div className="flex flex-col items-center justify-center py-16">
+                <span
+                  className="mb-3 h-8 w-8 bg-[#c4c8d4]"
+                  style={getIconStyle("/icons/header/bell.svg")}
+                />
+                <p className="text-[13px] text-[#9ca3af]">알림이 없습니다</p>
               </div>
             ) : (
               notifications.map((item) => {
-                const style = categoryStyle[item.category];
+                const config = categoryConfig[item.category];
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleItemClick(item)}
-                    className={`flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors ${
+                    className={`flex w-full items-center gap-2.5 border-b border-[#f5f5f7] px-3 py-2.5 text-left active:bg-[#f5f6f8] ${
                       item.read ? "bg-white" : "bg-[#f8f9ff]"
                     }`}
                   >
+                    {/* Category Icon */}
                     <span
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${style.bg} ${style.text}`}
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${config.bg} ${config.text}`}
                     >
-                      {style.label[0]}
+                      {config.icon}
                     </span>
+
+                    {/* Content */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-[13px] leading-5 ${
-                            item.read
-                              ? "font-medium text-[#6b7280]"
-                              : "font-bold text-[#1f2235]"
-                          }`}
-                        >
-                          {item.title}
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-[10px] font-semibold ${config.text}`}>
+                          {categoryLabel[item.category]}
+                        </span>
+                        <span className="text-[10px] text-[#c4c8d4]">
+                          {timeAgo(item.createdAt)}
                         </span>
                         {!item.read && (
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-[12px] text-[#9ca3af]">
-                        {item.body}
+                      <p
+                        className={`mt-0.5 truncate text-[13px] leading-[18px] ${
+                          item.read
+                            ? "font-normal text-[#6b7280]"
+                            : "font-semibold text-[#1f2235]"
+                        }`}
+                      >
+                        {item.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#c4c8d4]">
-                        {timeAgo(item.createdAt)}
-                      </p>
+                      {item.body && (
+                        <p className="mt-px truncate text-[11px] leading-[16px] text-[#9ca3af]">
+                          {item.body}
+                        </p>
+                      )}
                     </div>
+
+                    {/* Arrow */}
+                    <span className="shrink-0 text-[14px] text-[#d1d5db]">&gt;</span>
                   </button>
                 );
               })
