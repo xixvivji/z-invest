@@ -16,7 +16,6 @@ import {
   formatDateTime,
   formatKRW,
   getGroupRoleLabel,
-  getGroupStatusLabel,
   getInitials,
   getProposalStatusLabel,
 } from "@/pages/group-account/shared/groupAccountUtils";
@@ -655,15 +654,19 @@ const GroupAccountHomePage = () => {
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.86)_0%,rgba(95,108,200,0.72)_52%,rgba(143,136,241,0.72)_100%)]" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
                   <div className="relative z-10">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold text-white/90">
-                        {getGroupStatusLabel(currentGroup.status)}
-                      </span>
-                      <span className="rounded-full bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90 border border-white/50">
-                        {currentGroup.leaderUserKey === userKey
-                          ? "내가 방장"
-                          : "참여 중"}
-                      </span>
+                    <div className="flex justify-end">
+                      <div className="flex flex-col items-end gap-2">
+                        <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
+                          {currentGroup.leaderUserKey === userKey
+                            ? "\uBC29\uC7A5"
+                            : "\uBA64\uBC84"}
+                        </span>
+                        {currentGroup.status === "DISSOLVING" ? (
+                          <span className="rounded-full border border-[#FFB3B8] bg-[#FFE3E6] px-3 py-1 text-[12px] font-semibold text-[#D33C4E]">
+                            {"\uD574\uC0B0 \uD22C\uD45C\uC911"}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
 
                     <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
