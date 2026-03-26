@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -196,6 +197,25 @@ const GroupAccountHomePage = () => {
   const totalCardCount = groups.length + (hasAddGroupCard ? 1 : 0);
   const proposalItems: GroupHomeProposal[] =
     currentGroupDetail?.recentProposals ?? [];
+  const orderedMembers = useMemo(() => {
+    const members = currentGroupDetail?.members ?? [];
+    const leaderUserKey = currentGroupDetail?.leaderUserKey;
+
+    if (members.length <= 1 || !leaderUserKey) {
+      return members;
+    }
+
+    const leaderMembers = members.filter(
+      (member) =>
+        member.userKey === leaderUserKey || member.role === "LEADER",
+    );
+    const otherMembers = members.filter(
+      (member) =>
+        member.userKey !== leaderUserKey && member.role !== "LEADER",
+    );
+
+    return [...leaderMembers, ...otherMembers];
+  }, [currentGroupDetail?.leaderUserKey, currentGroupDetail?.members]);
   const shouldUseHorizontalMemberScroll =
     (currentGroupDetail?.members.length ?? 0) >= 4;
   const formattedFundAmount = formatFundAmountInput(fundAmount);
@@ -1100,15 +1120,15 @@ const GroupAccountHomePage = () => {
                   <div className="rounded-[24px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
                     멤버 정보를 불러오는 중입니다.
                   </div>
-                ) : currentGroupDetail?.members.length ? (
+                ) : orderedMembers.length ? (
                   <div
                     className={cn(
                       shouldUseHorizontalMemberScroll
                         ? "-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 no-scrollbar"
                         : "grid grid-cols-3 gap-4 sm:grid-cols-4",
-                    )}
+                      )}
                   >
-                    {currentGroupDetail.members.map((member) => {
+                    {orderedMembers.map((member) => {
                       const isLeader = member.role === "LEADER";
 
                       return (
