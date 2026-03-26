@@ -40,6 +40,7 @@ const toggleRows: ToggleItem[] = [
 ];
 
 const serviceLinks = [
+  { id: "faq", label: "FAQ", icon: "F", to: "/faq", state: { from: "settings" } },
   { id: "terms", label: "이용약관", icon: "T", to: "/service-term", state: { from: "settings" } },
   { id: "privacy", label: "개인정보 처리방침", icon: "P", to: "/privacy-term", state: { from: "settings" } },
 ] as const;
