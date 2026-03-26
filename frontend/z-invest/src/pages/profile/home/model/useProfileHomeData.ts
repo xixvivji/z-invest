@@ -97,6 +97,16 @@ const formatCount = (value: number) => profileNumberFormatter.format(value);
 const formatCurrency = (value: number) =>
   `₩${profileNumberFormatter.format(value)}`;
 
+const formatProfileHandle = (value: string | null | undefined) => {
+  const normalized = value?.trim();
+
+  if (!normalized) {
+    return "@-";
+  }
+
+  return normalized.includes("@") ? normalized : `@${normalized}`;
+};
+
 const formatAccountNumber = (accountNo: string) => {
   const digitsOnly = accountNo.replace(/\D/g, "");
 
@@ -194,7 +204,7 @@ const mapProfile = (profile: ProfileResponse): ProfileHomeProfileViewModel => {
   return {
     appUserId: profile.appUserId,
     name: profile.name,
-    handle: profile.userId ? `@${profile.userId}` : "@-",
+    handle: formatProfileHandle(profile.userId),
     profileImageUrl: profile.profileImageUrl ?? null,
     profilePublic: profile.profilePublic,
     followerCountText: formatCount(profile.followerCount),
