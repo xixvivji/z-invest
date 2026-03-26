@@ -563,9 +563,14 @@ export default function AiReportModal({
                     >
                       {item.toneLabel}
                     </span>
-                    <p className="mt-1 text-sm font-medium text-gray-800">
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block text-sm font-medium text-gray-800 hover:text-blue-600 hover:underline"
+                    >
                       {item.title}
-                    </p>
+                    </a>
                     <p className="mt-1 text-xs text-gray-500">
                       {item.source} · {item.publishedAt}
                     </p>
