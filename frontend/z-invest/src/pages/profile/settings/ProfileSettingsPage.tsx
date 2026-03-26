@@ -40,8 +40,8 @@ const toggleRows: ToggleItem[] = [
 ];
 
 const serviceLinks = [
-  { id: "terms", label: "이용약관", icon: "T", to: "/service-term" },
-  { id: "privacy", label: "개인정보 처리방침", icon: "P", to: "/privacy-term" },
+  { id: "terms", label: "이용약관", icon: "T", to: "/service-term", state: { from: "settings" } },
+  { id: "privacy", label: "개인정보 처리방침", icon: "P", to: "/privacy-term", state: { from: "settings" } },
 ] as const;
 
 function SettingsIcon({ glyph }: { glyph: string }) {
@@ -202,6 +202,7 @@ const ProfileSettingsPage = () => {
               <Link
                 key={item.id}
                 to={item.to}
+                state={item.state}
                 className="flex w-full items-center justify-between rounded-2xl border border-slate-100 bg-white px-3 py-3 text-left"
               >
                 <div className="flex items-center gap-3">
