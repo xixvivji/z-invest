@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type { StockSearchResult } from "@/shared/api/stock";
 import {
   cancelOrder,
@@ -517,7 +516,6 @@ function EditPendingOrderModal({
 }
 
 const OrdersPage = () => {
-  const navigate = useNavigate();
   const [activeStatus, setActiveStatus] = useState<OrderStatusTab>("pending");
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState<SearchFilter | null>(null);
@@ -691,19 +689,6 @@ const OrdersPage = () => {
       <Header
         backgroundClass="bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/65"
         title="주문 내역"
-        leftContent={
-          <button
-            type="button"
-            onClick={() => navigate("/invest/holdings")}
-            className="flex h-10 w-10 items-center justify-start text-gray-800 active:opacity-50"
-            aria-label="뒤로 가기"
-          >
-            <span
-              className="h-5 w-5 bg-current"
-              style={getIconStyle("/icons/header/back.svg")}
-            />
-          </button>
-        }
       />
 
       <main className="pb-8 pt-14">
