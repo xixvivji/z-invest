@@ -38,6 +38,38 @@ export function formatDateTime(value: string | null | undefined) {
   }).format(parsed);
 }
 
+export function formatAccountNumber(value: string | null | undefined) {
+  if (!value) {
+    return "-";
+  }
+
+  const digitsOnly = value.replace(/\D/g, "");
+  if (!digitsOnly) {
+    return value;
+  }
+
+  const segmentLengths = [3, 3, 7, 3];
+  const segments: string[] = [];
+  let cursor = 0;
+
+  for (const length of segmentLengths) {
+    const segment = digitsOnly.slice(cursor, cursor + length);
+    if (!segment) {
+      break;
+    }
+
+    segments.push(segment);
+    cursor += length;
+  }
+
+  const remaining = digitsOnly.slice(cursor);
+  if (remaining) {
+    segments.push(remaining);
+  }
+
+  return segments.join("-");
+}
+
 export function getGroupStatusLabel(status: string) {
   switch (status) {
     case "ACTIVE":
