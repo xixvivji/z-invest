@@ -87,7 +87,7 @@ function formatFundAmountInput(value: string) {
 }
 
 const GROUP_CARD_FRAME_CLASS_NAME =
-  "relative flex aspect-[327/216] w-full overflow-hidden rounded-[26px] px-6 py-6";
+  "relative flex aspect-[328/200] w-full overflow-hidden rounded-[26px] px-6 py-5";
 
 const GROUP_CARD_CONTENT_CLASS_NAME =
   "relative z-10 flex h-full w-full flex-col justify-between";
@@ -886,34 +886,34 @@ const GroupAccountHomePage = () => {
                   ) : null}
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.86)_0%,rgba(95,108,200,0.72)_52%,rgba(143,136,241,0.72)_100%)]" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
-                  <div className={GROUP_CARD_CONTENT_CLASS_NAME}>
-                    <div className="flex w-full justify-end">
-                      <div className="flex flex-col items-end gap-2 text-right">
-                        <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
-                          {currentGroup.leaderUserKey === userKey
-                            ? "\uBC29\uC7A5"
-                            : "\uBA64\uBC84"}
-                        </span>
-                        {currentGroup.status === "DISSOLVING" ? (
-                          <span className="rounded-full border border-[#FFB3B8] bg-[#FFE3E6] px-3 py-1 text-[12px] font-semibold text-[#D33C4E]">
-                            {"\uD574\uC0B0 \uD22C\uD45C\uC911"}
+                    <div className={cn(GROUP_CARD_CONTENT_CLASS_NAME, "justify-start")}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1 pt-1">
+                          <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
+                            모임 계좌
+                          </p>
+                          <h2 className="mt-4 truncate text-[24px] font-bold tracking-[-0.04em] text-white">
+                            {currentGroup.groupName}
+                          </h2>
+                          <p className="mt-4 text-[12px] font-medium text-white/65">
+                            {formatAccountNumber(currentGroup.stockAccountNumber)}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col items-end gap-2 text-right">
+                          <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
+                            {currentGroup.leaderUserKey === userKey
+                              ? "\uBC29\uC7A5"
+                              : "\uBA64\uBC84"}
                           </span>
-                        ) : null}
+                          {currentGroup.status === "DISSOLVING" ? (
+                            <span className="rounded-full border border-[#FFB3B8] bg-[#FFE3E6] px-3 py-1 text-[12px] font-semibold text-[#D33C4E]">
+                              {"\uD574\uC0B0 \uD22C\uD45C\uC911"}
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
-
-                    <div>
-                      <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
-                        모임 계좌
-                      </p>
-                      <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
-                        {currentGroup.groupName}
-                      </h2>
-                      <p className="mt-3 text-[12px] font-medium text-white/65">
-                        {formatAccountNumber(currentGroup.stockAccountNumber)}
-                      </p>
-                    </div>
-                  </div>
                   </div>
                 ) : null}
               </section>
