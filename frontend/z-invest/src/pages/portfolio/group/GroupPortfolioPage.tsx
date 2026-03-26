@@ -235,57 +235,21 @@ const GroupPortfolioPage = () => {
     [investVotes],
   );
 
-  const holdingItems = useMemo(() => {
-    const holdingMap = new Map<
-      string,
-      {
-        stockCode: string;
-        stockName: string;
-        investedAmount: number;
-        executionCount: number;
-        lastExecutedAt: string | null;
-      }
-    >();
-
-    executedVotes.forEach((vote) => {
-      const existing = holdingMap.get(vote.stockCode);
-
-      if (existing) {
-        existing.investedAmount += vote.amount;
-        existing.executionCount += 1;
-
-        if (
-          vote.completedAt &&
-          (!existing.lastExecutedAt || vote.completedAt > existing.lastExecutedAt)
-        ) {
-          existing.lastExecutedAt = vote.completedAt;
-        }
-
-        return;
-      }
-
-      holdingMap.set(vote.stockCode, {
-        stockCode: vote.stockCode,
-        stockName: vote.stockName,
-        investedAmount: vote.amount,
-        executionCount: 1,
-        lastExecutedAt: vote.completedAt,
-      });
-    });
-
-    return Array.from(holdingMap.values()).sort(
-      (left, right) => right.investedAmount - left.investedAmount,
-    );
-  }, [executedVotes]);
-
-  const totalExecutedAmount = useMemo(
-    () => executedVotes.reduce((sum, vote) => sum + vote.amount, 0),
-    [executedVotes],
+  const holdingItems = useMemo(
+    () =>
+      [...(groupDetail?.holdings ?? [])].sort(
+        (left, right) => right.evaluationAmount - left.evaluationAmount,
+      ),
+    [groupDetail?.holdings],
   );
 
-  const totalAssetAmount = (groupDetail?.cashBalance ?? 0) + totalExecutedAmount;
+  const totalStockEvaluationAmount = groupDetail?.totalStockEvaluationAmount ?? 0;
+  const totalAssetAmount =
+    groupDetail?.totalAssetAmount ?? groupDetail?.cashBalance ?? 0;
   const utilizationRate =
-    totalAssetAmount > 0 ? (totalExecutedAmount / totalAssetAmount) * 100 : 0;
+    totalAssetAmount > 0
+      ? (totalStockEvaluationAmount / totalAssetAmount) * 100
+      : 0;
   const countdownLabel = getCountdownLabel(groupDetail?.endDate);
   const subtitle =
     groupDetail?.category?.trim() ||
@@ -335,7 +299,7 @@ const GroupPortfolioPage = () => {
     const stockCards: AssetCardItem[] = holdingItems.map((holding) => {
       const assetRate =
         totalAssetAmount > 0
-          ? (holding.investedAmount / totalAssetAmount) * 100
+          ? (holding.evaluationAmount / totalAssetAmount) * 100
           : 0;
 
       return {
@@ -343,7 +307,7 @@ const GroupPortfolioPage = () => {
         key: holding.stockCode,
         title: holding.stockName,
         subtitle: `${holding.executionCount}회 집행`,
-        amount: holding.investedAmount,
+        amount: holding.evaluationAmount,
         highlight: `자산 비중 ${formatPercent(assetRate)}`,
         highlightClassName: "text-primary",
         href: `/stock/${holding.stockCode}`,
@@ -531,7 +495,7 @@ const GroupPortfolioPage = () => {
                       투자 원금
                     </p>
                     <p className="text-[22px] font-bold tracking-[-0.04em] text-[#20253A]">
-                      ₩{formatKRW(totalExecutedAmount)}
+                      ₩{formatKRW(totalStockEvaluationAmount)}
                     </p>
                   </div>
 
