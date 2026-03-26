@@ -202,29 +202,40 @@ const FollowListPage = () => {
               <Link
                 key={item.appUserId}
                 to={`/profile/user?appUserId=${item.appUserId}`}
-                className="flex items-center gap-3 rounded-[18px] border border-[#ECEEF4] bg-white px-4 py-3 shadow-[0_8px_18px_rgba(40,42,59,0.04)]"
+                className="flex items-center justify-between gap-3 rounded-[18px] border border-[#ECEEF4] bg-white px-4 py-3 shadow-[0_8px_18px_rgba(40,42,59,0.04)]"
               >
-                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#F1F3F8]">
-                  {item.profileImageUrl ? (
-                    <img
-                      src={item.profileImageUrl}
-                      alt={item.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="material-symbols-outlined text-[#9AA2B2]">
-                      person
-                    </span>
-                  )}
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#F1F3F8]">
+                    {item.profileImageUrl ? (
+                      <img
+                        src={item.profileImageUrl}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="material-symbols-outlined text-[#9AA2B2]">
+                        person
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-semibold text-[#1d2033]">
+                      {item.name}
+                    </p>
+                    <p className="truncate text-[13px] text-[#7d8293]">
+                      @{item.userId}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-[#1d2033]">
-                    {item.name}
-                  </p>
-                  <p className="truncate text-[13px] text-[#7d8293]">
-                    @{item.userId}
-                  </p>
-                </div>
+                <span
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                    item.followedByMe
+                      ? "border-[#D9DDE7] bg-[#F5F7FB] text-[#5F667A]"
+                      : "border-[#D8DEF8] bg-[#F8FAFF] text-[#4C47EE]"
+                  }`}
+                >
+                  {item.followedByMe ? "팔로잉" : "팔로우 전"}
+                </span>
               </Link>
             ))}
           </div>
