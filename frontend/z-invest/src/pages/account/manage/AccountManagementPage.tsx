@@ -272,6 +272,18 @@ const AccountManagementPage = () => {
     return accountItems[0];
   }, [accountItems, requestedAccountId]);
 
+  const visibleMenuRows = useMemo(() => {
+    const isInvestmentAccountSelected =
+      selectedAccount?.kind === "investment" ||
+      (!selectedAccount && requestedAccountId === INVESTMENT_ACCOUNT_ID);
+
+    if (!isInvestmentAccountSelected) {
+      return menuRows;
+    }
+
+    return menuRows.filter((item) => item.id !== "limit");
+  }, [requestedAccountId, selectedAccount]);
+
   const handleCloseAccount = async () => {
     if (!selectedAccount || isClosingAccount) {
       return;
@@ -423,7 +435,7 @@ const AccountManagementPage = () => {
       ) : null}
 
       <section className="mt-12 space-y-8">
-        {menuRows.map((item) => (
+        {visibleMenuRows.map((item) => (
           <Link
             key={item.id}
             to={
