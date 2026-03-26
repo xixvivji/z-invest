@@ -414,20 +414,22 @@ const GroupPortfolioPage = () => {
           ) : (
             <>
               <section className="px-6 pb-4 pt-6">
-                <div className="mb-3 flex items-center gap-2">
-                  {countdownLabel ? (
-                    <span className="rounded-full bg-primary px-3 py-1 text-[12px] font-bold text-white">
-                      {countdownLabel}
-                    </span>
-                  ) : null}
-                  <span className="text-[14px] font-semibold text-primary">
-                    {subtitle}
-                  </span>
-                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <h2 className="min-w-0 flex-1 truncate text-[30px] font-extrabold tracking-[-0.05em] text-[#20253A]">
+                    {groupDetail.groupName}
+                  </h2>
 
-                <h2 className="text-[30px] font-extrabold tracking-[-0.05em] text-[#20253A]">
-                  {groupDetail.groupName}
-                </h2>
+                  <div className="flex shrink-0 items-center justify-end gap-2 pt-1 text-right">
+                    {countdownLabel ? (
+                      <span className="rounded-full bg-primary px-3 py-1 text-[12px] font-bold text-white">
+                        {countdownLabel}
+                      </span>
+                    ) : null}
+                    <span className="text-[14px] font-semibold text-primary">
+                      {subtitle}
+                    </span>
+                  </div>
+                </div>
               </section>
 
               <section className="space-y-4 px-4">
