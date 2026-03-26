@@ -25,14 +25,15 @@ const formatMarketCap = (value?: number | null) => {
   if (typeof value !== "number" || Number.isNaN(value)) {
     return "-";
   }
-  const totalWon = value * 1_0000_0000; // 억원을 원으로 변환
+
+  const totalWon = value * 1_0000_0000;
 
   const jo = 1_0000_0000_0000;
   const eok = 1_0000_0000;
 
   if (totalWon >= jo) {
-    const joValue = totalWon / jo; // 소수점 계산을 위해 Math.floor 제거
-    return `${joValue.toFixed(1).toLocaleString("ko-KR")}조원`;
+    const joValue = totalWon / jo;
+    return `${joValue.toFixed(1)}조원`;
   }
 
   if (totalWon >= eok) {
@@ -51,14 +52,6 @@ const formatCurrency = (value?: number | null) => {
   return `${value.toLocaleString("ko-KR")}원`;
 };
 
-const formatPriceWithoutWon = (value?: number | null) => {
-  if (typeof value !== "number" || Number.isNaN(value)) {
-    return "-";
-  }
-
-  return value.toLocaleString("ko-KR");
-};
-
 const formatSignedCurrency = (value?: number | null) => {
   if (typeof value !== "number" || Number.isNaN(value)) {
     return "-";
@@ -66,15 +59,6 @@ const formatSignedCurrency = (value?: number | null) => {
 
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   return `${sign}${Math.abs(value).toLocaleString("ko-KR")}원`;
-};
-
-const formatSignedPriceWithoutWon = (value?: number | null) => {
-  if (typeof value !== "number" || Number.isNaN(value)) {
-    return "-";
-  }
-
-  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-  return `${sign}${Math.abs(value).toLocaleString("ko-KR")}`;
 };
 
 const formatSignedRate = (value?: number | null) => {
@@ -148,7 +132,7 @@ export default function StockStats({
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">평균단가</p>
               <p className="mt-2 whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
-                {formatPriceWithoutWon(holdingSummary.averagePrice)}
+                {formatCurrency(holdingSummary.averagePrice)}
               </p>
             </div>
 
@@ -166,7 +150,7 @@ export default function StockStats({
               <p
                 className={`mt-2 whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
               >
-                {formatSignedPriceWithoutWon(holdingSummary.profitLoss)}
+                {formatSignedCurrency(holdingSummary.profitLoss)}
               </p>
             </div>
           </div>
