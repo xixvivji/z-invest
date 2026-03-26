@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Header from "@/widgets/header/Header";
 import BottomTab from "@/widgets/bottom-tab/BottomTab";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
+import NotificationBell from "@/widgets/notification-bell/NotificationBell";
 import testIcon from "@/shared/assets/icons/test.svg";
 import centerIcon from "@/shared/assets/icons/center.svg";
 
@@ -61,21 +62,24 @@ const HeaderBottomLayout = () => {
           showBackButton={!isProfileRoute}
           rightContent={
             isProfileRoute ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setOpenMenuLocationKey((prev) =>
-                    prev === location.key ? null : location.key,
-                  )
-                }
-                className="flex h-10 w-10 items-center justify-center text-slate-800 active:opacity-60"
-                aria-label="메뉴"
-              >
-                <span
-                  className="h-5 w-5 bg-current"
-                  style={getIconStyle("/icons/header/menu.svg")}
-                />
-              </button>
+              <div className="flex items-center gap-1">
+                <NotificationBell />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenMenuLocationKey((prev) =>
+                      prev === location.key ? null : location.key,
+                    )
+                  }
+                  className="flex h-10 w-10 items-center justify-center text-slate-800 active:opacity-60"
+                  aria-label="메뉴"
+                >
+                  <span
+                    className="h-5 w-5 bg-current"
+                    style={getIconStyle("/icons/header/menu.svg")}
+                  />
+                </button>
+              </div>
             ) : undefined
           }
         />

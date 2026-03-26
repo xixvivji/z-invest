@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getMyProfile } from "@/shared/api/profile";
 import { stompClient } from "@/shared/lib/stompClient";
+import { useNotificationStore } from "@/shared/store/useNotificationStore";
 
 type NotificationMessage = {
   id: string;
@@ -33,6 +34,7 @@ function buildNotification(payload: GroupSocketPayload): NotificationMessage | n
 
 export default function GroupNotificationListener() {
   const [notifications, setNotifications] = useState<NotificationMessage[]>([]);
+  const addNotification = useNotificationStore((s) => s.addNotification);
   const userKeyRef = useRef<string | null>(null);
   const subscribedRef = useRef(false);
   const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
@@ -66,6 +68,13 @@ export default function GroupNotificationListener() {
             if (!next) return;
 
             setNotifications((prev) => [...prev, next]);
+            addNotification({
+              id: next.id,
+              title: next.title,
+              body: next.body,
+              link: "/group-account",
+              category: "GROUP",
+            });
             window.setTimeout(() => {
               setNotifications((prev) => prev.filter((item) => item.id !== next.id));
             }, 4000);

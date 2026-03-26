@@ -4,6 +4,7 @@ import {
   bindForegroundMessageListener,
   ensureFcmRegisteredSilently,
 } from "@/shared/lib/fcm/fcmClient";
+import { useNotificationStore } from "@/shared/store/useNotificationStore";
 
 type ToastItem = {
   id: string;
@@ -77,6 +78,7 @@ function getToastTone(title: string, body: string): ToastTone {
 export default function PushNotificationBootstrap() {
   const navigate = useNavigate();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const addNotification = useNotificationStore((s) => s.addNotification);
 
   useEffect(() => {
     const pathname = window.location.pathname;
@@ -101,6 +103,13 @@ export default function PushNotificationBootstrap() {
         link,
       };
       setToasts((prev) => [...prev, next]);
+      addNotification({
+        id: next.id,
+        title,
+        body,
+        link,
+        category: getToastTone(title, body).badgeLabel as "GROUP" | "VOTE" | "ALERT" | "NOTICE",
+      });
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((item) => item.id !== next.id));
       }, 4500);
