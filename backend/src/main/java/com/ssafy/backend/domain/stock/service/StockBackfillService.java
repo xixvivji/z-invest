@@ -256,7 +256,7 @@ public class StockBackfillService {
             LocalDate tradeDate = candle.getTimestamp().toLocalDate();
             StockDailyCandle existing = existingMap.get(tradeDate);
             if (existing == null) {
-                saveTargets.add(StockDailyCandle.builder()
+                StockDailyCandle created = StockDailyCandle.builder()
                         .stock(stock)
                         .tradeDate(tradeDate)
                         .openPrice(candle.getOpenPrice())
@@ -264,7 +264,9 @@ public class StockBackfillService {
                         .lowPrice(candle.getLowPrice())
                         .closePrice(candle.getClosePrice())
                         .volume(candle.getVolume())
-                        .build());
+                        .build();
+                saveTargets.add(created);
+                existingMap.put(tradeDate, created);
                 continue;
             }
             existing.setOpenPrice(candle.getOpenPrice());
@@ -296,7 +298,7 @@ public class StockBackfillService {
             LocalDateTime candleTime = candle.getTimestamp();
             StockMinuteCandle existing = existingMap.get(candleTime);
             if (existing == null) {
-                saveTargets.add(StockMinuteCandle.builder()
+                StockMinuteCandle created = StockMinuteCandle.builder()
                         .stock(stock)
                         .candleTime(candleTime)
                         .openPrice(candle.getOpenPrice())
@@ -304,7 +306,9 @@ public class StockBackfillService {
                         .lowPrice(candle.getLowPrice())
                         .closePrice(candle.getClosePrice())
                         .volume(candle.getVolume())
-                        .build());
+                        .build();
+                saveTargets.add(created);
+                existingMap.put(candleTime, created);
                 continue;
             }
             existing.setOpenPrice(candle.getOpenPrice());
