@@ -94,9 +94,8 @@ function buildDonutSegments(items: AllocationItem[]): DonutSegment[] {
     const dashLength = (item.percent / 100) * DONUT_CIRCUMFERENCE;
     const segment: DonutSegment = {
       ...item,
-      dashArray: `${dashLength} ${DONUT_CIRCUMFERENCE}`,
-      dashOffset:
-        DONUT_CIRCUMFERENCE - (accumulatedPercent / 100) * DONUT_CIRCUMFERENCE,
+      dashArray: `${dashLength} ${DONUT_CIRCUMFERENCE - dashLength}`,
+      dashOffset: -(accumulatedPercent / 100) * DONUT_CIRCUMFERENCE,
     };
 
     accumulatedPercent += item.percent;
