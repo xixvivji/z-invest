@@ -85,6 +85,12 @@ function formatFundAmountInput(value: string) {
   return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+const GROUP_CARD_FRAME_CLASS_NAME =
+  "relative flex aspect-[327/216] w-full overflow-hidden rounded-[26px] px-6 py-6";
+
+const GROUP_CARD_CONTENT_CLASS_NAME =
+  "relative z-10 flex h-full flex-col justify-between";
+
 function PlusIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -185,7 +191,6 @@ const GroupAccountHomePage = () => {
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
   const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
-  const [isAddCardSelected, setIsAddCardSelected] = useState(false);
   const [submittingInvitationId, setSubmittingInvitationId] = useState<
     number | null
   >(null);
@@ -195,6 +200,8 @@ const GroupAccountHomePage = () => {
 
   const requestedGroupId = parseGroupId(searchParams.get("groupId"));
   const hasAddGroupCard = groups.length > 0;
+  const requestedView = searchParams.get("view");
+  const isAddCardSelected = requestedView === "add" && hasAddGroupCard;
   const currentGroup = isAddCardSelected
     ? null
     : groups.find((group) => group.groupId === currentGroupId) ?? null;
@@ -293,16 +300,6 @@ const GroupAccountHomePage = () => {
     if (groups.length === 0) {
       setCurrentGroupId(null);
       setCurrentGroupDetail(null);
-      setIsAddCardSelected(false);
-      return;
-    }
-
-    if (
-      requestedGroupId &&
-      groups.some((group) => group.groupId === requestedGroupId)
-    ) {
-      setCurrentGroupId(requestedGroupId);
-      setIsAddCardSelected(false);
       return;
     }
 
@@ -311,20 +308,36 @@ const GroupAccountHomePage = () => {
     }
 
     if (
-      currentGroupId &&
-      groups.some((group) => group.groupId === currentGroupId)
+      requestedGroupId &&
+      groups.some((group) => group.groupId === requestedGroupId)
     ) {
+      if (currentGroupId !== requestedGroupId) {
+        setCurrentGroupId(requestedGroupId);
+      }
+      return;
+    }
+
+    if (currentGroupId && groups.some((group) => group.groupId === currentGroupId)) {
+      if (requestedGroupId !== currentGroupId || requestedView) {
+        setSearchParams({ groupId: String(currentGroupId) }, { replace: true });
+      }
       return;
     }
 
     const fallbackGroupId = groups[0].groupId;
-    setCurrentGroupId(fallbackGroupId);
-    setSearchParams({ groupId: String(fallbackGroupId) }, { replace: true });
+    if (currentGroupId !== fallbackGroupId) {
+      setCurrentGroupId(fallbackGroupId);
+    }
+
+    if (requestedGroupId !== fallbackGroupId || requestedView) {
+      setSearchParams({ groupId: String(fallbackGroupId) }, { replace: true });
+    }
   }, [
     currentGroupId,
     groups,
     isAddCardSelected,
     requestedGroupId,
+    requestedView,
     setSearchParams,
   ]);
 
@@ -460,7 +473,6 @@ const GroupAccountHomePage = () => {
   }, [currentGroup, inviteModalOpen, inviteSearchQuery, userKey]);
 
   const changeGroup = (groupId: number) => {
-    setIsAddCardSelected(false);
     setCurrentGroupId(groupId);
     setSearchParams({ groupId: String(groupId) }, { replace: true });
   };
@@ -472,9 +484,8 @@ const GroupAccountHomePage = () => {
 
     setInviteModalOpen(false);
     setFundModalOpen(false);
-    setIsAddCardSelected(true);
     setCurrentGroupDetail(null);
-    setSearchParams({}, { replace: true });
+    setSearchParams({ view: "add" }, { replace: true });
   };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -853,34 +864,44 @@ const GroupAccountHomePage = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/group-account/create")}
-                    className="relative min-h-[240px] w-full overflow-hidden rounded-[26px] border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] px-6 py-6 text-left shadow-[0_18px_36px_rgba(95,108,200,0.12)]"
+                    className={cn(
+                      GROUP_CARD_FRAME_CLASS_NAME,
+                      "border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] text-left shadow-[0_18px_36px_rgba(95,108,200,0.12)]",
+                    )}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(143,136,241,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(111,189,157,0.16),transparent_32%)]" />
-                    <div className="relative z-10">
+                    <div className={GROUP_CARD_CONTENT_CLASS_NAME}>
                       <div className="flex justify-end">
                         <span className="rounded-full border border-[#D8D4F7] bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary">
                           새 모임
                         </span>
                       </div>
-                      <div className="mt-6 flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/80 text-primary shadow-[0_10px_24px_rgba(143,136,241,0.18)]">
-                        <PlusIcon className="h-5 w-5" />
+                      <div>
+                        <div className="flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/80 text-primary shadow-[0_10px_24px_rgba(143,136,241,0.18)]">
+                          <PlusIcon className="h-5 w-5" />
+                        </div>
+                        <p className="mt-5 text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
+                          Add Group
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-[#20253A]">
+                          모임 추가
+                        </h2>
+                        <p className="mt-3 text-[14px] font-medium text-[#70778A]">
+                          새로운 목표로 모임을 만들고
+                        </p>
+                        <p className="mt-1 text-[14px] font-medium text-[#70778A]">
+                          함께 투자할 멤버를 초대해보세요.
+                        </p>
                       </div>
-                      <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
-                        Add Group
-                      </p>
-                      <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-[#20253A]">
-                        모임 추가
-                      </h2>
-                      <p className="mt-3 text-[14px] font-medium text-[#70778A]">
-                        새로운 목표로 모임을 만들고
-                      </p>
-                      <p className="mt-1 text-[14px] font-medium text-[#70778A]">
-                        함께 투자할 멤버를 초대해보세요.
-                      </p>
                     </div>
                   </button>
                 ) : currentGroup ? (
-                  <div className="relative min-h-[240px] overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
+                  <div
+                    className={cn(
+                      GROUP_CARD_FRAME_CLASS_NAME,
+                      "bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]",
+                    )}
+                  >
                   {currentGroupDetail?.groupImageUrl ? (
                     <img
                       src={currentGroupDetail.groupImageUrl}
@@ -890,7 +911,7 @@ const GroupAccountHomePage = () => {
                   ) : null}
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.86)_0%,rgba(95,108,200,0.72)_52%,rgba(143,136,241,0.72)_100%)]" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
-                  <div className="relative z-10">
+                  <div className={GROUP_CARD_CONTENT_CLASS_NAME}>
                     <div className="flex justify-end">
                       <div className="flex flex-col items-end gap-2">
                         <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
@@ -906,18 +927,20 @@ const GroupAccountHomePage = () => {
                       </div>
                     </div>
 
-                    <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
-                      모임 계좌
-                    </p>
-                    <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
-                      {currentGroup.groupName}
-                    </h2>
-                    <p className="mt-3 text-[14px] font-medium text-white/80">
-                      {currentGroup.stockAccountName}
-                    </p>
-                    <p className="mt-1 text-[12px] font-medium text-white/65">
-                      {currentGroup.stockAccountNumber}
-                    </p>
+                    <div>
+                      <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-white/70">
+                        모임 계좌
+                      </p>
+                      <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
+                        {currentGroup.groupName}
+                      </h2>
+                      <p className="mt-3 text-[14px] font-medium text-white/80">
+                        {currentGroup.stockAccountName}
+                      </p>
+                      <p className="mt-1 text-[12px] font-medium text-white/65">
+                        {currentGroup.stockAccountNumber}
+                      </p>
+                    </div>
                   </div>
                   </div>
                 ) : null}
