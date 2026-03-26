@@ -21,6 +21,33 @@ const formatNumber = (
   return value.toLocaleString("ko-KR", { maximumFractionDigits });
 };
 
+const formatMarketCap = (value?: number | null) => {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return "-";
+  }
+
+  const jo = 1_0000_0000_0000;
+  const eok = 1_0000_0000;
+
+  if (value >= jo) {
+    const joValue = Math.floor(value / jo);
+    const eokValue = Math.floor((value % jo) / eok);
+
+    if (eokValue === 0) {
+      return `${joValue.toLocaleString("ko-KR")}조원`;
+    }
+
+    return `${joValue.toLocaleString("ko-KR")}조 ${eokValue.toLocaleString("ko-KR")}억원`;
+  }
+
+  if (value >= eok) {
+    const eokValue = Math.floor(value / eok);
+    return `${eokValue.toLocaleString("ko-KR")}억원`;
+  }
+
+  return `${value.toLocaleString("ko-KR")}원`;
+};
+
 const formatCurrency = (value?: number | null) => {
   if (typeof value !== "number" || Number.isNaN(value)) {
     return "-";
@@ -76,7 +103,9 @@ export default function StockStats({
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border bg-white p-3 text-center shadow-sm">
           <div className="text-xs text-gray-400">시가총액</div>
-          <div className="text-center font-semibold">{formatNumber(marketCap, 0)}</div>
+          <div className="text-center font-semibold">
+            {formatMarketCap(marketCap)}
+          </div>
         </div>
 
         <div className="rounded-xl border bg-white p-3 text-center shadow-sm">
@@ -106,7 +135,7 @@ export default function StockStats({
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">평균단가</p>
-              <p className="mt-2 text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
+              <p className="mt-2 whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
                 {formatCurrency(holdingSummary.averagePrice)}
               </p>
             </div>
@@ -123,7 +152,7 @@ export default function StockStats({
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">수익금</p>
               <p
-                className={`mt-2 text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
+                className={`mt-2 whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
               >
                 {formatSignedCurrency(holdingSummary.profitLoss)}
               </p>
