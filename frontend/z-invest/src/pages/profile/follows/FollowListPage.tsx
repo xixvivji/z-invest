@@ -227,15 +227,11 @@ const FollowListPage = () => {
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold ${
-                    item.followedByMe
-                      ? "border-[#D9DDE7] bg-[#F5F7FB] text-[#5F667A]"
-                      : "border-[#D8DEF8] bg-[#F8FAFF] text-[#4C47EE]"
-                  }`}
-                >
-                  {item.followedByMe ? "팔로잉" : "팔로우 전"}
-                </span>
+                {item.followedByMe ? (
+                  <span className="shrink-0 rounded-full border border-[#D9DDE7] bg-[#F5F7FB] px-3 py-1 text-[11px] font-semibold text-[#5F667A]">
+                    팔로잉
+                  </span>
+                ) : null}
               </Link>
             ))}
           </div>
