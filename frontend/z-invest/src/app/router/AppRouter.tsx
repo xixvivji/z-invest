@@ -114,6 +114,7 @@ export function AppRouter() {
             path="/account-open/complete"
             element={<AccountOpenCompletePage />}
           />
+          <Route path="/quiz" element={<DailyQuizPage />} />
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route
             path="/group-account/create"
@@ -223,9 +224,6 @@ export function AppRouter() {
             path="/investment-test/result"
             element={<InvestmentTestResultPage />}
           />
-
-          {/* daily quiz */}
-          <Route path="/quiz" element={<DailyQuizPage />} />
         </Route>
 
         {/* Header + Bottom Layout */}
