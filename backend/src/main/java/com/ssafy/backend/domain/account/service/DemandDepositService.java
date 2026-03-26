@@ -32,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 public class DemandDepositService {
 
+    private static final String INITIAL_DEPOSIT_AMOUNT = "5000000";
+    private static final String INITIAL_DEPOSIT_SUMMARY = "SSAFY";
+
     private final SsafyDemandDepositClient client;
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
@@ -66,13 +69,14 @@ public class DemandDepositService {
         Map<String, Object> response = client.createAccount(userKey, accountTypeUniqueNo);
 
         if (client.isSuccess(response)) {
-            saveAccountFromResponse(
+            Account savedAccount = saveAccountFromResponse(
                     response,
                     userKey,
                     accountTypeUniqueNo,
                     encodedPin,
                     accountName
             );
+            grantInitialDeposit(userKey, savedAccount);
         }
 
         return response;
@@ -387,7 +391,7 @@ public class DemandDepositService {
     }
 
     @SuppressWarnings("unchecked")
-    private void saveAccountFromResponse(
+    private Account saveAccountFromResponse(
             Map<String, Object> response,
             String userKey,
             String accountTypeUniqueNo,
@@ -396,13 +400,13 @@ public class DemandDepositService {
     ) {
         Object rec = client.getRec(response);
         if (!(rec instanceof Map<?, ?> rawMap)) {
-            return;
+            return null;
         }
 
         Map<String, Object> recMap = (Map<String, Object>) rawMap;
         String accountNo = str(recMap, "accountNo");
         if (accountNo == null) {
-            return;
+            return null;
         }
 
         Account account = accountRepository.findByAccountNo(accountNo)
@@ -432,6 +436,36 @@ public class DemandDepositService {
         Account savedAccount = accountRepository.save(account);
         provisionInvestmentAccount(userKey, savedAccount);
         log.info("Account saved: accountNo={}, userKey={}", accountNo, userKey);
+        return savedAccount;
+    }
+
+    private void grantInitialDeposit(String userKey, Account account) {
+        if (account == null || account.getAccountNo() == null || account.getAccountNo().isBlank()) {
+            return;
+        }
+
+        Map<String, Object> depositResponse = client.deposit(
+                userKey,
+                account.getAccountNo(),
+                INITIAL_DEPOSIT_AMOUNT,
+                INITIAL_DEPOSIT_SUMMARY
+        );
+
+        if (client.isSuccess(depositResponse)) {
+            log.info(
+                    "Initial deposit granted: accountNo={}, amount={}, summary={}",
+                    account.getAccountNo(),
+                    INITIAL_DEPOSIT_AMOUNT,
+                    INITIAL_DEPOSIT_SUMMARY
+            );
+            return;
+        }
+
+        log.warn(
+                "Initial deposit failed: accountNo={}, responseCode={}",
+                account.getAccountNo(),
+                client.getResponseCode(depositResponse)
+        );
     }
 
     private void provisionInvestmentAccount(String userKey, Account account) {
