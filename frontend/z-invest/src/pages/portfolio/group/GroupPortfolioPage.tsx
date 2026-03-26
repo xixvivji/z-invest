@@ -243,6 +243,7 @@ const GroupPortfolioPage = () => {
     [groupDetail?.holdings],
   );
 
+  const totalStockPurchaseAmount = groupDetail?.totalStockPurchaseAmount ?? 0;
   const totalStockEvaluationAmount = groupDetail?.totalStockEvaluationAmount ?? 0;
   const totalAssetAmount =
     groupDetail?.totalAssetAmount ?? groupDetail?.cashBalance ?? 0;
@@ -495,7 +496,7 @@ const GroupPortfolioPage = () => {
                       투자 원금
                     </p>
                     <p className="text-[22px] font-bold tracking-[-0.04em] text-[#20253A]">
-                      ₩{formatKRW(totalStockEvaluationAmount)}
+                      ₩{formatKRW(totalStockPurchaseAmount)}
                     </p>
                   </div>
 

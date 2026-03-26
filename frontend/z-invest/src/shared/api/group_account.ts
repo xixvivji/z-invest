@@ -97,6 +97,7 @@ export interface GroupHomeResponse {
   memberContribution?: number | null;
   endDate?: string | null;
   cashBalance: number;
+  totalStockPurchaseAmount: number;
   totalStockEvaluationAmount: number;
   totalAssetAmount: number;
   memberCount: number;
