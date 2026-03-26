@@ -924,7 +924,8 @@ const GroupAccountHomePage = () => {
                     </span>
                   </div>
 
-                  {currentGroup?.leaderUserKey === userKey && (
+                  {currentGroup?.leaderUserKey === userKey &&
+                    !currentGroupDetail?.hasVoteHistory && (
                     <button
                       type="button"
                       onClick={() => setInviteModalOpen(true)}

@@ -288,6 +288,7 @@ public class GroupService {
                 .members(memberResponses)
                 .recentProposals(recentProposals)
                 .holdings(holdings)
+                .hasVoteHistory(investVoteRepository.existsByGroup(group))
                 .build();
     }
 
@@ -498,6 +499,10 @@ public class GroupService {
 
         Member invitee = memberRepository.findByUserId(inviteeUserId)
                 .orElseThrow(() -> new IllegalArgumentException("Invitee member was not found: " + inviteeUserId));
+
+        if (investVoteRepository.existsByGroup(group)) {
+            throw new IllegalStateException("투자 투표가 진행된 모임에는 새로운 멤버를 초대할 수 없습니다.");
+        }
 
         validateGroupCapacityForInvitation(group);
 
