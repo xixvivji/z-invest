@@ -12,7 +12,7 @@ public class StockScheduleProperties {
     private boolean fundamentalsEnabled = false;
     private String masterCron = "0 0 2 * * MON-FRI";
     private String dailyCron = "0 0 17 * * MON-FRI";
-    private String minuteCron = "0 */30 9-15 * * MON-FRI";
+    private String minuteCron = "0 10 16 * * MON-FRI";
     private String fundamentalsCron = "0 0 18 * * MON-FRI";
     private String zone = "Asia/Seoul";
     private int dailyCount = 600;
