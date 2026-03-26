@@ -13,4 +13,6 @@ public interface InvestVoteRepository extends JpaRepository<InvestVote, Long> {
     List<InvestVote> findTop5ByGroupOrderByCreatedAtDesc(Group group);
 
     List<InvestVote> findByGroupAndStatus(Group group, VoteStatus status);
+
+    boolean existsByGroup(Group group);
 }

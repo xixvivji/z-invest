@@ -27,6 +27,7 @@ public record GroupHomeResponse(
         LocalDateTime createdAt,
         List<GroupHomeMemberResponse> members,
         List<GroupHomeProposalResponse> recentProposals,
-        List<GroupHoldingSummaryResponse> holdings
+        List<GroupHoldingSummaryResponse> holdings,
+        boolean hasVoteHistory
 ) {
 }

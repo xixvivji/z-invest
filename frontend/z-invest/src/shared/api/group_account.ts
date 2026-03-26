@@ -107,6 +107,7 @@ export interface GroupHomeResponse {
   members: GroupHomeMember[];
   recentProposals: GroupHomeProposal[];
   holdings: GroupHoldingSummary[];
+  hasVoteHistory: boolean;
 }
 
 export interface CreateGroupRequest {
