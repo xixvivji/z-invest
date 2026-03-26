@@ -48,7 +48,7 @@ public class HoldingService {
 
     @Transactional(readOnly = true)
     public List<HoldingResponse> getPublicHoldings(Long appUserId) {
-        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId, true);
         return getHoldingResponses(investmentAccount);
     }
 
@@ -61,7 +61,7 @@ public class HoldingService {
 
     @Transactional(readOnly = true)
     public PortfolioSummaryResponse getPublicPortfolioSummary(Long appUserId) {
-        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId, true);
         return buildPortfolioSummary(investmentAccount);
     }
 
@@ -74,7 +74,7 @@ public class HoldingService {
 
     @Transactional(readOnly = true)
     public PortfolioDashboardResponse getPublicPortfolioDashboard(Long appUserId) {
-        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId);
+        InvestmentAccount investmentAccount = getPublicInvestmentAccount(appUserId, true);
         return buildPortfolioDashboard(investmentAccount, false);
     }
 
@@ -291,9 +291,12 @@ public class HoldingService {
                 .build();
     }
 
-    private InvestmentAccount getPublicInvestmentAccount(Long appUserId) {
+    private InvestmentAccount getPublicInvestmentAccount(Long appUserId, boolean requirePublicProfile) {
         AppUser targetUser = appUserRepository.findById(appUserId)
                 .orElseThrow(() -> new NotFoundException("User was not found."));
+        if (requirePublicProfile && !targetUser.isProfilePublic()) {
+            throw BusinessException.of(ErrorCode.ACCESS_DENIED, "포트폴리오가 비공개 상태입니다.");
+        }
         return investmentAccountService.findDefaultInvestmentAccount(targetUser)
                 .orElseThrow(() -> new NotFoundException("Investment account was not found."));
     }

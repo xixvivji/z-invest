@@ -25,6 +25,7 @@ public class ProfileUpdateService {
     public void updateProfile(String userId, ProfileUpdateRequest request) {
         AppUser appUser = appUserResolver.resolve(userId);
         appUser.setName(request.name());
+        appUser.setProfilePublic(request.profilePublic());
         if (request.profileImageKey() != null) {
             appUser.setProfileImageKey(request.profileImageKey());
         }

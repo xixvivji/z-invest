@@ -249,7 +249,11 @@ const ProfileHomePage = () => {
         headers: { "Content-Type": contentType },
         body: file,
       });
-      await updateMyProfile({ name: profile?.name ?? "", profileImageKey: s3Key });
+      await updateMyProfile({
+        name: profile?.name ?? "",
+        profileImageKey: s3Key,
+        profilePublic: profile?.profilePublic ?? true,
+      });
       window.location.reload();
     } catch (e) {
       console.error("프로필 사진 변경 실패", e);
