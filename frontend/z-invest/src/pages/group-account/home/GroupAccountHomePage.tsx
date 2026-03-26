@@ -814,11 +814,7 @@ const GroupAccountHomePage = () => {
                       return (
                         <Link
                           key={member.userKey}
-                          to={
-                            member.appUserId
-                              ? `/profile/user?appUserId=${member.appUserId}`
-                              : "#"
-                          }
+                          to={`/profile/user?appUserId=${member.appUserId}`}
                           className="flex min-w-0 flex-col items-center"
                           aria-label={`${member.name} 프로필 보기`}
                         >

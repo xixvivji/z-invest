@@ -4,6 +4,7 @@ import lombok.Builder;
 
 @Builder
 public record GroupHomeMemberResponse(
+        Long appUserId,
         String userKey,
         String userId,
         String name,
