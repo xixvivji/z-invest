@@ -12,13 +12,13 @@ public class StockScheduleProperties {
     private boolean fundamentalsEnabled = false;
     private String masterCron = "0 0 2 * * MON-FRI";
     private String dailyCron = "0 0 17 * * MON-FRI";
-    private String minuteCron = "0 */5 9-15 * * MON-FRI";
+    private String minuteCron = "0 */30 9-15 * * MON-FRI";
     private String fundamentalsCron = "0 0 18 * * MON-FRI";
     private String zone = "Asia/Seoul";
     private int dailyCount = 600;
     private int minuteCount = 390;
-    private int dailyStockLimit = 20;
-    private int minuteStockLimit = 10;
+    private int dailyStockLimit = 1000;
+    private int minuteStockLimit = 1000;
     private int fundamentalsStockLimit = 20;
     private long dailyDelayMillis = 250L;
     private long minuteDelayMillis = 400L;
