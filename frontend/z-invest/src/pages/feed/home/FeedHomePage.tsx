@@ -299,18 +299,15 @@ const FeedHomePage = () => {
         </nav>
         <div className="flex items-center gap-1">
           {/* 데일리 퀴즈 버튼 */}
-          <button
-            onClick={() => !quizCompletedToday && navigate("/quiz")}
-            disabled={quizCompletedToday === true}
-            className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition-all active:scale-90 ${
-              quizCompletedToday
-                ? "bg-white/10 text-white/40 cursor-not-allowed"
-                : "bg-[#FFD700]/90 text-[#1d2033] shadow-[0_2px_8px_rgba(255,215,0,0.4)] hover:bg-[#FFD700]"
-            }`}
-          >
-            <span className="text-[14px]">{quizCompletedToday ? "✅" : "🧠"}</span>
-            <span>{quizCompletedToday ? "완료" : "퀴즈"}</span>
-          </button>
+          {quizCompletedToday !== true ? (
+            <button
+              onClick={() => navigate("/quiz")}
+              className="relative flex items-center gap-1.5 rounded-full bg-[#FFD700]/90 px-3 py-1.5 text-[12px] font-bold text-[#1d2033] shadow-[0_2px_8px_rgba(255,215,0,0.4)] transition-all hover:bg-[#FFD700] active:scale-90"
+            >
+              <span className="text-[14px]">{"\uD83E\uDDE0"}</span>
+              <span>{"\uD034\uC988"}</span>
+            </button>
+          ) : null}
 
           <button
             className="p-2 active:scale-90 transition-transform"
