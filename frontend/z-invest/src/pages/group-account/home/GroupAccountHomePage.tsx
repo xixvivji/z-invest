@@ -81,6 +81,24 @@ function formatFundAmountInput(value: string) {
   return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
 const GroupAccountHomePage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -107,16 +125,22 @@ const GroupAccountHomePage = () => {
     useState<Partial<GroupAccountsPersonalAccount> | null>(null);
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
   const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
+  const [isAddCardSelected, setIsAddCardSelected] = useState(false);
   const [currentGroupDetail, setCurrentGroupDetail] =
     useState<GroupHomeResponse | null>(null);
   const groupImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const requestedGroupId = parseGroupId(searchParams.get("groupId"));
-  const currentGroup =
-    groups.find((group) => group.groupId === currentGroupId) ?? null;
-  const currentGroupIndex = currentGroup
-    ? groups.findIndex((group) => group.groupId === currentGroup.groupId)
-    : -1;
+  const hasAddGroupCard = groups.length > 0;
+  const currentGroup = isAddCardSelected
+    ? null
+    : groups.find((group) => group.groupId === currentGroupId) ?? null;
+  const currentGroupIndex = isAddCardSelected
+    ? groups.length
+    : currentGroup
+      ? groups.findIndex((group) => group.groupId === currentGroup.groupId)
+      : -1;
+  const totalCardCount = groups.length + (hasAddGroupCard ? 1 : 0);
   const proposalItems: GroupHomeProposal[] =
     currentGroupDetail?.recentProposals ?? [];
   const formattedFundAmount = formatFundAmountInput(fundAmount);
@@ -170,6 +194,7 @@ const GroupAccountHomePage = () => {
     if (groups.length === 0) {
       setCurrentGroupId(null);
       setCurrentGroupDetail(null);
+      setIsAddCardSelected(false);
       return;
     }
 
@@ -178,6 +203,11 @@ const GroupAccountHomePage = () => {
       groups.some((group) => group.groupId === requestedGroupId)
     ) {
       setCurrentGroupId(requestedGroupId);
+      setIsAddCardSelected(false);
+      return;
+    }
+
+    if (isAddCardSelected) {
       return;
     }
 
@@ -191,11 +221,18 @@ const GroupAccountHomePage = () => {
     const fallbackGroupId = groups[0].groupId;
     setCurrentGroupId(fallbackGroupId);
     setSearchParams({ groupId: String(fallbackGroupId) }, { replace: true });
-  }, [currentGroupId, groups, requestedGroupId, setSearchParams]);
+  }, [
+    currentGroupId,
+    groups,
+    isAddCardSelected,
+    requestedGroupId,
+    setSearchParams,
+  ]);
 
   useEffect(() => {
-    if (!currentGroupId || !userKey) {
+    if (isAddCardSelected || !currentGroupId || !userKey) {
       setCurrentGroupDetail(null);
+      setIsDetailLoading(false);
       return;
     }
 
@@ -229,7 +266,7 @@ const GroupAccountHomePage = () => {
     return () => {
       isMounted = false;
     };
-  }, [currentGroupId, userKey]);
+  }, [currentGroupId, isAddCardSelected, userKey]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -324,8 +361,21 @@ const GroupAccountHomePage = () => {
   }, [currentGroup, inviteModalOpen, inviteSearchQuery, userKey]);
 
   const changeGroup = (groupId: number) => {
+    setIsAddCardSelected(false);
     setCurrentGroupId(groupId);
     setSearchParams({ groupId: String(groupId) }, { replace: true });
+  };
+
+  const selectAddGroupCard = () => {
+    if (!hasAddGroupCard) {
+      return;
+    }
+
+    setInviteModalOpen(false);
+    setFundModalOpen(false);
+    setIsAddCardSelected(true);
+    setCurrentGroupDetail(null);
+    setSearchParams({}, { replace: true });
   };
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -341,12 +391,22 @@ const GroupAccountHomePage = () => {
     const isLeftSwipe = distance > 50;
     const isRightSwipe = distance < -50;
 
-    if (isLeftSwipe && currentGroupIndex < groups.length - 1) {
-      changeGroup(groups[currentGroupIndex + 1].groupId);
+    if (isLeftSwipe && currentGroupIndex < totalCardCount - 1) {
+      if (currentGroupIndex === groups.length - 1 && hasAddGroupCard) {
+        selectAddGroupCard();
+      } else {
+        const nextGroup = groups[currentGroupIndex + 1];
+        if (nextGroup) {
+          changeGroup(nextGroup.groupId);
+        }
+      }
     }
 
     if (isRightSwipe && currentGroupIndex > 0) {
-      changeGroup(groups[currentGroupIndex - 1].groupId);
+      const previousGroup = groups[currentGroupIndex - 1];
+      if (previousGroup) {
+        changeGroup(previousGroup.groupId);
+      }
     }
 
     setTouchStartX(null);
@@ -617,7 +677,7 @@ const GroupAccountHomePage = () => {
             </section>
           ) : null}
 
-          {!isListLoading && !currentGroup ? (
+          {!isListLoading && !currentGroup && !isAddCardSelected ? (
             <section className="rounded-[26px] border border-[#ECECF1] bg-white px-6 py-8 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
               <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#20253A]">
                 참여 중인 모임이 없습니다
@@ -636,14 +696,43 @@ const GroupAccountHomePage = () => {
             </section>
           ) : null}
 
-          {currentGroup ? (
+          {currentGroup || isAddCardSelected ? (
             <>
               <section
                 className="overflow-hidden rounded-[26px]"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
               >
-                <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
+                {isAddCardSelected ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/group-account/create")}
+                    className="relative flex w-full flex-col items-center overflow-hidden rounded-[26px] border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] px-6 py-10 text-center shadow-[0_18px_36px_rgba(95,108,200,0.12)]"
+                  >
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(143,136,241,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(111,189,157,0.16),transparent_32%)]" />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <span className="rounded-full border border-[#D8D4F7] bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary">
+                        새 모임
+                      </span>
+                      <div className="mt-6 flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-white text-primary shadow-[0_12px_28px_rgba(143,136,241,0.18)]">
+                        <PlusIcon className="h-8 w-8" />
+                      </div>
+                      <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
+                        Add Group
+                      </p>
+                      <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-[#20253A]">
+                        모임 추가
+                      </h2>
+                      <p className="mt-3 text-[14px] font-medium text-[#70778A]">
+                        새로운 목표로 모임을 만들고
+                      </p>
+                      <p className="mt-1 text-[14px] font-medium text-[#70778A]">
+                        함께 투자할 멤버를 초대해보세요.
+                      </p>
+                    </div>
+                  </button>
+                ) : currentGroup ? (
+                  <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#4B4E78_0%,#5F6CC8_52%,#8F88F1_100%)] px-6 py-6 text-white shadow-[0_18px_36px_rgba(95,108,200,0.22)]">
                   {currentGroupDetail?.groupImageUrl ? (
                     <img
                       src={currentGroupDetail.groupImageUrl}
@@ -682,16 +771,19 @@ const GroupAccountHomePage = () => {
                       {currentGroup.stockAccountNumber}
                     </p>
                   </div>
-                </div>
+                  </div>
+                ) : null}
               </section>
 
-              <input
-                ref={groupImageInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleGroupImageChange}
-              />
+              {currentGroup ? (
+                <input
+                  ref={groupImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleGroupImageChange}
+                />
+              ) : null}
 
               <div className="mt-4 flex justify-center gap-2">
                 {groups.map((group, index) => (
@@ -707,9 +799,47 @@ const GroupAccountHomePage = () => {
                     aria-label={`${group.groupName} 선택`}
                   />
                 ))}
+                {hasAddGroupCard ? (
+                  <button
+                    type="button"
+                    onClick={selectAddGroupCard}
+                    className={`transition-all duration-300 ${
+                      isAddCardSelected
+                        ? "h-2 w-6 rounded-full bg-secondary"
+                        : "h-2 w-2 rounded-full bg-[#D1D5E0] hover:bg-[#B4B9CC]"
+                    }`}
+                    aria-label="모임 추가 선택"
+                  />
+                ) : null}
               </div>
 
-              <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-5 shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+              {isAddCardSelected ? (
+                <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-7 text-center shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
+                  <p className="text-[14px] font-semibold text-primary">
+                    새로운 모임 시작하기
+                  </p>
+                  <h3 className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[#20253A]">
+                    지금 보고 있는 카드가
+                    <br />
+                    다섯 번째 모임 추가 카드입니다.
+                  </h3>
+                  <p className="mt-3 text-[14px] font-medium leading-6 text-[#8B90A0]">
+                    여기서 새 모임을 만들면 기존 모임들과 같은 흐름으로
+                    <br />
+                    홈 캐러셀에 바로 이어서 관리할 수 있습니다.
+                  </p>
+                  <Button
+                    type="button"
+                    width="fit"
+                    onClick={() => navigate("/group-account/create")}
+                    className="mx-auto mt-6 h-[46px] rounded-full px-6 text-[15px] shadow-[0_12px_24px_rgba(123,120,223,0.24)]"
+                  >
+                    모임 추가하기
+                  </Button>
+                </section>
+              ) : currentGroup ? (
+                <>
+                  <section className="mt-6 rounded-[28px] border border-[#ECECF1] bg-white px-6 py-5 shadow-[0_10px_30px_rgba(31,34,53,0.04)]">
                 <p className="text-[14px] font-semibold text-[#9AA1B4]">
                   모임 예수금
                 </p>
@@ -961,7 +1091,9 @@ const GroupAccountHomePage = () => {
                       ? "그룹 해산 제안"
                       : "그룹 해산 투표"}
                 </Button>
-              </section>
+                  </section>
+                </>
+              ) : null}
             </>
           ) : null}
         </main>
