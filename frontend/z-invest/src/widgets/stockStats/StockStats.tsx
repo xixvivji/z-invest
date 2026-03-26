@@ -131,7 +131,7 @@ export default function StockStats({
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">평균단가</p>
-              <p className="mt-2 text-center text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
+              <p className="mt-2 text-center whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] text-[#20253A]">
                 {formatCurrency(holdingSummary.averagePrice)}
               </p>
             </div>
@@ -148,7 +148,7 @@ export default function StockStats({
             <div className="rounded-[18px] bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-medium text-[#9AA0B4]">수익금</p>
               <p
-                className={`mt-2 text-center text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
+                className={`mt-2 text-center whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] ${profitToneClass}`}
               >
                 {formatSignedCurrency(holdingSummary.profitLoss)}
               </p>
