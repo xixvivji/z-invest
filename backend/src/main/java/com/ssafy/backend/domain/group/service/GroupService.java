@@ -892,6 +892,7 @@ public class GroupService {
         );
 
         return GroupHomeMemberResponse.builder()
+                .appUserId(appUser != null ? appUser.getId() : null)
                 .userKey(member.getUserKey())
                 .userId(member.getUserId())
                 .name(foundMember != null && foundMember.getUserName() != null

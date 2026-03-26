@@ -26,7 +26,7 @@ export interface GroupAccountsResponse {
 }
 
 export interface GroupHomeMember {
-  appUserId?: number;
+  appUserId: number;
   userKey: string;
   userId: string;
   name: string;
