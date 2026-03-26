@@ -6,6 +6,7 @@ type TabItem = {
   to: string;
   matchPrefix: string;
   iconSrc: string;
+  preserveOriginalColor?: boolean;
 };
 
 const TABS: TabItem[] = [
@@ -26,6 +27,7 @@ const TABS: TabItem[] = [
     to: "/feed",
     matchPrefix: "/feed",
     iconSrc: "/icons/bottom-nav/home.svg",
+    preserveOriginalColor: true,
   },
 
   {
@@ -58,11 +60,22 @@ const renderTab = (
             : "text-gray-400 hover:text-gray-500"
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="h-5 w-5 bg-current transition-colors"
-          style={iconMaskStyle(tab.iconSrc)}
-        />
+        {tab.preserveOriginalColor ? (
+          <img
+            src={tab.iconSrc}
+            alt=""
+            aria-hidden="true"
+            className={`h-5 w-5 object-contain transition-opacity ${
+              isActive ? "opacity-100" : "opacity-70"
+            }`}
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="h-5 w-5 bg-current transition-colors"
+            style={iconMaskStyle(tab.iconSrc)}
+          />
+        )}
         <span
           className={`text-[11px] leading-none ${
             isActive ? "font-bold" : "font-medium"
