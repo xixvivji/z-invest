@@ -18,6 +18,7 @@ public record GroupHomeResponse(
         Long memberContribution,
         LocalDate endDate,
         long cashBalance,
+        long totalStockPurchaseAmount,
         long totalStockEvaluationAmount,
         long totalAssetAmount,
         int memberCount,

@@ -258,6 +258,9 @@ public class GroupService {
                 .toList();
 
         List<GroupHoldingSummaryResponse> holdings = buildGroupHoldings(group);
+        long totalStockPurchaseAmount = holdings.stream()
+                .mapToLong(GroupHoldingSummaryResponse::purchaseAmount)
+                .sum();
         long totalStockEvaluationAmount = holdings.stream()
                 .mapToLong(GroupHoldingSummaryResponse::evaluationAmount)
                 .sum();
@@ -275,6 +278,7 @@ public class GroupService {
                 .memberContribution(group.getMemberContribution())
                 .endDate(group.getEndDate())
                 .cashBalance(group.getCashBalance())
+                .totalStockPurchaseAmount(totalStockPurchaseAmount)
                 .totalStockEvaluationAmount(totalStockEvaluationAmount)
                 .totalAssetAmount(totalAssetAmount)
                 .memberCount(totalMembers)
