@@ -12,6 +12,7 @@ import type {
   SentInviteItem,
 } from "@/pages/group-account/shared/groupAccountTypes";
 import {
+  formatAccountNumber,
   formatDate,
   formatDateTime,
   formatKRW,
@@ -89,25 +90,7 @@ const GROUP_CARD_FRAME_CLASS_NAME =
   "relative flex aspect-[327/216] w-full overflow-hidden rounded-[26px] px-6 py-6";
 
 const GROUP_CARD_CONTENT_CLASS_NAME =
-  "relative z-10 flex h-full flex-col justify-between";
-
-function PlusIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 5v14" />
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
+  "relative z-10 flex h-full w-full flex-col justify-between";
 
 function InvitationCard({
   invitation,
@@ -870,17 +853,9 @@ const GroupAccountHomePage = () => {
                     )}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(143,136,241,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(111,189,157,0.16),transparent_32%)]" />
-                    <div className={GROUP_CARD_CONTENT_CLASS_NAME}>
-                      <div className="flex justify-end">
-                        <span className="rounded-full border border-[#D8D4F7] bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary">
-                          새 모임
-                        </span>
-                      </div>
+                    <div className={cn(GROUP_CARD_CONTENT_CLASS_NAME, "justify-end")}>
                       <div>
-                        <div className="flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/80 text-primary shadow-[0_10px_24px_rgba(143,136,241,0.18)]">
-                          <PlusIcon className="h-5 w-5" />
-                        </div>
-                        <p className="mt-5 text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
+                        <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
                           Add Group
                         </p>
                         <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-[#20253A]">
@@ -912,8 +887,8 @@ const GroupAccountHomePage = () => {
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(75,78,120,0.86)_0%,rgba(95,108,200,0.72)_52%,rgba(143,136,241,0.72)_100%)]" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.24),transparent_38%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.16),transparent_32%)]" />
                   <div className={GROUP_CARD_CONTENT_CLASS_NAME}>
-                    <div className="flex justify-end">
-                      <div className="flex flex-col items-end gap-2">
+                    <div className="flex w-full justify-end">
+                      <div className="flex flex-col items-end gap-2 text-right">
                         <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
                           {currentGroup.leaderUserKey === userKey
                             ? "\uBC29\uC7A5"
@@ -934,11 +909,8 @@ const GroupAccountHomePage = () => {
                       <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-white">
                         {currentGroup.groupName}
                       </h2>
-                      <p className="mt-3 text-[14px] font-medium text-white/80">
-                        {currentGroup.stockAccountName}
-                      </p>
-                      <p className="mt-1 text-[12px] font-medium text-white/65">
-                        {currentGroup.stockAccountNumber}
+                      <p className="mt-3 text-[12px] font-medium text-white/65">
+                        {formatAccountNumber(currentGroup.stockAccountNumber)}
                       </p>
                     </div>
                   </div>

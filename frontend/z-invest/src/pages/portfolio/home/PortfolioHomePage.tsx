@@ -4,7 +4,6 @@ import {
   getPortfolioDashboard,
   type PortfolioDashboardResponse,
 } from "@/shared/api/portfolio";
-import { getMyProfile } from "@/shared/api/profile";
 
 type AllocationItem = {
   label: string;
@@ -179,7 +178,6 @@ const PortfolioHomePage = () => {
   const [dashboard, setDashboard] = useState<PortfolioDashboardResponse | null>(
     null,
   );
-  const [userName, setUserName] = useState("회원님");
   const [loading, setLoading] = useState(true);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -188,19 +186,12 @@ const PortfolioHomePage = () => {
     let isMounted = true;
 
     const load = async () => {
-      const [dashboardResult, profileResult] = await Promise.allSettled([
-        getPortfolioDashboard(),
-        getMyProfile(),
-      ]);
+      const dashboardResult = await Promise.allSettled([getPortfolioDashboard()]);
 
       if (!isMounted) return;
 
-      if (dashboardResult.status === "fulfilled") {
-        setDashboard(dashboardResult.value);
-      }
-
-      if (profileResult.status === "fulfilled") {
-        setUserName(profileResult.value.data.name || "회원님");
+      if (dashboardResult[0]?.status === "fulfilled") {
+        setDashboard(dashboardResult[0].value);
       }
 
       setLoading(false);
@@ -314,22 +305,7 @@ const PortfolioHomePage = () => {
 
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
-      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+56px)]">
-        <header className="flex items-center justify-between pb-4 pt-2">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#7d7bef]/10 bg-[#7d7bef]/15 text-[14px] font-normal text-[#7d7bef]">
-              {getAvatarLabel(userName)}
-            </div>
-
-            <div>
-              <h1 className="text-[12px] font-normal text-slate-500">
-                안녕하세요!
-              </h1>
-              <p className="text-[16px] font-semibold">{userName}</p>
-            </div>
-          </div>
-        </header>
-
+      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+20px)]">
         <section className="px-0 py-6 text-center">
           <p className="mb-2 text-[13px] font-normal text-slate-400">총 자산</p>
           <h2 className="mb-2 text-[38px] font-bold tracking-tight text-[#7C78E8]">

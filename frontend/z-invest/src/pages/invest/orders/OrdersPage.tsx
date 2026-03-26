@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { StockSearchResult } from "@/shared/api/stock";
 import {
   cancelOrder,
@@ -27,6 +27,8 @@ type SearchFilter = {
   code?: string;
 };
 
+type DropdownFilterKey = "period" | "side";
+
 type FeedbackMessage = {
   type: "success" | "error";
   text: string;
@@ -54,8 +56,77 @@ const PENDING_ORDER_STATUSES = new Set<OrderStatus>([
   "PARTIALLY_FILLED",
 ]);
 
+const PERIOD_FILTER_OPTIONS: Array<{ value: PeriodFilter; label: string }> = [
+  { value: "all", label: "전체" },
+  { value: "today", label: "오늘" },
+  { value: "yesterday", label: "어제" },
+];
+
+const SIDE_FILTER_OPTIONS: Array<{ value: SideFilter; label: string }> = [
+  { value: "all", label: "매수/매도" },
+  { value: "buy", label: "매수" },
+  { value: "sell", label: "매도" },
+];
+
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
+}
+
+function DropdownFilterChip<T extends string>({
+  label,
+  value,
+  options,
+  open,
+  onToggle,
+  onSelect,
+}: {
+  label: string;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        {label}
+        <span
+          className={cx("text-[10px] transition-transform", open && "rotate-180")}
+        >
+          ▼
+        </span>
+      </button>
+
+      {open ? (
+        <div className="absolute left-0 top-[calc(100%+8px)] z-30 min-w-full rounded-[18px] border border-[#E5E7EF] bg-white p-1 shadow-[0_14px_32px_rgba(31,36,53,0.12)]">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onSelect(option.value)}
+              className={cx(
+                "flex w-full whitespace-nowrap rounded-[14px] px-3 py-2 text-left text-[13px] font-semibold",
+                value === option.value
+                  ? "bg-[#F4F1FF] text-primary"
+                  : "text-[#2A2D40] hover:bg-[#F6F7FB]",
+              )}
+              role="option"
+              aria-selected={value === option.value}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 const formatDateKey = (date: Date) => {
@@ -192,6 +263,8 @@ function OrderRows({
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayKey = formatDateKey(yesterday);
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<DropdownFilterKey | null>(null);
 
   const groupedRows = groupRowsByDate(rows);
   const sectionKeys = Object.keys(groupedRows).sort((a, b) => b.localeCompare(a));
@@ -206,21 +279,18 @@ function OrderRows({
     sideFilter === "all" ? "매수/매도" : sideFilter === "buy" ? "매수" : "매도";
   const tabLabel = variant === "pending" ? "미체결" : "체결";
 
-  const cyclePeriodFilter = () => {
-    onChangePeriodFilter(
-      periodFilter === "all"
-        ? "today"
-        : periodFilter === "today"
-          ? "yesterday"
-          : "all",
-    );
-  };
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!filterBarRef.current?.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
 
-  const cycleSideFilter = () => {
-    onChangeSideFilter(
-      sideFilter === "all" ? "buy" : sideFilter === "buy" ? "sell" : "all",
-    );
-  };
+    window.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, []);
 
   const renderSectionLabel = (dateKey: string) => {
     if (dateKey === todayKey) return "오늘";
@@ -230,28 +300,47 @@ function OrderRows({
 
   return (
     <div className="px-4 pb-24">
-      <div className="mb-5 flex gap-2 overflow-x-auto">
-        <button
-          type="button"
-          onClick={cyclePeriodFilter}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
-        >
-          {periodLabel}
-          <span className="text-[10px]">▼</span>
-        </button>
+      <div ref={filterBarRef} className="relative z-10 mb-5 flex flex-wrap gap-2">
+        <DropdownFilterChip
+          label={periodLabel}
+          value={periodFilter}
+          options={PERIOD_FILTER_OPTIONS}
+          open={openDropdown === "period"}
+          onToggle={() =>
+            setOpenDropdown((current) => (current === "period" ? null : "period"))
+          }
+          onSelect={(value) => {
+            onChangePeriodFilter(value);
+            setOpenDropdown(null);
+          }}
+        />
+
+        <DropdownFilterChip
+          label={sideLabel}
+          value={sideFilter}
+          options={SIDE_FILTER_OPTIONS}
+          open={openDropdown === "side"}
+          onToggle={() =>
+            setOpenDropdown((current) => (current === "side" ? null : "side"))
+          }
+          onSelect={(value) => {
+            onChangeSideFilter(value);
+            setOpenDropdown(null);
+          }}
+        />
 
         <button
           type="button"
-          onClick={cycleSideFilter}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
-        >
-          {sideLabel}
-          <span className="text-[10px]">▼</span>
-        </button>
+          onClick={() => {
+            setOpenDropdown(null);
 
-        <button
-          type="button"
-          onClick={searchFilter ? onClearSearchFilter : onOpenStockSearch}
+            if (searchFilter) {
+              onClearSearchFilter();
+              return;
+            }
+
+            onOpenStockSearch();
+          }}
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#EFF1F6] px-4 text-[13px] font-semibold text-[#2A2D40]"
         >
           {searchFilter ? `종목: ${searchFilter.label}` : "종목 검색"}
@@ -675,10 +764,21 @@ const OrdersPage = () => {
         text: result.message || "주문이 취소되었습니다.",
       });
       await loadOrders();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: unknown }).response === "object" &&
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message
+          ? (error as { response: { data: { message: string } } }).response.data
+              .message
+          : "주문 취소에 실패했습니다.";
+
       setFeedbackMessage({
         type: "error",
-        text: error?.response?.data?.message ?? "주문 취소에 실패했습니다.",
+        text: message,
       });
     } finally {
       setActionLoadingOrderId(null);
@@ -756,6 +856,7 @@ const OrdersPage = () => {
 
         {activeStatus === "pending" ? (
           <OrderRows
+            key="pending"
             variant="pending"
             onOpenStockSearch={() => setIsSearchModalOpen(true)}
             onClearSearchFilter={() => setSearchFilter(null)}
@@ -773,6 +874,7 @@ const OrdersPage = () => {
           />
         ) : (
           <OrderRows
+            key="filled"
             variant="filled"
             onOpenStockSearch={() => setIsSearchModalOpen(true)}
             onClearSearchFilter={() => setSearchFilter(null)}
