@@ -34,24 +34,14 @@ const initialAccountState: LoadableState<AccountContext> = {
 const isAccountId = (value: string | undefined): value is AccountId =>
   value === PRIMARY_ACCOUNT_ID || value === INVESTMENT_ACCOUNT_ID;
 
-const maskAccountNumber = (accountNumber: string) => {
-  const parts = accountNumber.split("-").filter(Boolean);
-
-  if (parts.length >= 3) {
-    return parts
-      .map((part, index) =>
-        index === parts.length - 2 ? "*".repeat(Math.min(part.length, 3)) : part,
-      )
-      .join("-");
-  }
-
+const formatAccountNumber = (accountNumber: string) => {
   const digitsOnly = accountNumber.replace(/\D/g, "");
 
-  if (digitsOnly.length < 7) {
+  if (digitsOnly.length !== 16) {
     return accountNumber;
   }
 
-  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-***-${digitsOnly.slice(-3)}`;
+  return `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3, 6)}-${digitsOnly.slice(6, 13)}-${digitsOnly.slice(13, 16)}`;
 };
 
 const getErrorMessage = (error: unknown) => {
@@ -250,7 +240,7 @@ const ChangeAccountNicknamePage = () => {
                     {previewTitle}
                   </p>
                   <p className="text-sm font-medium text-slate-500">
-                    {maskAccountNumber(accountState.data.accountNo)}
+                    {formatAccountNumber(accountState.data.accountNo)}
                   </p>
                 </div>
                 <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-2xl font-bold text-primary shadow-inner">
