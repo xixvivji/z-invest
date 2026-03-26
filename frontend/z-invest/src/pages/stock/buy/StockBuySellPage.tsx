@@ -629,9 +629,10 @@ const StockBuySellPage = () => {
             onClick={handleFavoriteClick}
             disabled={!stockCode}
             className="flex h-10 w-10 items-center justify-end text-gray-800 active:opacity-50 disabled:opacity-40"
+            aria-label={isFavorite ? "관심종목 해제" : "관심종목 추가"}
           >
             <span
-              className="bg-current"
+              className={`bg-current ${isFavorite ? "text-red-500" : "text-gray-800"}`}
               style={getIconStyle(
                 isFavorite
                   ? "/icons/header/heart-fill.svg"
