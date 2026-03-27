@@ -197,6 +197,9 @@ const PortfolioHomePage = () => {
   const [groupCardMembers, setGroupCardMembers] = useState<
     Record<number, GroupHomeMember[]>
   >({});
+  const [groupCardImages, setGroupCardImages] = useState<
+    Record<number, string | null>
+  >({});
 
   useEffect(() => {
     let isMounted = true;
@@ -350,14 +353,17 @@ const PortfolioHomePage = () => {
       }
 
       const nextMembers: Record<number, GroupHomeMember[]> = {};
+      const nextImages: Record<number, string | null> = {};
 
       results.forEach((result, index) => {
         if (result.status === "fulfilled") {
           nextMembers[groupCards[index].groupId] = result.value.members ?? [];
+          nextImages[groupCards[index].groupId] = result.value.groupImageUrl ?? null;
         }
       });
 
       setGroupCardMembers(nextMembers);
+      setGroupCardImages(nextImages);
     };
 
     void loadGroupCardMembers();
@@ -471,6 +477,7 @@ const PortfolioHomePage = () => {
                   {groupCards.map((card, index) => {
                     const isFeatured = index === 0;
                     const members = groupCardMembers[card.groupId] ?? [];
+                    const groupImageUrl = groupCardImages[card.groupId] ?? null;
                     const extraMembers =
                       card.memberCount > 1
                         ? `+${card.memberCount - 1}`
@@ -495,6 +502,22 @@ const PortfolioHomePage = () => {
                               : "border-slate-100 bg-white px-5 py-5 text-slate-900"
                           }`}
                         >
+                          {groupImageUrl ? (
+                            <>
+                              <img
+                                src={groupImageUrl}
+                                alt={card.groupName}
+                                className="absolute inset-0 h-full w-full object-cover"
+                              />
+                              <div
+                                className={`absolute inset-0 ${
+                                  isFeatured
+                                    ? "bg-[linear-gradient(135deg,rgba(124,120,232,0.82)_0%,rgba(95,88,216,0.72)_100%)]"
+                                    : "bg-white/75 backdrop-blur-[2px]"
+                                }`}
+                              />
+                            </>
+                          ) : null}
                           {isFeatured ? (
                             <>
                               <div
