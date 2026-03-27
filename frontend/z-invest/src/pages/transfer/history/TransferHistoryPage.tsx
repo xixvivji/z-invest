@@ -138,13 +138,13 @@ const TransferHistoryPage = () => {
                       return (
                         <article
                           key={item.transactionUniqueNo ?? `${group.label}-${index}`}
-                          className={`flex items-center justify-between px-4 py-3.5 ${
+                          className={`flex items-center gap-3 px-4 py-3.5 ${
                             index !== group.items.length - 1
                               ? "border-b border-[#F2F3F7]"
                               : ""
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
                             <span
                               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                                 accent === "in"
@@ -154,8 +154,11 @@ const TransferHistoryPage = () => {
                             >
                               <TransferIcon accent={accent} />
                             </span>
-                            <div>
-                              <p className="text-[14px] font-semibold text-[#1F2435]">
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className="truncate text-[14px] font-semibold text-[#1F2435]"
+                                title={getTransferDisplayName(item)}
+                              >
                                 {getTransferDisplayName(item)}
                               </p>
                               <p className="mt-0.5 text-[12px] font-medium text-[#9AA1B4]">
@@ -164,7 +167,7 @@ const TransferHistoryPage = () => {
                             </div>
                           </div>
                           <p
-                            className={`text-[15px] font-bold ${
+                            className={`shrink-0 whitespace-nowrap text-right text-[15px] font-bold ${
                               accent === "in" ? "text-primary" : "text-[#2B2F3D]"
                             }`}
                           >

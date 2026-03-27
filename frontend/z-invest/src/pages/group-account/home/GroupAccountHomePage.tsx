@@ -921,16 +921,17 @@ const GroupAccountHomePage = () => {
                         </div>
 
                         <div className="flex shrink-0 flex-col items-end gap-2 text-right">
-                          <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
-                            {currentGroup.leaderUserKey === userKey
-                              ? "\uBC29\uC7A5"
-                              : "\uBA64\uBC84"}
-                          </span>
                           {currentGroup.status === "DISSOLVING" ? (
                             <span className="rounded-full border border-[#FFB3B8] bg-[#FFE3E6] px-3 py-1 text-[12px] font-semibold text-[#D33C4E]">
                               {"\uD574\uC0B0 \uD22C\uD45C\uC911"}
                             </span>
-                          ) : null}
+                          ) : (
+                            <span className="rounded-full border border-white/50 bg-black/10 px-3 py-1 text-[12px] font-semibold text-white/90">
+                              {currentGroup.leaderUserKey === userKey
+                                ? "\uBC29\uC7A5"
+                                : "\uBA64\uBC84"}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1081,7 +1082,7 @@ const GroupAccountHomePage = () => {
 
                 <Link
                   to="/transfer/history"
-                  className="flex h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
+                  className="hidden h-7 items-center gap-1 rounded-full bg-[#F4FAEA] px-3 text-xs font-medium text-secondary"
                 >
                   <img
                     src={sendIcon}
