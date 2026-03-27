@@ -48,12 +48,20 @@ public class ShortformFeedService {
     public CursorPageResponse<ShortformFeedItemResponse> getFeed(
             String userId, FeedType type, String cursor, int size
     ) {
+        return getFeed(userId, type, cursor, size, null);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponse<ShortformFeedItemResponse> getFeed(
+            String userId, FeedType type, String cursor, int size, Long uploaderId
+    ) {
         Long userIdLong = Long.valueOf(userId);
 
         return switch (type) {
             case RECOMMEND -> getRecommendFeed(userIdLong, cursor, size);
             case FOLLOWING -> getFollowingFeed(userIdLong, cursor, size);
             case OFFICIAL  -> getOfficialFeed(userIdLong, cursor, size);
+            case PROFILE   -> getProfileFeed(userIdLong, uploaderId, cursor, size);
         };
     }
 
@@ -84,6 +92,21 @@ public class ShortformFeedService {
         return buildPage(userId, results, size, this::createdAtCursor);
     }
 
+    // ── PROFILE ──────────────────────────────────────────────────────────────
+
+    private CursorPageResponse<ShortformFeedItemResponse> getProfileFeed(Long userId, Long uploaderId, String cursor, int size) {
+        if (uploaderId == null) {
+            return emptyPage();
+        }
+
+        PageRequest pageable = PageRequest.of(0, size + 1);
+        List<Shortform> results = cursor == null
+                ? shortformRepository.findProfileFeedFirst(uploaderId, ShortformStatus.ACTIVE, pageable)
+                : shortformRepository.findProfileFeedNext(uploaderId, ShortformStatus.ACTIVE, parseCreatedAtCursor(cursor), pageable);
+
+        return buildPage(userId, results, size, this::createdAtCursor);
+    }
+
     // ── RECOMMEND ─────────────────────────────────────────────────────────────
 
     private CursorPageResponse<ShortformFeedItemResponse> getRecommendFeed(Long userId, String cursor, int size) {
@@ -109,20 +132,6 @@ public class ShortformFeedService {
         return buildPage(userId, results, size, this::recommendCursor);
     }
 
-    private CursorPageResponse<ShortformFeedItemResponse> getColdStartFeedWithExclude(Long userId, List<String> likedIds, String cursor, int size) {
-        PageRequest pageable = PageRequest.of(0, size + 1);
-        List<Shortform> results;
-
-        if (cursor == null) {
-            results = shortformRepository.findColdStartFeedWithExcludeFirst(ShortformStatus.ACTIVE, likedIds, pageable);
-        } else {
-            long[] parts = parseRecommendCursor(cursor);
-            results = shortformRepository.findColdStartFeedWithExcludeNext(ShortformStatus.ACTIVE, likedIds, parts[0], epochToLocalDateTime(parts[1]), pageable);
-        }
-
-        return buildPage(userId, results, size, this::recommendCursor);
-    }
-
     /**
      * 개인화 추천 피드 (S14P21C101-335)
      * 알고리즘: UserTagWeight.weight 합산 → 스코어 높은 순 → likeCount → createdAt
@@ -134,14 +143,10 @@ public class ShortformFeedService {
 
         List<ShortformScoreProjection> scored;
         if (cursor == null) {
-            scored = likedIds.isEmpty()
-                    ? shortformRepository.findPersonalizedFeedFirst(userId, limit)
-                    : shortformRepository.findPersonalizedFeedWithExcludeFirst(userId, likedIds, limit);
+            scored = shortformRepository.findPersonalizedFeedFirst(userId, limit);
         } else {
             long[] parts = parsePersonalizedCursor(cursor);
-            scored = likedIds.isEmpty()
-                    ? shortformRepository.findPersonalizedFeedNext(userId, parts[0], parts[1], epochToLocalDateTime(parts[2]), limit)
-                    : shortformRepository.findPersonalizedFeedWithExcludeNext(userId, likedIds, parts[0], parts[1], epochToLocalDateTime(parts[2]), limit);
+            scored = shortformRepository.findPersonalizedFeedNext(userId, parts[0], parts[1], epochToLocalDateTime(parts[2]), limit);
         }
 
         boolean hasMore = scored.size() > size;

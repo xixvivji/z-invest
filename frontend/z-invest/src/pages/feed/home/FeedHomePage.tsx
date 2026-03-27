@@ -11,6 +11,7 @@ type TabType = "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
 type FeedNavigationState = {
   initialShortformId?: string;
   initialFeedTab?: TabType;
+  uploaderAppUserId?: number;
 };
 
 const FEED_TABS: { label: string; value: TabType }[] = [
@@ -66,6 +67,9 @@ const FeedHomePage = () => {
   );
   const loadRequestIdRef = useRef(0);
   const navigate = useNavigate();
+  const uploaderAppUserIdRef = useRef<number | undefined>(
+    navigationState?.uploaderAppUserId,
+  );
 
   useEffect(() => {
     if (typeof navigationState?.initialShortformId !== "string") {
@@ -74,6 +78,7 @@ const FeedHomePage = () => {
 
     setPendingInitialShortformId(navigationState.initialShortformId);
     initialFocusedShortformIdRef.current = navigationState.initialShortformId;
+    uploaderAppUserIdRef.current = navigationState.uploaderAppUserId;
 
     if (isFeedTab(navigationState.initialFeedTab)) {
       setActiveTab(navigationState.initialFeedTab);
@@ -100,6 +105,40 @@ const FeedHomePage = () => {
       setLoading(true);
 
       try {
+        // 프로필에서 특정 숏폼을 선택해서 진입한 경우
+        if (pendingInitialShortformId && uploaderAppUserIdRef.current) {
+          const [profileResponse, recommendFeeds] = await Promise.all([
+            fetchShortformFeed({
+              type: "PROFILE",
+              uploaderId: uploaderAppUserIdRef.current,
+            }),
+            loadFeedByTab("RECOMMEND"),
+          ]);
+
+          if (cancelled || loadRequestIdRef.current !== requestId) {
+            return;
+          }
+
+          const profileItems = profileResponse.data.items || [];
+          const targetItem = profileItems.find(
+            (feed) => feed.shortformId === pendingInitialShortformId,
+          );
+
+          if (targetItem) {
+            const rest = recommendFeeds.filter(
+              (feed) => feed.shortformId !== pendingInitialShortformId,
+            );
+            setFeeds([targetItem, ...rest]);
+            setActiveTab("RECOMMEND");
+            setPendingInitialShortformId(null);
+            initialFocusedShortformIdRef.current = null;
+            uploaderAppUserIdRef.current = undefined;
+            return;
+          }
+
+          uploaderAppUserIdRef.current = undefined;
+        }
+
         let nextTab = activeTab;
         let nextFeeds = await loadFeedByTab(activeTab);
 

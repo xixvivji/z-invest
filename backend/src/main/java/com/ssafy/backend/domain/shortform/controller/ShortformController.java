@@ -70,9 +70,11 @@ public class ShortformController {
             @Parameter(description = "Cursor for pagination")
             @RequestParam(required = false) String cursor,
             @Parameter(description = "Page size", example = "10")
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @Parameter(description = "Uploader ID (required for PROFILE feed type)")
+            @RequestParam(required = false) Long uploaderId
     ) {
-        return ApiResponses.ok(shortformFeedService.getFeed(userId, type, cursor, size));
+        return ApiResponses.ok(shortformFeedService.getFeed(userId, type, cursor, size, uploaderId));
     }
 
     @Operation(

@@ -48,21 +48,13 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
     @Query("SELECT s FROM Shortform s WHERE s.status = :status AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
     List<Shortform> findColdStartFeedFirstNext(@Param("status") ShortformStatus status, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
 
-    // ── RECOMMEND 콜드스타트 (좋아요한 항목 제외) ─────────────────────────
-
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.id NOT IN :excludedIds ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedWithExcludeFirst(@Param("status") ShortformStatus status, @Param("excludedIds") List<String> excludedIds, Pageable pageable);
-
-    @Query("SELECT s FROM Shortform s WHERE s.status = :status AND s.id NOT IN :excludedIds AND (s.likeCount < :cursorLikeCount OR (s.likeCount = :cursorLikeCount AND s.createdAt < :cursorCreatedAt)) ORDER BY s.likeCount DESC, s.createdAt DESC")
-    List<Shortform> findColdStartFeedWithExcludeNext(@Param("status") ShortformStatus status, @Param("excludedIds") List<String> excludedIds, @Param("cursorLikeCount") long cursorLikeCount, @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt, Pageable pageable);
-
-    // ── RECOMMEND 개인화 추천 (UserTagWeight 기반, 좋아요 제외 없음) ────────
+    // ── RECOMMEND 개인화 추천 (UserTagWeight 기반, 모든 영상 포함) ────────
 
     @Query(nativeQuery = true, value =
-            "SELECT s.id AS id, SUM(utw.weight) AS score " +
+            "SELECT s.id AS id, COALESCE(SUM(utw.weight), 0) AS score " +
             "FROM shortform s " +
-            "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
-            "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
+            "LEFT JOIN shortform_stock ss ON s.id = ss.shortform_id " +
+            "LEFT JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
             "WHERE s.status = 'ACTIVE' " +
             "GROUP BY s.id " +
             "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
@@ -72,55 +64,19 @@ public interface ShortformRepository extends JpaRepository<Shortform, String> {
             @Param("lim") int lim);
 
     @Query(nativeQuery = true, value =
-            "SELECT s.id AS id, SUM(utw.weight) AS score " +
+            "SELECT s.id AS id, COALESCE(SUM(utw.weight), 0) AS score " +
             "FROM shortform s " +
-            "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
-            "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
+            "LEFT JOIN shortform_stock ss ON s.id = ss.shortform_id " +
+            "LEFT JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
             "WHERE s.status = 'ACTIVE' " +
             "GROUP BY s.id " +
-            "HAVING (SUM(utw.weight) < :cursorScore " +
-            "   OR (SUM(utw.weight) = :cursorScore AND s.like_count < :cursorLikeCount) " +
-            "   OR (SUM(utw.weight) = :cursorScore AND s.like_count = :cursorLikeCount AND s.created_at < :cursorCreatedAt)) " +
+            "HAVING (COALESCE(SUM(utw.weight), 0) < :cursorScore " +
+            "   OR (COALESCE(SUM(utw.weight), 0) = :cursorScore AND s.like_count < :cursorLikeCount) " +
+            "   OR (COALESCE(SUM(utw.weight), 0) = :cursorScore AND s.like_count = :cursorLikeCount AND s.created_at < :cursorCreatedAt)) " +
             "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
             "LIMIT :lim")
     List<ShortformScoreProjection> findPersonalizedFeedNext(
             @Param("userId") Long userId,
-            @Param("cursorScore") long cursorScore,
-            @Param("cursorLikeCount") long cursorLikeCount,
-            @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt,
-            @Param("lim") int lim);
-
-    // ── RECOMMEND 개인화 추천 (UserTagWeight 기반, 좋아요 제외 있음) ────────
-
-    @Query(nativeQuery = true, value =
-            "SELECT s.id AS id, SUM(utw.weight) AS score " +
-            "FROM shortform s " +
-            "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
-            "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.id NOT IN (:excludedIds) " +
-            "GROUP BY s.id " +
-            "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
-            "LIMIT :lim")
-    List<ShortformScoreProjection> findPersonalizedFeedWithExcludeFirst(
-            @Param("userId") Long userId,
-            @Param("excludedIds") List<String> excludedIds,
-            @Param("lim") int lim);
-
-    @Query(nativeQuery = true, value =
-            "SELECT s.id AS id, SUM(utw.weight) AS score " +
-            "FROM shortform s " +
-            "JOIN shortform_stock ss ON s.id = ss.shortform_id " +
-            "JOIN user_tag_weight utw ON ss.stock_ticker = utw.stock_ticker AND utw.user_id = :userId " +
-            "WHERE s.status = 'ACTIVE' AND s.id NOT IN (:excludedIds) " +
-            "GROUP BY s.id " +
-            "HAVING (SUM(utw.weight) < :cursorScore " +
-            "   OR (SUM(utw.weight) = :cursorScore AND s.like_count < :cursorLikeCount) " +
-            "   OR (SUM(utw.weight) = :cursorScore AND s.like_count = :cursorLikeCount AND s.created_at < :cursorCreatedAt)) " +
-            "ORDER BY score DESC, s.like_count DESC, s.created_at DESC " +
-            "LIMIT :lim")
-    List<ShortformScoreProjection> findPersonalizedFeedWithExcludeNext(
-            @Param("userId") Long userId,
-            @Param("excludedIds") List<String> excludedIds,
             @Param("cursorScore") long cursorScore,
             @Param("cursorLikeCount") long cursorLikeCount,
             @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt,
