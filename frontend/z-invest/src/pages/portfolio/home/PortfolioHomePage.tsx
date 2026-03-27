@@ -274,7 +274,10 @@ const PortfolioHomePage = () => {
     [allocationItems],
   );
 
-  const groupCards = dashboard?.groupPortfolios ?? [];
+  const groupCards = useMemo(
+    () => dashboard?.groupPortfolios ?? [],
+    [dashboard],
+  );
   const topHoldings = dashboard?.topHoldings ?? [];
   const filteredHoldings = searchQuery.trim()
     ? topHoldings.filter(
