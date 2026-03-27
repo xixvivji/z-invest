@@ -377,7 +377,7 @@ const ProfileHomePage = () => {
               <motion.button
                 type="button"
                 onClick={handleBenefitBtnClick}
-                className="relative inline-flex h-10 items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#FFF3CD,#FFE085)] px-4 text-[13px] font-bold text-[#7a5000] border border-[#FFD700]/50 overflow-hidden"
+                className="relative inline-flex h-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#FFF3CD,#FFE085)] px-4 text-[13px] font-bold text-[#7a5000] border border-[#FFD700]/50 overflow-hidden"
                 whileTap={{ scale: 0.93 }}
                 animate={
                   benefitBtnTingle
@@ -401,8 +401,10 @@ const ProfileHomePage = () => {
                   animate={benefitBtnTingle ? { x: "250%" } : { x: "-150%" }}
                   transition={{ duration: 0.4, ease: "easeOut" }}
                 />
-                <span className="relative">🏷️</span>
-                <span className="relative">무료 {profile.feeDiscountCount}회</span>
+                <span className="relative flex flex-col items-center leading-tight">
+                  <span className="text-[9px] font-semibold text-[#a06800]">거래수수료</span>
+                  <span className="text-[13px]">무료 {profile.feeDiscountCount}회</span>
+                </span>
               </motion.button>
             )}
           </div>
