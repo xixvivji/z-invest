@@ -1025,12 +1025,9 @@ const GroupAccountHomePage = () => {
                   모임 예수금
                 </p>
 
-                <div className="mt-3 flex items-end justify-between gap-3">
+                <div className="mt-3 flex items-end gap-3">
                   <p className="text-[26px] font-extrabold tracking-[-0.04em] text-[#171C31]">
                     ₩{formatKRW(currentGroup.cashBalance)}
-                  </p>
-                  <p className="text-[16px] font-bold text-secondary">
-                    {currentGroupDetail?.memberCount ?? 0}명 참여
                   </p>
                 </div>
 
