@@ -41,9 +41,10 @@ export const searchShortforms = async (params: ShortformSearchParams) => {
 
 // 4. 숏폼 피드 조회
 export interface ShortformFeedParams {
-  type: "RECOMMEND" | "FOLLOWING" | "OFFICIAL";
+  type: "RECOMMEND" | "FOLLOWING" | "OFFICIAL" | "PROFILE";
   cursor?: string;
   size?: number;
+  uploaderId?: number;
 }
 
 export const fetchShortformFeed = async (

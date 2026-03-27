@@ -224,6 +224,7 @@ const UserProfilePage = () => {
       state: {
         initialShortformId: shortformId,
         initialFeedTab: "RECOMMEND",
+        uploaderAppUserId: appUserId,
       },
     });
   };

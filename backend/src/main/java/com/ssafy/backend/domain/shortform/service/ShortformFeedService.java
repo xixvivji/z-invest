@@ -48,12 +48,20 @@ public class ShortformFeedService {
     public CursorPageResponse<ShortformFeedItemResponse> getFeed(
             String userId, FeedType type, String cursor, int size
     ) {
+        return getFeed(userId, type, cursor, size, null);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponse<ShortformFeedItemResponse> getFeed(
+            String userId, FeedType type, String cursor, int size, Long uploaderId
+    ) {
         Long userIdLong = Long.valueOf(userId);
 
         return switch (type) {
             case RECOMMEND -> getRecommendFeed(userIdLong, cursor, size);
             case FOLLOWING -> getFollowingFeed(userIdLong, cursor, size);
             case OFFICIAL  -> getOfficialFeed(userIdLong, cursor, size);
+            case PROFILE   -> getProfileFeed(userIdLong, uploaderId, cursor, size);
         };
     }
 
@@ -80,6 +88,21 @@ public class ShortformFeedService {
         List<Shortform> results = cursor == null
                 ? shortformRepository.findFollowingFeedFirst(ShortformStatus.ACTIVE, followeeIds, pageable)
                 : shortformRepository.findFollowingFeedNext(ShortformStatus.ACTIVE, followeeIds, parseCreatedAtCursor(cursor), pageable);
+
+        return buildPage(userId, results, size, this::createdAtCursor);
+    }
+
+    // ── PROFILE ──────────────────────────────────────────────────────────────
+
+    private CursorPageResponse<ShortformFeedItemResponse> getProfileFeed(Long userId, Long uploaderId, String cursor, int size) {
+        if (uploaderId == null) {
+            return emptyPage();
+        }
+
+        PageRequest pageable = PageRequest.of(0, size + 1);
+        List<Shortform> results = cursor == null
+                ? shortformRepository.findProfileFeedFirst(uploaderId, ShortformStatus.ACTIVE, pageable)
+                : shortformRepository.findProfileFeedNext(uploaderId, ShortformStatus.ACTIVE, parseCreatedAtCursor(cursor), pageable);
 
         return buildPage(userId, results, size, this::createdAtCursor);
     }
