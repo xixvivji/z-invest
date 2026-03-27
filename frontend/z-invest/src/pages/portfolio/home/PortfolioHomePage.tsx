@@ -24,6 +24,8 @@ const currencyFormatter = new Intl.NumberFormat("ko-KR", {
 
 const DONUT_RADIUS = 42;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+const GROUP_PORTFOLIO_CARD_WIDTH = 328;
+const GROUP_PORTFOLIO_CARD_GAP = 16;
 
 function formatCurrency(value: number) {
   return currencyFormatter.format(value);
@@ -363,7 +365,7 @@ const PortfolioHomePage = () => {
                 <div
                   className="flex transition-all duration-300"
                   style={{
-                    transform: `translateX(-${safeGroupIndex * 220}px)`,
+                    transform: `translateX(-${safeGroupIndex * (GROUP_PORTFOLIO_CARD_WIDTH + GROUP_PORTFOLIO_CARD_GAP)}px)`,
                     opacity: isGroupTransitioning ? 0.5 : 1,
                   }}
                 >
@@ -380,7 +382,11 @@ const PortfolioHomePage = () => {
                         to={`/portfolio/group?groupId=${card.groupId}`}
                         aria-label={`${card.groupName} 포트폴리오 상세 보기`}
                         className="block shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C78E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F7]"
-                        style={{ width: 200, height: 160, marginRight: 16 }}
+                        style={{
+                          width: GROUP_PORTFOLIO_CARD_WIDTH,
+                          height: 160,
+                          marginRight: GROUP_PORTFOLIO_CARD_GAP,
+                        }}
                       >
                         <article
                           className={`relative overflow-hidden rounded-[28px] border shadow-[0_10px_22px_rgba(51,65,85,0.06)] transition-transform duration-200 hover:-translate-y-0.5 ${
