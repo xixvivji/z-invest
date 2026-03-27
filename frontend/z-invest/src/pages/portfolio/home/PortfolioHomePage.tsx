@@ -26,7 +26,7 @@ const currencyFormatter = new Intl.NumberFormat("ko-KR", {
 
 const DONUT_RADIUS = 42;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
-const GROUP_PORTFOLIO_CARD_WIDTH = 328;
+const GROUP_PORTFOLIO_CARD_WIDTH = 312;
 const GROUP_PORTFOLIO_CARD_GAP = 16;
 
 function formatCurrency(value: number) {
