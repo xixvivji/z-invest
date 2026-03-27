@@ -869,24 +869,44 @@ const GroupAccountHomePage = () => {
                     onClick={() => navigate("/group-account/create")}
                     className={cn(
                       GROUP_CARD_FRAME_CLASS_NAME,
-                      "border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] text-left shadow-[0_18px_36px_rgba(95,108,200,0.12)]",
+                      "border border-[#DBE0F1] bg-[linear-gradient(135deg,#F8F4FF_0%,#F5F8FF_52%,#EFF9FF_100%)] text-left shadow-[0_18px_36px_rgba(95,108,200,0.12)] transition-transform duration-200 active:scale-[0.985]",
                     )}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(143,136,241,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(111,189,157,0.16),transparent_32%)]" />
-                    <div className={cn(GROUP_CARD_CONTENT_CLASS_NAME, "justify-end")}>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-4 top-4 h-20 w-20 rounded-full bg-[#8F88F1]/12 blur-2xl"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute right-6 top-5 flex h-[74px] w-[74px] items-center justify-center rounded-[26px] border border-white/65 bg-white/45 shadow-[0_18px_30px_rgba(124,120,232,0.16)] backdrop-blur-md"
+                    >
+                      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8F88F1_0%,#6FC7B5_100%)] shadow-[0_10px_20px_rgba(111,189,157,0.24)]">
+                        <span className="absolute h-5 w-[2.5px] rounded-full bg-white" />
+                        <span className="absolute h-[2.5px] w-5 rounded-full bg-white" />
+                      </div>
+                    </div>
+                    <div className={cn(GROUP_CARD_CONTENT_CLASS_NAME, "justify-between")}>
                       <div>
                         <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-[#8F88F1]">
-                          Add Group
+                          Create Group
                         </p>
                         <h2 className="mt-2 text-[24px] font-bold tracking-[-0.04em] text-[#20253A]">
                           모임 추가
                         </h2>
-                        <p className="mt-3 text-[14px] font-medium text-[#70778A]">
+                        <p className="mt-3 text-[13px] font-medium leading-6 text-[#70778A]">
                           새로운 목표로 모임을 만들고
                         </p>
-                        <p className="mt-1 text-[14px] font-medium text-[#70778A]">
+                        <p className="mt-1 text-[13px] font-medium leading-6 text-[#70778A]">
                           함께 투자할 멤버를 초대해보세요.
                         </p>
+                        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#CFC8FF] bg-white/75 px-4 py-2 text-[13px] font-semibold text-[#5A58AF] shadow-[0_10px_22px_rgba(124,120,232,0.12)] backdrop-blur-sm">
+                          <span className="relative block h-4 w-4">
+                            <span className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 rounded-full bg-current" />
+                            <span className="absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current" />
+                          </span>
+                          {"\uC0C8 \uBAA8\uC784 \uB9CC\uB4E4\uAE30"}
+                        </div>
                       </div>
                     </div>
                   </button>
