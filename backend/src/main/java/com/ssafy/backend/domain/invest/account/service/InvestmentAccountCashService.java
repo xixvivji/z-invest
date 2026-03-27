@@ -27,6 +27,7 @@ public class InvestmentAccountCashService {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Account cashAccount = requireLinkedCashAccount(investmentAccount);
+        verifyCashAccountPin(cashAccount, accountPin);
 
         log.info(
                 "Investment cash deposit requested: appUserId={}, investmentAccountNo={}, cashAccountNo={}, amount={}",
@@ -48,10 +49,11 @@ public class InvestmentAccountCashService {
     }
 
     @Transactional
-    public InvestmentAccount withdraw(String userId, long amount) {
+    public InvestmentAccount withdraw(String userId, long amount, String accountPin) {
         AppUser appUser = appUserResolver.resolve(userId);
         InvestmentAccount investmentAccount = investmentAccountService.getDefaultInvestmentAccount(appUser);
         Account cashAccount = requireLinkedCashAccount(investmentAccount);
+        verifyCashAccountPin(cashAccount, accountPin);
 
         log.info(
                 "Investment cash withdraw requested: appUserId={}, investmentAccountNo={}, cashAccountNo={}, amount={}",
@@ -82,6 +84,19 @@ public class InvestmentAccountCashService {
             throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "Linked cash account is required.");
         }
         return cashAccount;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void verifyCashAccountPin(Account cashAccount, String accountPin) {
+        Map<String, Object> response = demandDepositService.verifyAccountPin(
+                cashAccount.getUserKey(),
+                cashAccount.getAccountNo(),
+                accountPin
+        );
+        Object verified = response.get("verified");
+        if (!(verified instanceof Boolean) || !((Boolean) verified)) {
+            throw BusinessException.of(ErrorCode.UNPROCESSABLE_ENTITY, "계좌 비밀번호가 올바르지 않습니다.");
+        }
     }
 
     @SuppressWarnings("unchecked")
