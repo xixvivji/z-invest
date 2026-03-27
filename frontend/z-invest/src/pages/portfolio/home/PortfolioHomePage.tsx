@@ -327,7 +327,7 @@ const PortfolioHomePage = () => {
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
       <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+18px)]">
-        <section className="flex items-center justify-between pb-3">
+        <section className="flex items-center justify-between pb-3 pt-2">
           <Link
             to="/profile"
             aria-label={`${greetingName} \uD504\uB85C\uD544 \uBCF4\uAE30`}
@@ -353,7 +353,7 @@ const PortfolioHomePage = () => {
               <p className="text-[12px] font-medium text-[#9AA1B4]">
                 {"\uC548\uB155\uD558\uC138\uC694,"}
               </p>
-              <p className="mt-0.5 truncate text-[24px] font-semibold tracking-[-0.04em] text-[#1F2435]">
+              <p className="mt-0.5 truncate text-[22px] font-medium tracking-[-0.04em] text-[#1F2435]">
                 {greetingName}
               </p>
             </div>

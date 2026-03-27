@@ -921,13 +921,6 @@ const GroupAccountHomePage = () => {
                         <p className="mt-1 text-[13px] font-medium leading-6 text-[#70778A]">
                           함께 투자할 멤버를 초대해보세요.
                         </p>
-                        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#CFC8FF] bg-white/75 px-4 py-2 text-[13px] font-semibold text-[#5A58AF] shadow-[0_10px_22px_rgba(124,120,232,0.12)] backdrop-blur-sm">
-                          <span className="relative block h-4 w-4">
-                            <span className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 rounded-full bg-current" />
-                            <span className="absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current" />
-                          </span>
-                          {"\uC0C8 \uBAA8\uC784 \uB9CC\uB4E4\uAE30"}
-                        </div>
                       </div>
                     </div>
                   </button>
