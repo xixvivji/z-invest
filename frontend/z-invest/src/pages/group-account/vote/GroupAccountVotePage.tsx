@@ -140,9 +140,14 @@ const GroupAccountVotePage = () => {
       navigate(
         `/group-account/vote-progress?voteId=${response.voteId}&groupId=${groupId}`,
       );
-    } catch (error) {
+    } catch (error: unknown) {
       console.error(error);
-      setErrorMessage("투자 제안을 생성하지 못했습니다.");
+      const axiosError = error as { response?: { data?: { code?: string } } };
+      if (axiosError.response?.data?.code === "COMMON-409") {
+        setErrorMessage("모임계좌 예수금을 충전해주세요.");
+      } else {
+        setErrorMessage("투자 제안을 생성하지 못했습니다.");
+      }
     } finally {
       setIsSubmitting(false);
     }
