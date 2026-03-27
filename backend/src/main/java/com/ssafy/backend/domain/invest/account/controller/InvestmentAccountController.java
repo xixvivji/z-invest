@@ -62,7 +62,7 @@ public class InvestmentAccountController {
             @Valid @RequestBody InvestmentAccountCashRequest request
     ) {
         return ApiResponses.ok(InvestmentAccountResponse.from(
-                investmentAccountCashService.withdraw(userId, request.getAmount())
+                investmentAccountCashService.withdraw(userId, request.getAmount(), request.getAccountPin())
         ));
     }
 }
