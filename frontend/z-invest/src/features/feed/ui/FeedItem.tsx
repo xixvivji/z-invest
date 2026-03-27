@@ -261,7 +261,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
       )}
 
       <div
-        className="absolute bottom-24 left-0 right-0 z-10 space-y-3 p-4 pr-20 pointer-events-none"
+        className="absolute bottom-24 left-4 z-10 w-[240px] max-w-[calc(100vw-120px)] space-y-3 pointer-events-none"
         onClick={stopClickPropagation}
       >
         <div className="flex w-full items-center pointer-events-auto">
@@ -324,11 +324,11 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl border border-[#EAB308]/30 bg-[#EAB308]/10 p-3 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#EAB308]/30 bg-[#EAB308]/10 p-2.5 backdrop-blur-md">
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 13 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M0 11.0833L6.41667 0L12.8333 11.0833H0ZM2.0125 9.91667H10.8208L6.41667 2.33333L2.0125 9.91667ZM6.41667 9.33333C6.58194 9.33333 6.72049 9.27743 6.83229 9.16562C6.9441 9.05382 7 8.91528 7 8.75C7 8.58472 6.9441 8.44618 6.83229 8.33438C6.72049 8.22257 6.58194 8.16667 6.41667 8.16667C6.25139 8.16667 6.11285 8.22257 6.00104 8.33438C5.88924 8.44618 5.83333 8.58472 5.83333 8.75C5.83333 8.91528 5.88924 9.05382 6.00104 9.16562C6.11285 9.27743 6.25139 9.33333 6.41667 9.33333ZM5.83333 7.58333H7V4.66667H5.83333V7.58333Z" fill="#FACC15"/>
               </svg>
-              <p className="text-[12px] font-medium text-[#FEF9C3]">
+              <p className="text-[11px] leading-[1.35] font-medium text-[#FEF9C3]">
                 주의: 이번 주식은 변동성이 더 클 수 있습니다.
               </p>
             </div>
@@ -339,7 +339,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
           <Button
             variant="primary"
             onClick={() => navigate(`/stock/${stockCode}`)}
-            className="-mb-3 !bg-primary h-[42px] w-full gap-3 text-[17px] shadow-lg"
+            className="-mb-3 !bg-primary h-[42px] w-full gap-2.5 text-[16px] shadow-lg"
           >
             <svg className="h-5 w-5" viewBox="0 0 19 14" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M10.8333 7.5C10.1389 7.5 9.54861 7.25694 9.0625 6.77083C8.57639 6.28472 8.33333 5.69444 8.33333 5C8.33333 4.30556 8.57639 3.71528 9.0625 3.22917C9.54861 2.74306 10.1389 2.5 10.8333 2.5C11.5278 2.5 12.1181 2.74306 12.6042 3.22917C13.0903 3.71528 13.3333 4.30556 13.3333 5C13.3333 5.69444 13.0903 6.28472 12.6042 6.77083C12.1181 7.25694 11.5278 7.5 10.8333 7.5ZM5 10C4.54167 10 4.14931 9.83681 3.82292 9.51042C3.49653 9.18403 3.33333 8.79167 3.33333 8.33333V1.66667C3.33333 1.20833 3.49653 0.815972 3.82292 0.489583C4.14931 0.163194 4.54167 0 5 0H16.6667C17.125 0 17.5174 0.163194 17.8438 0.489583C18.1701 0.815972 18.3333 1.20833 18.3333 1.66667V8.33333C18.3333 8.79167 18.1701 9.18403 17.8438 9.51042C17.5174 9.83681 17.125 10 16.6667 10H5ZM6.66667 8.33333H15C15 7.875 15.1632 7.48264 15.4896 7.15625C15.816 6.82986 16.2083 6.66667 16.6667 6.66667V3.33333C16.2083 3.33333 15.816 3.17014 15.4896 2.84375C15.1632 2.51736 15 2.125 15 1.66667H6.66667C6.66667 2.125 6.50347 2.51736 6.17708 2.84375C5.85069 3.17014 5.45833 3.33333 5 3.33333V6.66667C5.45833 6.66667 5.85069 6.82986 6.17708 7.15625C6.50347 7.48264 6.66667 7.875 6.66667 8.33333ZM15.8333 13.3333H1.66667C1.20833 13.3333 0.815972 13.1701 0.489583 12.8438C0.163194 12.5174 0 12.125 0 11.6667V2.5H1.66667V11.6667H15.8333V13.3333ZM5 8.33333V1.66667V8.33333Z" fill="white"/>
@@ -350,7 +350,7 @@ const FeedItem = forwardRef<HTMLDivElement, FeedItemProps>((props, ref) => {
       </div>
 
       <div
-        className="absolute right-4 bottom-24 z-20 flex flex-col items-center gap-6"
+        className="absolute right-4 bottom-24 z-20 flex origin-bottom-right scale-[0.7] flex-col items-center gap-6"
         onClick={stopClickPropagation}
       >
         <div className="relative mb-2">
