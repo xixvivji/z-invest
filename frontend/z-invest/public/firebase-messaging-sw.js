@@ -35,7 +35,18 @@ if (ready) {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const link = event.notification?.data?.link || "/";
+  const rawLink = event.notification?.data?.link || "/";
+  let link = rawLink;
+
+  try {
+    const normalized = new URL(rawLink, self.location.origin);
+    link =
+      normalized.origin === self.location.origin
+        ? `${normalized.pathname}${normalized.search}${normalized.hash}` || "/"
+        : normalized.href;
+  } catch {
+    link = rawLink.startsWith("/") ? rawLink : `/${rawLink}`;
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {

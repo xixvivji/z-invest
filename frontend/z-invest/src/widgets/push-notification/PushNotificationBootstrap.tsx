@@ -4,6 +4,10 @@ import {
   bindForegroundMessageListener,
   ensureFcmRegisteredSilently,
 } from "@/shared/lib/fcm/fcmClient";
+import {
+  isExternalNotificationLink,
+  normalizeNotificationLink,
+} from "@/shared/lib/navigation/notificationLink";
 import { useNotificationStore } from "@/shared/store/useNotificationStore";
 
 type ToastItem = {
@@ -126,6 +130,15 @@ export default function PushNotificationBootstrap() {
     return null;
   }
 
+  const handleToastClick = (link: string) => {
+    const normalizedLink = normalizeNotificationLink(link);
+    if (isExternalNotificationLink(link)) {
+      window.location.href = normalizedLink;
+      return;
+    }
+    navigate(normalizedLink);
+  };
+
   return (
     <div className="pointer-events-none fixed left-3 right-3 top-16 z-[1000] flex flex-col gap-2">
       {toasts.map((item) => {
@@ -135,7 +148,7 @@ export default function PushNotificationBootstrap() {
           <button
             key={item.id}
             type="button"
-            onClick={() => navigate(item.link)}
+            onClick={() => handleToastClick(item.link)}
             className={`pointer-events-auto relative overflow-hidden rounded-2xl border bg-gradient-to-br px-3 py-3 text-left shadow-[0_12px_32px_rgba(23,30,55,0.16)] transition active:scale-[0.98] ${tone.accentClassName}`}
           >
             <div className="absolute inset-x-0 top-0 h-[4px] bg-[linear-gradient(90deg,rgba(255,255,255,0.85),rgba(255,255,255,0.25),rgba(255,255,255,0.85))]" />

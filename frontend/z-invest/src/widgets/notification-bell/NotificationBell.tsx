@@ -1,5 +1,9 @@
 import { useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  isExternalNotificationLink,
+  normalizeNotificationLink,
+} from "@/shared/lib/navigation/notificationLink";
 import { getIconStyle } from "@/widgets/header/getIconStyle";
 import {
   useNotificationStore,
@@ -64,7 +68,12 @@ export default function NotificationBell() {
   const handleItemClick = (item: NotificationItem) => {
     markAsRead(item.id);
     closePanel();
-    navigate(item.link);
+    const normalizedLink = normalizeNotificationLink(item.link);
+    if (isExternalNotificationLink(item.link)) {
+      window.location.href = normalizedLink;
+      return;
+    }
+    navigate(normalizedLink);
   };
 
   return (
