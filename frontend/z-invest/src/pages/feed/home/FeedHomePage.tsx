@@ -70,6 +70,7 @@ const FeedHomePage = () => {
   const uploaderAppUserIdRef = useRef<number | undefined>(
     navigationState?.uploaderAppUserId,
   );
+  const profilePinnedRef = useRef(false);
 
   useEffect(() => {
     if (typeof navigationState?.initialShortformId !== "string") {
@@ -104,6 +105,12 @@ const FeedHomePage = () => {
     const loadFeeds = async () => {
       setLoading(true);
 
+      // 탭 전환 시 프로필에서 고정했던 캐시 초기화
+      if (profilePinnedRef.current && !pendingInitialShortformId) {
+        delete feedCacheRef.current["RECOMMEND"];
+        profilePinnedRef.current = false;
+      }
+
       try {
         // 프로필에서 특정 숏폼을 선택해서 진입한 경우
         if (pendingInitialShortformId && uploaderAppUserIdRef.current) {
@@ -130,6 +137,7 @@ const FeedHomePage = () => {
             );
             const combined = [targetItem, ...rest];
             feedCacheRef.current["RECOMMEND"] = combined;
+            profilePinnedRef.current = true;
             setFeeds(combined);
             setActiveTab("RECOMMEND");
             setPendingInitialShortformId(null);
