@@ -175,6 +175,7 @@ const GroupAccountHomePage = () => {
   const [groups, setGroups] = useState<GroupAccountSummary[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitationResponse[]>([]);
   const [currentGroupId, setCurrentGroupId] = useState<number | null>(null);
+  const [isProposalListExpanded, setIsProposalListExpanded] = useState(false);
   const [submittingInvitationId, setSubmittingInvitationId] = useState<
     number | null
   >(null);
@@ -197,6 +198,22 @@ const GroupAccountHomePage = () => {
   const totalCardCount = groups.length + (hasAddGroupCard ? 1 : 0);
   const proposalItems: GroupHomeProposal[] =
     currentGroupDetail?.recentProposals ?? [];
+  const sortedProposalItems = useMemo(() => {
+    return [...proposalItems].sort((left, right) => {
+      const leftTime = new Date(left.createdAt).getTime();
+      const rightTime = new Date(right.createdAt).getTime();
+
+      if (Number.isFinite(leftTime) && Number.isFinite(rightTime)) {
+        return rightTime - leftTime;
+      }
+
+      return right.voteId - left.voteId;
+    });
+  }, [proposalItems]);
+  const hiddenProposalCount = Math.max(sortedProposalItems.length - 3, 0);
+  const visibleProposalItems = isProposalListExpanded
+    ? sortedProposalItems
+    : sortedProposalItems.slice(0, 3);
   const orderedMembers = useMemo(() => {
     const members = currentGroupDetail?.members ?? [];
     const leaderUserKey = currentGroupDetail?.leaderUserKey;
@@ -219,6 +236,10 @@ const GroupAccountHomePage = () => {
   const shouldUseHorizontalMemberScroll =
     (currentGroupDetail?.members.length ?? 0) >= 4;
   const formattedFundAmount = formatFundAmountInput(fundAmount);
+
+  useEffect(() => {
+    setIsProposalListExpanded(false);
+  }, [currentGroup?.groupId, sortedProposalItems.length]);
 
   useEffect(() => {
     let isMounted = true;
@@ -1218,9 +1239,9 @@ const GroupAccountHomePage = () => {
                   <div className="rounded-[24px] border border-[#ECECF1] bg-white px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
                     최근 투자 제안을 불러오는 중입니다.
                   </div>
-                ) : proposalItems.length ? (
+                ) : sortedProposalItems.length ? (
                   <div className="space-y-4">
-                    {proposalItems.map((item) => (
+                    {visibleProposalItems.map((item) => (
                       <Link
                         key={item.voteId}
                         to={`/group-account/vote-progress?voteId=${item.voteId}&groupId=${currentGroup.groupId}`}
@@ -1249,6 +1270,19 @@ const GroupAccountHomePage = () => {
                         </span>
                       </Link>
                     ))}
+                    {hiddenProposalCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIsProposalListExpanded((current) => !current)
+                        }
+                        className="flex w-full items-center justify-center rounded-[20px] border border-[#E1E5F0] bg-[#F8FAFD] px-4 py-3 text-[14px] font-semibold text-[#5C6378] transition-colors active:bg-[#EEF2F8]"
+                      >
+                        {isProposalListExpanded
+                          ? "\uC811\uAE30"
+                          : `\uB354\uBCF4\uAE30 (${hiddenProposalCount})`}
+                      </button>
+                    ) : null}
                   </div>
                 ) : (
                   <div className="rounded-[24px] border border-dashed border-[#D8DCE8] bg-[#FAFBFD] px-5 py-6 text-center text-[14px] font-medium text-[#8B90A0]">
