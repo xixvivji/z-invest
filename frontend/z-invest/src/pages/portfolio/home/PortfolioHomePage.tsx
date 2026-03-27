@@ -111,12 +111,12 @@ function normalizePercent(value: number) {
   return Math.max(0, Math.min(100, value));
 }
 
-function getAvatarLabel(value: string) {
-  return value.trim().charAt(0) || "?";
+function getAvatarLabel(value: string | null | undefined) {
+  return (value ?? "").trim().charAt(0) || "?";
 }
 
-function getAvatarTone(seed: string) {
-  const hash = seed
+function getAvatarTone(seed: string | null | undefined) {
+  const hash = (seed ?? "")
     .split("")
     .reduce((acc, char) => acc + char.charCodeAt(0), 0);
 
