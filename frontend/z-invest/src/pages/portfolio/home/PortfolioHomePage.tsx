@@ -205,25 +205,31 @@ const PortfolioHomePage = () => {
     let isMounted = true;
 
     const load = async () => {
-      const [dashboardResult, profileResult] = await Promise.allSettled([
-        getPortfolioDashboard(),
-        getMyProfile(),
-      ]);
+      try {
+        const [dashboardResult, profileResult] = await Promise.allSettled([
+          getPortfolioDashboard(),
+          getMyProfile(),
+        ]);
 
-      if (!isMounted) return;
+        if (!isMounted) return;
 
-      if (dashboardResult.status === "fulfilled") {
-        setDashboard(dashboardResult.value);
+        if (dashboardResult.status === "fulfilled") {
+          setDashboard(dashboardResult.value);
+        }
+
+        if (profileResult.status === "fulfilled") {
+          const profile = profileResult.value?.data;
+          if (profile) {
+            setProfileName(profile.name?.trim() || profile.userId || "\uC0AC\uC6A9\uC790");
+            setProfileImageUrl(profile.profileImageUrl ?? null);
+            setProfileUserKey(profile.userKey ?? null);
+          }
+        }
+      } catch {
+        // API 오류가 발생해도 loading 상태는 반드시 해제
+      } finally {
+        if (isMounted) setLoading(false);
       }
-
-      if (profileResult.status === "fulfilled") {
-        const profile = profileResult.value.data;
-        setProfileName(profile.name?.trim() || profile.userId || "\uC0AC\uC6A9\uC790");
-        setProfileImageUrl(profile.profileImageUrl ?? null);
-        setProfileUserKey(profile.userKey ?? null);
-      }
-
-      setLoading(false);
     };
 
     void load();
