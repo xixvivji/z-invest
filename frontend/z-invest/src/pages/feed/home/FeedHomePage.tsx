@@ -128,7 +128,9 @@ const FeedHomePage = () => {
             const rest = recommendFeeds.filter(
               (feed) => feed.shortformId !== pendingInitialShortformId,
             );
-            setFeeds([targetItem, ...rest]);
+            const combined = [targetItem, ...rest];
+            feedCacheRef.current["RECOMMEND"] = combined;
+            setFeeds(combined);
             setActiveTab("RECOMMEND");
             setPendingInitialShortformId(null);
             initialFocusedShortformIdRef.current = null;
