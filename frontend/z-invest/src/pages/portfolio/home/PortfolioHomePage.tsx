@@ -4,6 +4,8 @@ import {
   getPortfolioDashboard,
   type PortfolioDashboardResponse,
 } from "@/shared/api/portfolio";
+import { getMyProfile } from "@/shared/api/profile";
+import NotificationBell from "@/widgets/notification-bell/NotificationBell";
 
 type AllocationItem = {
   label: string;
@@ -131,6 +133,11 @@ function getAvatarTone(seed: string) {
   }
 }
 
+function withHonorific(name: string) {
+  const normalized = name.trim() || "\uC0AC\uC6A9\uC790";
+  return normalized.endsWith("\uB2D8") ? normalized : `${normalized}\uB2D8`;
+}
+
 function getGroupStatusLabel(status: string) {
   if (status === "ACTIVE") return "운영중";
   if (status === "DISSOLVED") return "해산";
@@ -183,17 +190,28 @@ const PortfolioHomePage = () => {
   const [loading, setLoading] = useState(true);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [profileName, setProfileName] = useState("\uC0AC\uC6A9\uC790");
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
 
     const load = async () => {
-      const dashboardResult = await Promise.allSettled([getPortfolioDashboard()]);
+      const [dashboardResult, profileResult] = await Promise.allSettled([
+        getPortfolioDashboard(),
+        getMyProfile(),
+      ]);
 
       if (!isMounted) return;
 
-      if (dashboardResult[0]?.status === "fulfilled") {
-        setDashboard(dashboardResult[0].value);
+      if (dashboardResult.status === "fulfilled") {
+        setDashboard(dashboardResult.value);
+      }
+
+      if (profileResult.status === "fulfilled") {
+        const profile = profileResult.value.data;
+        setProfileName(profile.name?.trim() || profile.userId || "\uC0AC\uC6A9\uC790");
+        setProfileImageUrl(profile.profileImageUrl ?? null);
       }
 
       setLoading(false);
@@ -259,6 +277,7 @@ const PortfolioHomePage = () => {
   const totalProfitLoss = summary?.totalProfitLoss ?? 0;
   const totalProfitRate = summary?.totalProfitRate ?? 0;
   const isPositiveProfit = totalProfitLoss >= 0;
+  const greetingName = withHonorific(profileName);
   const totalProfitBadgeClass = isPositiveProfit
     ? "bg-secondary"
     : "bg-[#6A6FD9]";
@@ -307,7 +326,44 @@ const PortfolioHomePage = () => {
 
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
-      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+20px)]">
+      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+18px)]">
+        <section className="flex items-center justify-between pb-3">
+          <Link
+            to="/profile"
+            aria-label={`${greetingName} \uD504\uB85C\uD544 \uBCF4\uAE30`}
+            className="flex min-w-0 items-center gap-3 active:opacity-70"
+          >
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E8E7FB] text-[15px] font-semibold shadow-[0_8px_18px_rgba(124,120,232,0.10)] ${getAvatarTone(
+                profileName,
+              )}`}
+            >
+              {profileImageUrl ? (
+                <img
+                  src={profileImageUrl}
+                  alt={greetingName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getAvatarLabel(profileName)
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-[#9AA1B4]">
+                {"\uC548\uB155\uD558\uC138\uC694,"}
+              </p>
+              <p className="mt-0.5 truncate text-[24px] font-semibold tracking-[-0.04em] text-[#1F2435]">
+                {greetingName}
+              </p>
+            </div>
+          </Link>
+
+          <div className="shrink-0 rounded-full border border-[#E8EAF2] bg-white/92 shadow-[0_10px_24px_rgba(31,36,53,0.06)]">
+            <NotificationBell />
+          </div>
+        </section>
+
         <section className="px-0 py-6 text-center">
           <p className="mb-2 text-[13px] font-normal text-slate-400">총 자산</p>
           <h2 className="mb-2 text-[38px] font-bold tracking-tight text-[#7C78E8]">
