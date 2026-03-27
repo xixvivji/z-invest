@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { getGroupHome, type GroupHomeMember } from "@/shared/api/group_account";
 import {
   getPortfolioDashboard,
   type PortfolioDashboardResponse,
@@ -192,6 +193,10 @@ const PortfolioHomePage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [profileName, setProfileName] = useState("\uC0AC\uC6A9\uC790");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [profileUserKey, setProfileUserKey] = useState<string | null>(null);
+  const [groupCardMembers, setGroupCardMembers] = useState<
+    Record<number, GroupHomeMember[]>
+  >({});
 
   useEffect(() => {
     let isMounted = true;
@@ -212,6 +217,7 @@ const PortfolioHomePage = () => {
         const profile = profileResult.value.data;
         setProfileName(profile.name?.trim() || profile.userId || "\uC0AC\uC6A9\uC790");
         setProfileImageUrl(profile.profileImageUrl ?? null);
+        setProfileUserKey(profile.userKey ?? null);
       }
 
       setLoading(false);
@@ -324,10 +330,47 @@ const PortfolioHomePage = () => {
     setGroupTouchStartX(null);
   };
 
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!profileUserKey || groupCards.length === 0) {
+      setGroupCardMembers({});
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const loadGroupCardMembers = async () => {
+      const results = await Promise.allSettled(
+        groupCards.map((card) => getGroupHome(card.groupId, profileUserKey)),
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      const nextMembers: Record<number, GroupHomeMember[]> = {};
+
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          nextMembers[groupCards[index].groupId] = result.value.members ?? [];
+        }
+      });
+
+      setGroupCardMembers(nextMembers);
+    };
+
+    void loadGroupCardMembers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [groupCards, profileUserKey]);
+
   return (
     <section className="min-h-screen bg-[#F5F5F7] text-slate-900">
       <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)] pt-[calc(env(safe-area-inset-top,0px)+18px)]">
-        <section className="flex items-center justify-between pb-3 pt-2">
+        <section className="flex items-center justify-between pb-3 pt-4">
           <Link
             to="/profile"
             aria-label={`${greetingName} \uD504\uB85C\uD544 \uBCF4\uAE30`}
@@ -427,6 +470,7 @@ const PortfolioHomePage = () => {
                 >
                   {groupCards.map((card, index) => {
                     const isFeatured = index === 0;
+                    const members = groupCardMembers[card.groupId] ?? [];
                     const extraMembers =
                       card.memberCount > 1
                         ? `+${card.memberCount - 1}`
@@ -466,27 +510,58 @@ const PortfolioHomePage = () => {
 
                           <div className="relative flex items-start justify-between gap-3">
                             <div className="flex items-center">
-                              <div
-                                className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
-                                  isFeatured
-                                    ? "border-white/40 bg-white/90 text-[#4B4F66]"
-                                    : "border-slate-100 bg-slate-100 text-slate-500"
-                                }`}
-                              >
-                                {getAvatarLabel(card.groupName)}
-                              </div>
+                              {members.length > 0 ? (
+                                <div className="flex max-w-[180px] flex-wrap items-center gap-1.5">
+                                  {members.map((member, memberIndex) => {
+                                    const memberName = member.displayName ?? member.name;
 
-                              {extraMembers ? (
-                                <div
-                                  className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
-                                    isFeatured
-                                      ? "border-white/0 bg-white/18 text-white"
-                                      : "border-slate-100 bg-slate-100 text-slate-500"
-                                  }`}
-                                >
-                                  {extraMembers}
+                                    return (
+                                      <div
+                                        key={member.userKey || `${card.groupId}-${memberIndex}`}
+                                        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-medium ${
+                                          isFeatured
+                                            ? "border-white/40 bg-white/90 text-[#4B4F66]"
+                                            : "border-slate-100 bg-slate-100 text-slate-500"
+                                        }`}
+                                      >
+                                        {member.avatarUrl ? (
+                                          <img
+                                            src={member.avatarUrl}
+                                            alt={memberName}
+                                            className="h-full w-full object-cover"
+                                          />
+                                        ) : (
+                                          getAvatarLabel(memberName)
+                                        )}
+                                      </div>
+                                    );
+                                  })}
                                 </div>
-                              ) : null}
+                              ) : (
+                                <>
+                                  <div
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-[12px] font-normal ${
+                                      isFeatured
+                                        ? "border-white/40 bg-white/90 text-[#4B4F66]"
+                                        : "border-slate-100 bg-slate-100 text-slate-500"
+                                    }`}
+                                  >
+                                    {getAvatarLabel(card.groupName)}
+                                  </div>
+
+                                  {extraMembers ? (
+                                    <div
+                                      className={`-ml-2 flex h-10 min-w-[40px] items-center justify-center rounded-full border-2 px-2 text-[12px] font-normal ${
+                                        isFeatured
+                                          ? "border-white/0 bg-white/18 text-white"
+                                          : "border-slate-100 bg-slate-100 text-slate-500"
+                                      }`}
+                                    >
+                                      {extraMembers}
+                                    </div>
+                                  ) : null}
+                                </>
+                              )}
                             </div>
 
                             {!isFeatured ? (
