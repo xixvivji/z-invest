@@ -775,15 +775,15 @@ public class GroupService {
 
         notifyGroupMembers(
                 group,
-                "GROUP_DISSOLUTION_APPROVED",
-                "모임 해산이 확정되었습니다",
-                group.getGroupName() + " 모임 해산이 확정되고 잔액이 분배되었습니다."
+                "GROUP_DISSOLUTION_UPDATED",
+                "\uBAA8\uC784 \uD574\uC0B0 \uD22C\uD45C\uAC00 \uC9C4\uD589 \uC911\uC785\uB2C8\uB2E4",
+                group.getGroupName() + " \uBAA8\uC784 \uD574\uC0B0 \uD22C\uD45C \uD604\uD669\uC774 \uC5C5\uB370\uC774\uD2B8\uB418\uC5C8\uC2B5\uB2C8\uB2E4."
         );
         pushNotificationService.sendGroupNotificationToUserKeys(
                 groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
-                "모임 해산이 확정되었습니다",
-                group.getGroupName() + " 모임 해산이 확정되고 잔액이 분배되었습니다.",
-                "/group-account/list"
+                "\uBAA8\uC784 \uD574\uC0B0 \uD22C\uD45C\uAC00 \uC9C4\uD589 \uC911\uC785\uB2C8\uB2E4",
+                group.getGroupName() + " \uBAA8\uC784 \uD574\uC0B0 \uD22C\uD45C \uD604\uD669\uC774 \uC5C5\uB370\uC774\uD2B8\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
+                "/group-account/dissolution-vote?groupId=" + group.getId()
         );
     }
 
@@ -878,14 +878,14 @@ public class GroupService {
 
         notifyGroupMembers(
                 group,
-                "GROUP_DISSOLUTION_REJECTED",
-                "모임 해산 투표가 종료되었습니다",
-                group.getGroupName() + " 모임 해산 투표가 부결되었습니다."
+                "GROUP_DISSOLUTION_APPROVED",
+                "\uBAA8\uC784 \uD574\uC0B0\uC774 \uD655\uC815\uB418\uC5C8\uC2B5\uB2C8\uB2E4",
+                group.getGroupName() + " \uBAA8\uC784 \uD574\uC0B0\uC774 \uD655\uC815\uB418\uACE0 \uC794\uC561\uC774 \uBD84\uBC30\uB418\uC5C8\uC2B5\uB2C8\uB2E4."
         );
         pushNotificationService.sendGroupNotificationToUserKeys(
                 groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUserKey).toList(),
-                "모임 해산 투표가 종료되었습니다",
-                group.getGroupName() + " 모임 해산 투표가 부결되었습니다.",
+                "\uBAA8\uC784 \uD574\uC0B0\uC774 \uD655\uC815\uB418\uC5C8\uC2B5\uB2C8\uB2E4",
+                group.getGroupName() + " \uBAA8\uC784 \uD574\uC0B0\uC774 \uD655\uC815\uB418\uACE0 \uC794\uC561\uC774 \uBD84\uBC30\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
                 "/group-account?groupId=" + group.getId()
         );
     }
