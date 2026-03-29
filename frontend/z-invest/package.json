@@ -41,6 +41,7 @@
         "vitest": "^4.0.18"
     },
     "overrides": {
-        "flatted": "^3.4.1"
+        "flatted": "^3.4.1",
+        "serialize-javascript": ">=7.0.5"
     }
 }
