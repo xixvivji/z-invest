@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["images/Logo.png"],
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/swagger-ui\//, /^\/v3\/api-docs/],
       },
       manifest: {
         name: "Z-Invest",
