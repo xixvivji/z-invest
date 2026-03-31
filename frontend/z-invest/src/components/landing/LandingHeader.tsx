@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router-dom";
+interface LandingHeaderProps {
+  onContinue: () => void;
+}
 
-const LandingHeader = () => {
-  const navigate = useNavigate();
-
+const LandingHeader = ({ onContinue }: LandingHeaderProps) => {
   return (
     <header className="fixed left-0 right-0 top-0 z-[100] border-b border-gray-200 bg-white/80 backdrop-blur-md pt-[env(safe-area-inset-top,0px)]">
       <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between px-4">
@@ -11,7 +11,7 @@ const LandingHeader = () => {
         </span>
         <button
           type="button"
-          onClick={() => navigate("/splash")}
+          onClick={onContinue}
           className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-semibold text-white transition-opacity active:opacity-70"
         >
           웹으로 계속하기
