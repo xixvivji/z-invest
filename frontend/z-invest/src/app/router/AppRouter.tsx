@@ -5,8 +5,10 @@ import FinanceTermPage from "@/pages/terms/FinanceTermPage";
 import MarketingTermPage from "@/pages/terms/MarketingTermPage";
 // AppRouter.tsx
 
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useIsPWA } from "@/hooks/useIsPWA";
+import LandingPage, { LANDING_VISITED_KEY } from "@/pages/landing/LandingPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -99,6 +101,20 @@ import FaqPage from "@/pages/faq/FaqPage";
 // quiz
 import DailyQuizPage from "@/pages/quiz/DailyQuizPage";
 
+/**
+ * `/` 진입점
+ * - PWA 실행 중이거나 이미 방문한 적 있으면 → /splash (기존 인증 플로우)
+ * - 최초 브라우저 방문이면 → LandingPage
+ * - `/landing` URL로 직접 접근하면 항상 LandingPage 표시
+ */
+function RootPage() {
+  const isPWA = useIsPWA();
+  const hasVisited = Boolean(localStorage.getItem(LANDING_VISITED_KEY));
+
+  if (isPWA || hasVisited) return <Navigate to="/splash" replace />;
+  return <LandingPage />;
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -108,7 +124,9 @@ export function AppRouter() {
       <Routes>
         {/* Empty Layout */}
         <Route element={<EmptyLayout />}>
-          <Route path="/" element={<SplashPage />} />
+          <Route path="/" element={<RootPage />} />
+          <Route path="/landing" element={<LandingPage />} />
+          <Route path="/splash" element={<SplashPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
             path="/account-open/complete"
