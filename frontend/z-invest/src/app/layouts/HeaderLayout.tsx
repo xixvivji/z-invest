@@ -158,7 +158,9 @@ const HeaderLayout = () => {
         leftContent={transferCompleteLeftContent}
       />
       <main className={headerTheme.mainClassName}>
-        <Outlet />
+        <div className="mx-auto max-w-[480px]">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

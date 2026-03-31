@@ -147,7 +147,9 @@ const HeaderBottomLayout = () => {
       ) : null}
 
       <main className={mainContentClassName}>
-        <Outlet />
+        <div className="mx-auto max-w-[480px]">
+          <Outlet />
+        </div>
       </main>
       <BottomTab />
     </div>
