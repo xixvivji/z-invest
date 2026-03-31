@@ -14,7 +14,9 @@ const BottomTabLayout = () => {
   return (
     <>
       <main style={{ paddingBottom: contentPaddingBottom }}>
-        <Outlet />
+        <div className="mx-auto max-w-[480px]">
+          <Outlet />
+        </div>
       </main>
       <BottomTab />
     </>
