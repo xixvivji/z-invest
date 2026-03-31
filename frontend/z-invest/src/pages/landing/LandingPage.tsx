@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import LandingHeader from "@/components/landing/LandingHeader";
 import InstallButton from "@/components/landing/InstallButton";
@@ -14,14 +13,17 @@ const FEATURES = [
 const LandingPage = () => {
   const navigate = useNavigate();
 
-  // 최초 1회 방문 시 플래그 저장 → 이후 / 접속하면 스플래시로 바로 이동
-  useEffect(() => {
+  // 마운트 시 즉시 저장하면 FCM 등 다른 컴포넌트의 리렌더로 인해
+  // RootPage가 재실행되어 바로 /splash로 튕기는 버그가 있음.
+  // 사용자가 명시적으로 CTA를 누를 때만 플래그를 저장한다.
+  const handleContinueOnWeb = () => {
     localStorage.setItem(LANDING_VISITED_KEY, "true");
-  }, []);
+    navigate("/splash");
+  };
 
   return (
     <div className="min-h-screen bg-white">
-      <LandingHeader />
+      <LandingHeader onContinue={handleContinueOnWeb} />
 
       {/* 배경 장식 — Landing 전용, fixed + -z-10 으로 앱 레이아웃에 영향 없음 */}
       <div className="pointer-events-none fixed inset-0 -z-10">
@@ -81,7 +83,7 @@ const LandingPage = () => {
           <div className="w-full space-y-3">
             <button
               type="button"
-              onClick={() => navigate("/splash")}
+              onClick={handleContinueOnWeb}
               className="w-full rounded-2xl bg-primary px-6 py-4 text-[16px] font-semibold text-white transition-opacity active:opacity-80"
             >
               웹으로 계속하기

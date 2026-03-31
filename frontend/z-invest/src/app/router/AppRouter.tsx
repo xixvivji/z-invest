@@ -6,7 +6,7 @@ import MarketingTermPage from "@/pages/terms/MarketingTermPage";
 // AppRouter.tsx
 
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useIsPWA } from "@/hooks/useIsPWA";
 import LandingPage, { LANDING_VISITED_KEY } from "@/pages/landing/LandingPage";
 
@@ -109,7 +109,12 @@ import DailyQuizPage from "@/pages/quiz/DailyQuizPage";
  */
 function RootPage() {
   const isPWA = useIsPWA();
-  const hasVisited = Boolean(localStorage.getItem(LANDING_VISITED_KEY));
+  // 렌더마다 localStorage를 재읽으면 LandingPage가 플래그를 저장한 직후
+  // 다른 컴포넌트(FCM 등)의 리렌더로 인해 hasVisited=true로 바뀌어 튕기는 버그 발생.
+  // useState 초기화 함수를 사용해 최초 마운트 시 딱 1회만 읽는다.
+  const [hasVisited] = useState(() =>
+    Boolean(localStorage.getItem(LANDING_VISITED_KEY)),
+  );
 
   if (isPWA || hasVisited) return <Navigate to="/splash" replace />;
   return <LandingPage />;
