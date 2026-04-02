@@ -20,11 +20,17 @@ const Step1Mockup = () => (
 );
 
 const Step2Mockup = () => (
-  <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-    <p className="text-[12px] font-bold text-[#111]">오늘의 투자 트렌드</p>
+  <div className="space-y-2.5 rounded-2xl bg-white p-4 shadow-sm">
+    {/* AI 추천 배지 */}
+    <div className="flex items-center gap-2">
+      <span className="rounded-full bg-primary-4 px-2.5 py-1 text-[10px] font-semibold text-primary">
+        🤖 AI 맞춤 추천
+      </span>
+    </div>
+    {/* 추천 숏폼 카드 */}
     {[
-      { ticker: "005930", title: "삼성전자 실적 전망 분석", views: "2.4만", hot: true },
-      { ticker: "035420", title: "NAVER, 광고 매출 회복세", views: "1.8만", hot: false },
+      { ticker: "005930", title: "삼성전자 실적 전망 분석", ai: "상승 가능성 높음", positive: true },
+      { ticker: "035420", title: "NAVER 신사업 성장 스토리", ai: "관심도 급상승", positive: true },
     ].map((item, i) => (
       <div key={i} className="flex items-center gap-3 rounded-xl bg-gray-1 p-2.5">
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20">
@@ -32,15 +38,19 @@ const Step2Mockup = () => (
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[11px] font-semibold text-[#111]">{item.title}</p>
-          <p className="text-[10px] text-gray-5">조회 {item.views}</p>
+          <p className={`text-[10px] font-medium ${item.positive ? "text-secondary" : "text-red-400"}`}>
+            {item.ai}
+          </p>
         </div>
-        {item.hot && (
-          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-bold text-red-500">
-            🔥 HOT
-          </span>
-        )}
+        <span className="text-base">▶️</span>
       </div>
     ))}
+    {/* AI 한줄 요약 */}
+    <div className="rounded-xl border border-primary/20 bg-primary-4 px-3 py-2">
+      <p className="text-[10px] leading-relaxed text-primary">
+        💡 내 관심 종목 기반으로 AI가 오늘의 숏폼을 추천했어요.
+      </p>
+    </div>
   </div>
 );
 
@@ -84,10 +94,10 @@ const STEPS = [
   },
   {
     num: "02",
-    icon: "▶️",
-    title: "숏폼으로 트렌드 파악",
+    icon: "🤖",
+    title: "AI 추천 숏폼으로 인사이트 흡수",
     description:
-      "피드를 스크롤하며 관심 종목의 콘텐츠를 시청하세요. 전문가의 인사이트를 쏙쏙 흡수할 수 있습니다.",
+      "관심 종목과 투자 성향을 분석한 AI가 맞춤 숏폼 콘텐츠를 추천해 줍니다. 스크롤 하나로 오늘의 핵심 투자 정보를 빠르게 파악하세요.",
     mockup: <Step2Mockup />,
   },
   {
@@ -109,7 +119,7 @@ const LandingHowItWorks = () => {
           className="mb-16 text-center"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: false, amount: 0.3 }}
           transition={{ duration: 0.5 }}
         >
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-4 py-1.5 text-[13px] font-semibold text-secondary">
@@ -124,43 +134,45 @@ const LandingHowItWorks = () => {
         </motion.div>
 
         {/* 단계 목록 */}
-        <div className="space-y-16">
+        <div className="space-y-20">
           {STEPS.map((step, index) => {
             const isEven = index % 2 === 0;
             return (
               <motion.div
                 key={step.num}
-                className={`flex flex-col items-center gap-10 lg:flex-row ${
+                className={`flex flex-col items-center gap-10 lg:flex-row lg:items-center ${
                   isEven ? "" : "lg:flex-row-reverse"
                 }`}
                 initial={{ opacity: 0, x: isEven ? -50 : 50 }}
                 whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
+                viewport={{ once: false, amount: 0.25 }}
                 transition={{ duration: 0.6 }}
               >
                 {/* 텍스트 */}
                 <div className="flex-1 text-center lg:text-left">
-                  <div className="mb-3 flex items-center justify-center gap-3 lg:justify-start">
-                    <span className="text-[48px] font-black leading-none text-primary/10">
+                  <div className="mb-4 flex items-center justify-center gap-3 lg:justify-start">
+                    <span className="text-[56px] font-black leading-none text-primary/8 select-none">
                       {step.num}
                     </span>
-                    <span className="text-3xl">{step.icon}</span>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-4 text-2xl">
+                      {step.icon}
+                    </div>
                   </div>
                   <h3 className="mb-3 text-[22px] font-bold text-[#111]">{step.title}</h3>
-                  <p className="max-w-sm text-[15px] leading-relaxed text-gray-5 mx-auto lg:mx-0">
+                  <p className="mx-auto max-w-sm text-[15px] leading-relaxed text-gray-5 lg:mx-0">
                     {step.description}
                   </p>
                 </div>
 
                 {/* 목업 */}
                 <motion.div
-                  className="w-full max-w-[320px] flex-shrink-0"
-                  initial={{ opacity: 0, scale: 0.92 }}
+                  className="w-full max-w-[340px] flex-shrink-0"
+                  initial={{ opacity: 0, scale: 0.93 }}
                   whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
+                  viewport={{ once: false, amount: 0.25 }}
                   transition={{ duration: 0.5, delay: 0.15 }}
                 >
-                  <div className="rounded-3xl bg-gray-1 p-5 shadow-sm">
+                  <div className="rounded-[28px] bg-gray-1 p-6 shadow-sm">
                     {step.mockup}
                   </div>
                 </motion.div>

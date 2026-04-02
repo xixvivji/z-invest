@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import LandingHero from "@/components/landing/LandingHero";
 import LandingFeatures from "@/components/landing/LandingFeatures";
+import LandingFeedDemo from "@/components/landing/LandingFeedDemo";
+import LandingGroupSection from "@/components/landing/LandingGroupSection";
 import LandingHowItWorks from "@/components/landing/LandingHowItWorks";
 import LandingCTA from "@/components/landing/LandingCTA";
 import LandingPageFooter from "@/components/landing/LandingPageFooter";
@@ -52,6 +54,8 @@ const LandingPage = () => {
       <LandingNavbar onInstallApp={handleInstallApp} onContinueWeb={continueToWeb} />
       <LandingHero onInstallApp={handleInstallApp} onContinueWeb={continueToWeb} />
       <LandingFeatures />
+      <LandingFeedDemo />
+      <LandingGroupSection />
       <LandingHowItWorks />
       <LandingCTA onInstallApp={handleInstallApp} onContinueWeb={continueToWeb} />
       <LandingPageFooter />

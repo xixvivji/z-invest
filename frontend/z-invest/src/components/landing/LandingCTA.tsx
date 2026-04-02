@@ -18,7 +18,7 @@ const LandingCTA = ({ onInstallApp, onContinueWeb }: LandingCTAProps) => {
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
+          viewport={{ once: false, amount: 0.4 }}
           transition={{ duration: 0.6 }}
         >
           <p className="mb-3 text-[14px] font-semibold text-white/60">지금 시작하세요</p>
