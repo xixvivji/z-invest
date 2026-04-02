@@ -84,38 +84,40 @@ const GroupMockup = () => (
   </div>
 );
 
-const PortfolioMockup = () => (
-  <div className="space-y-3">
-    {/* 총 수익 */}
-    <div className="rounded-xl bg-gradient-to-r from-primary to-primary-1 px-4 py-3 text-white">
-      <p className="text-[11px] opacity-80">총 평가 금액</p>
-      <p className="text-[22px] font-bold">₩2,847,300</p>
-      <p className="text-[12px] font-medium text-secondary">+₩347,300 (+13.9%)</p>
+const AIMockup = () => (
+  <div className="space-y-2.5">
+    {/* AI 분석 헤더 */}
+    <div className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary/10 to-secondary/10 px-3 py-2">
+      <span className="text-base">🤖</span>
+      <p className="text-[11px] font-bold text-[#111]">AI 종목 분석 리포트</p>
+      <span className="ml-auto rounded-full bg-secondary/20 px-2 py-0.5 text-[9px] font-semibold text-secondary">
+        실시간
+      </span>
     </div>
-    {/* 보유 종목 */}
-    <div className="space-y-1.5">
-      {[
-        { name: "삼성전자", ratio: 78, gain: "+8.4%" },
-        { name: "카카오", ratio: 55, gain: "+4.2%" },
-        { name: "현대차", ratio: 35, gain: "-1.3%" },
-      ].map((item) => (
-        <div key={item.name} className="flex items-center gap-2">
-          <span className="w-12 text-[11px] font-semibold text-[#111]">{item.name}</span>
-          <div className="flex-1 overflow-hidden rounded-full bg-gray-2 h-2">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-secondary"
-              style={{ width: `${item.ratio}%` }}
-            />
-          </div>
-          <span
-            className={`w-14 text-right text-[11px] font-medium ${
-              item.gain.startsWith("+") ? "text-secondary" : "text-red-500"
-            }`}
-          >
-            {item.gain}
-          </span>
+    {/* 분석 항목 */}
+    {[
+      { label: "투자 심리", score: 82, color: "bg-secondary" },
+      { label: "뉴스 긍정도", score: 74, color: "bg-primary" },
+      { label: "커뮤니티 반응", score: 91, color: "bg-secondary" },
+    ].map((item) => (
+      <div key={item.label} className="space-y-1">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-gray-6">{item.label}</span>
+          <span className="text-[10px] font-semibold text-[#111]">{item.score}</span>
         </div>
-      ))}
+        <div className="h-1.5 overflow-hidden rounded-full bg-gray-2">
+          <div
+            className={`h-full rounded-full ${item.color}`}
+            style={{ width: `${item.score}%` }}
+          />
+        </div>
+      </div>
+    ))}
+    {/* AI 코멘트 */}
+    <div className="rounded-xl bg-primary-4 px-3 py-2">
+      <p className="text-[10px] leading-relaxed text-primary">
+        💡 삼성전자는 현재 긍정적 뉴스 비중이 높고 커뮤니티 관심도가 상승 중입니다.
+      </p>
     </div>
   </div>
 );
@@ -142,13 +144,13 @@ const FEATURES = [
     mockup: <GroupMockup />,
   },
   {
-    icon: "📊",
-    title: "실시간 포트폴리오",
+    icon: "🤖",
+    title: "AI 종목 분석",
     gradient: "from-emerald-500/10 to-teal-500/10",
     borderHover: "hover:border-emerald-300",
     description:
-      "보유 자산의 실시간 수익률을 한눈에 확인하세요. 차트와 통계로 나의 투자 현황을 직관적으로 파악합니다.",
-    mockup: <PortfolioMockup />,
+      "AI가 뉴스, 커뮤니티 반응, 투자 심리를 실시간으로 분석해 종목 인사이트를 제공합니다. 데이터 기반으로 더 똑똑하게 투자하세요.",
+    mockup: <AIMockup />,
   },
 ];
 
@@ -161,7 +163,7 @@ const LandingFeatures = () => {
           className="mb-14 text-center"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: false, amount: 0.3 }}
           transition={{ duration: 0.5 }}
         >
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-primary-4 px-4 py-1.5 text-[13px] font-semibold text-primary">
@@ -171,7 +173,7 @@ const LandingFeatures = () => {
             스마트 투자를 위한 모든 것
           </h2>
           <p className="text-[15px] leading-relaxed text-gray-5">
-            숏폼 콘텐츠부터 그룹 투자, 실시간 포트폴리오까지.
+            숏폼 콘텐츠부터 그룹 투자, AI 종목 분석까지.
             <br className="hidden sm:block" />
             Z맘대로가 제공하는 3가지 핵심 기능을 만나보세요.
           </p>
@@ -185,7 +187,7 @@ const LandingFeatures = () => {
               className={`group overflow-hidden rounded-3xl border border-gray-3 bg-white p-6 transition-all duration-300 hover:shadow-lg ${feature.borderHover}`}
               initial={{ opacity: 0, y: 40, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: false, amount: 0.2 }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
               {/* 아이콘 + 타이틀 */}
