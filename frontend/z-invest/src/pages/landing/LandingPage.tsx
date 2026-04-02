@@ -5,6 +5,7 @@ import LandingHero from "@/components/landing/LandingHero";
 import LandingFeatures from "@/components/landing/LandingFeatures";
 import LandingFeedDemo from "@/components/landing/LandingFeedDemo";
 import LandingGroupSection from "@/components/landing/LandingGroupSection";
+import LandingAISection from "@/components/landing/LandingAISection";
 import LandingHowItWorks from "@/components/landing/LandingHowItWorks";
 import LandingCTA from "@/components/landing/LandingCTA";
 import LandingPageFooter from "@/components/landing/LandingPageFooter";
@@ -60,6 +61,7 @@ const LandingPage = () => {
       <LandingFeatures />
       <LandingFeedDemo />
       <LandingGroupSection />
+      <LandingAISection />
       <LandingHowItWorks />
       <LandingCTA onInstallApp={handleInstallApp} onContinueWeb={continueToWeb} />
       <LandingPageFooter />

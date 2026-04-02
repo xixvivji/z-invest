@@ -62,8 +62,6 @@ const CATEGORIES = ["전체", "코스피", "코스닥", "ETF"];
 
 const LandingFeedDemo = () => {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [showInsight, setShowInsight] = useState(false);
-  const [likedId, setLikedId] = useState<number | null>(null);
   const feed = FEEDS[activeIdx];
 
   return (
@@ -104,7 +102,7 @@ const LandingFeedDemo = () => {
               <motion.button
                 key={item.id}
                 type="button"
-                onClick={() => { setActiveIdx(i); setShowInsight(false); }}
+                onClick={() => setActiveIdx(i)}
                 whileTap={{ scale: 0.97 }}
                 className={`w-full cursor-pointer rounded-[24px] border p-4 text-left transition-all duration-200 ${
                   activeIdx === i
@@ -167,146 +165,21 @@ const LandingFeedDemo = () => {
             viewport={{ once: false, amount: 0.2 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            <div className="relative mx-auto h-[580px] w-[280px]">
-              <div className="absolute inset-0 rounded-[44px] bg-gradient-to-b from-gray-700 to-gray-900 shadow-2xl" />
-              <div className="absolute inset-[3px] overflow-hidden rounded-[41px] bg-[#222222]">
-                {/* 노치 */}
-                <div className="absolute left-1/2 top-0 z-20 h-6 w-24 -translate-x-1/2 rounded-b-2xl bg-[#222222]" />
-
-                {/* 상태바 */}
-                <div className="flex items-center justify-between px-5 pb-1 pt-2 relative z-10">
-                  <span className="text-[10px] font-medium text-white">9:41</span>
-                  <span className="text-[10px] text-white/70">●●●</span>
-                </div>
-
-                {/* 탭 */}
-                <div className="relative z-10 flex items-center justify-center gap-5 pb-2">
-                  {["추천", "팔로잉", "공식"].map((tab, i) => (
-                    <div key={tab} className="relative flex flex-col items-center">
-                      <span className={`text-[11px] font-semibold ${i === 0 ? "text-white" : "text-white/40"}`}>
-                        {tab}
-                      </span>
-                      {i === 0 && (
-                        <div className="mt-0.5 h-[3px] w-8 rounded-full bg-primary shadow-[0_0_8px_rgba(84,43,233,0.8)]" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {/* 비디오 영역 */}
+            <div className="relative mx-auto h-[540px] w-[256px]">
+              <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-gray-700 to-gray-900 shadow-2xl" />
+              <div className="absolute inset-[3px] overflow-hidden rounded-[25px] bg-black">
                 <AnimatePresence mode="wait">
-                  <motion.div
+                  <motion.img
                     key={feed.id}
-                    className="absolute inset-x-0 bottom-14 top-16"
+                    src={feed.screenshot}
+                    alt={feed.name}
+                    className="h-full w-full object-cover object-top"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
-                  >
-                    {/* 스크린샷 배경 */}
-                    <img
-                      src={feed.screenshot}
-                      alt={feed.name}
-                      className="absolute inset-0 h-full w-full object-cover object-top"
-                    />
-                    {/* 하단 그라데이션 오버레이 */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-                    {/* 주식 정보 오버레이 */}
-                    <div className="absolute bottom-4 left-3 right-12">
-                      {/* 종목 태그 — 실제 서비스 스타일 */}
-                      <div className="mb-1.5 inline-flex items-center rounded-[4px] border border-white/10 bg-white/10 px-2 py-1">
-                        <span className="text-[11px] font-semibold text-white">{feed.code}</span>
-                      </div>
-                      <p className="text-[20px] font-bold text-white">{feed.name}</p>
-                      <p className="text-[13px] font-semibold text-white/80">
-                        <span className={`text-[13px] font-bold ${feed.up ? "text-secondary" : "text-red-400"}`}>
-                          {feed.change}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-[11px] leading-snug text-white/60">{feed.summary}</p>
-
-                      {/* AI 인사이트 토글 */}
-                      <motion.button
-                        type="button"
-                        onClick={() => setShowInsight(!showInsight)}
-                        whileTap={{ scale: 0.94 }}
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary/30 px-3 py-1 backdrop-blur-sm transition-colors hover:bg-primary/50"
-                      >
-                        <span className="text-[10px]">🤖</span>
-                        <span className="text-[10px] font-semibold text-white">
-                          {showInsight ? "AI 인사이트 닫기" : "AI 인사이트 보기"}
-                        </span>
-                        <motion.span
-                          animate={{ rotate: showInsight ? 180 : 0 }}
-                          transition={{ duration: 0.25 }}
-                          className="text-[9px] text-white/80"
-                        >
-                          ▾
-                        </motion.span>
-                      </motion.button>
-
-                      {/* AI 인사이트 패널 */}
-                      <AnimatePresence>
-                        {showInsight && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="mt-2 overflow-hidden rounded-xl bg-black/60 p-2.5 backdrop-blur-sm"
-                          >
-                            {feed.insights.map((ins, i) => (
-                              <div key={i} className="flex items-start gap-1.5 py-0.5">
-                                <span className="mt-0.5 text-[9px] text-secondary">•</span>
-                                <span className="text-[10px] leading-snug text-white/80">{ins}</span>
-                              </div>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-
-                    {/* 우측 액션 */}
-                    <div className="absolute bottom-6 right-2 flex flex-col items-center gap-3">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <motion.button
-                          type="button"
-                          onClick={() => setLikedId(likedId === feed.id ? null : feed.id)}
-                          whileTap={{ scale: 0.75 }}
-                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 shadow-lg backdrop-blur-sm hover:bg-white/20 transition-colors"
-                        >
-                          <span className="text-base">{likedId === feed.id ? "❤️" : "🤍"}</span>
-                        </motion.button>
-                        <span className="text-[9px] font-bold text-white">
-                          {likedId === feed.id ? feed.likes + 1 : feed.likes}
-                        </span>
-                      </div>
-                      <div className="flex flex-col items-center gap-0.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 shadow-lg backdrop-blur-sm">
-                          <span className="text-base">💬</span>
-                        </div>
-                        <span className="text-[9px] font-bold text-white">{feed.comments}</span>
-                      </div>
-                    </div>
-                  </motion.div>
+                  />
                 </AnimatePresence>
-
-                {/* 하단 탭 */}
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-around border-t border-white/10 bg-black/90 px-2 py-2">
-                  {[
-                    { icon: "🏠", label: "홈", active: false },
-                    { icon: "▶️", label: "피드", active: true },
-                    { icon: "👥", label: "그룹", active: false },
-                    { icon: "📈", label: "내 자산", active: false },
-                  ].map(({ icon, label, active }) => (
-                    <div key={label} className="flex flex-col items-center gap-0.5">
-                      <span className="text-sm">{icon}</span>
-                      <span className={`text-[9px] ${active ? "font-semibold text-white" : "text-white/40"}`}>
-                        {label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
               </div>
               <div className="absolute -bottom-8 left-1/2 h-28 w-44 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
             </div>

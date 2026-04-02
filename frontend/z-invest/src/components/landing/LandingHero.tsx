@@ -3,8 +3,8 @@ import { motion } from "framer-motion";
 /* ── 피드 폰 목업 ───────────────────────────────── */
 const FeedPhone = () => (
   <div className="relative mx-auto h-[540px] w-[256px]">
-    <div className="absolute inset-0 rounded-[44px] bg-gradient-to-b from-gray-700 to-gray-900 shadow-2xl" />
-    <div className="absolute inset-[3px] overflow-hidden rounded-[41px] bg-black">
+    <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-gray-700 to-gray-900 shadow-2xl" />
+    <div className="absolute inset-[3px] overflow-hidden rounded-[25px] bg-black">
       <img
         src="/images/landing_main1.png"
         alt="Z맘대로 피드 화면"
@@ -18,8 +18,8 @@ const FeedPhone = () => (
 /* ── 포트폴리오 폰 목업 ──────────────────────────── */
 const PortfolioPhone = () => (
   <div className="relative mx-auto h-[540px] w-[256px]">
-    <div className="absolute inset-0 rounded-[44px] bg-gradient-to-b from-gray-600 to-gray-800 shadow-2xl" />
-    <div className="absolute inset-[3px] overflow-hidden rounded-[41px] bg-[#F5F5F7]">
+    <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-gray-600 to-gray-800 shadow-2xl" />
+    <div className="absolute inset-[3px] overflow-hidden rounded-[25px] bg-[#F5F5F7]">
       <img
         src="/images/landing_main2.png"
         alt="Z맘대로 포트폴리오 화면"
