@@ -101,19 +101,22 @@ const LandingFeedDemo = () => {
           >
             <p className="text-[12px] font-semibold text-gray-5">종목 선택</p>
             {FEEDS.map((item, i) => (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
                 onClick={() => { setActiveIdx(i); setShowInsight(false); }}
-                className={`w-full rounded-[24px] border p-4 text-left transition-all duration-200 ${
+                whileTap={{ scale: 0.97 }}
+                className={`w-full cursor-pointer rounded-[24px] border p-4 text-left transition-all duration-200 ${
                   activeIdx === i
                     ? "border-primary bg-white shadow-[0_10px_22px_rgba(84,43,233,0.12)]"
-                    : "border-[#E6E8EE] bg-white hover:border-primary/40"
+                    : "border-[#E6E8EE] bg-white hover:border-primary/30 hover:bg-gray-1"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#F0EEFF] text-[12px] font-bold text-primary">
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-[12px] text-[12px] font-bold transition-colors duration-200 ${
+                      activeIdx === i ? "bg-primary text-white" : "bg-[#F0EEFF] text-primary"
+                    }`}>
                       {item.name[0]}
                     </div>
                     <div>
@@ -121,16 +124,19 @@ const LandingFeedDemo = () => {
                       <p className="text-[10px] text-[#8B92A3]">{item.code}</p>
                     </div>
                   </div>
-                  <span
-                    className={`text-[12px] font-semibold ${item.up ? "text-secondary" : "text-red-500"}`}
-                  >
-                    {item.change}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[12px] font-semibold ${item.up ? "text-secondary" : "text-red-500"}`}>
+                      {item.change}
+                    </span>
+                    <span className={`text-[15px] transition-all duration-200 ${
+                      activeIdx === i ? "text-primary" : "text-gray-3"
+                    }`}>›</span>
+                  </div>
                 </div>
                 {activeIdx === i && (
                   <p className="mt-2 line-clamp-1 text-[11px] text-gray-5">{item.title}</p>
                 )}
-              </button>
+              </motion.button>
             ))}
 
             {/* 카테고리 필터 */}
@@ -255,16 +261,24 @@ const LandingFeedDemo = () => {
                       <p className="mt-1 text-[11px] leading-snug text-white/60">{feed.summary}</p>
 
                       {/* AI 인사이트 토글 */}
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => setShowInsight(!showInsight)}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/30 px-3 py-1 backdrop-blur-sm transition-colors hover:bg-primary/50"
+                        whileTap={{ scale: 0.94 }}
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary/30 px-3 py-1 backdrop-blur-sm transition-colors hover:bg-primary/50"
                       >
                         <span className="text-[10px]">🤖</span>
                         <span className="text-[10px] font-semibold text-white">
                           {showInsight ? "AI 인사이트 닫기" : "AI 인사이트 보기"}
                         </span>
-                      </button>
+                        <motion.span
+                          animate={{ rotate: showInsight ? 180 : 0 }}
+                          transition={{ duration: 0.25 }}
+                          className="text-[9px] text-white/80"
+                        >
+                          ▾
+                        </motion.span>
+                      </motion.button>
 
                       {/* AI 인사이트 패널 */}
                       <AnimatePresence>
@@ -289,13 +303,14 @@ const LandingFeedDemo = () => {
                     {/* 우측 액션 */}
                     <div className="absolute bottom-6 right-2 flex flex-col items-center gap-3">
                       <div className="flex flex-col items-center gap-0.5">
-                        <button
+                        <motion.button
                           type="button"
                           onClick={() => setLikedId(likedId === feed.id ? null : feed.id)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 shadow-lg backdrop-blur-sm active:scale-90 transition-transform"
+                          whileTap={{ scale: 0.75 }}
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 shadow-lg backdrop-blur-sm hover:bg-white/20 transition-colors"
                         >
                           <span className="text-base">{likedId === feed.id ? "❤️" : "🤍"}</span>
-                        </button>
+                        </motion.button>
                         <span className="text-[9px] font-bold text-white">
                           {likedId === feed.id ? feed.likes + 1 : feed.likes}
                         </span>

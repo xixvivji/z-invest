@@ -40,12 +40,16 @@ const LandingPage = () => {
 
   const handleInstallApp = async () => {
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
+      const prompt = deferredPrompt;
+      setDeferredPrompt(null); // 먼저 null로 비워야 브라우저가 재발생시킨 이벤트를 새로 캡처 가능
+      await prompt.prompt();
+      const { outcome } = await prompt.userChoice;
       if (outcome === "accepted") return;
+      // dismissed: 랜딩페이지에 머물기. 브라우저가 beforeinstallprompt를 재발생시키면
+      // 위의 useEffect 리스너가 다시 잡아서 버튼이 복원됨.
+      return;
     }
-    // PWA 설치 불가 환경(iOS, 이미 설치됨 등)에서는 웹으로 진행
+    // deferredPrompt가 없는 환경(iOS, 이미 설치됨, 미지원 브라우저) → 웹으로 진행
     continueToWeb();
   };
 

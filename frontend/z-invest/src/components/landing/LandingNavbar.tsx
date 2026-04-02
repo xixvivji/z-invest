@@ -39,7 +39,7 @@ const LandingNavbar = ({ onInstallApp, onContinueWeb }: LandingNavbarProps) => {
             onClick={onInstallApp}
             className="rounded-full bg-primary px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 active:opacity-80"
           >
-            앱 시작하기
+            앱으로 시작하기
           </button>
         </div>
       </div>

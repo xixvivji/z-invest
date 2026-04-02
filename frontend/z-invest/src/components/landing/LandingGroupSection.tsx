@@ -122,23 +122,25 @@ const LandingGroupSection = () => {
           >
             {/* 그룹 카드들 — 실제 서비스: rounded-[30px] border-[#E6E8EE] */}
             {GROUPS.map((g, i) => (
-              <button
+              <motion.button
                 key={g.id}
                 type="button"
                 onClick={() => setActiveGroup(i)}
-                className={`w-full rounded-[30px] border p-4 text-left transition-all duration-200 ${
+                whileTap={{ scale: 0.97 }}
+                className={`w-full cursor-pointer rounded-[30px] border p-4 text-left transition-all duration-200 ${
                   activeGroup === i
                     ? "border-primary bg-white shadow-[0_14px_30px_rgba(84,43,233,0.10)]"
-                    : "border-[#E6E8EE] bg-white hover:border-primary/40"
+                    : "border-[#E6E8EE] bg-white hover:border-primary/30 hover:bg-[#FAFAFF]"
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  {/* 그룹 아이콘 — 실제 서비스: h-[64px] w-[64px] rounded-[20px] bg-[#F0EEFF] */}
-                  <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] bg-[#F0EEFF] text-[20px] font-bold text-primary">
+                  {/* 그룹 아이콘 */}
+                  <div className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] text-[20px] font-bold transition-colors duration-200 ${
+                    activeGroup === i ? "bg-primary text-white" : "bg-[#F0EEFF] text-primary"
+                  }`}>
                     {g.name[0]}
                   </div>
                   <div className="flex-1 min-w-0">
-                    {/* 상태 배지들 — 실제 서비스 */}
                     <div className="mb-1 flex items-center gap-1.5">
                       <span className="rounded-full bg-[#F0EEFF] px-2 py-0.5 text-[10px] font-semibold text-[#8D84F4]">
                         {g.isLeader ? "방장" : "멤버"}
@@ -156,11 +158,16 @@ const LandingGroupSection = () => {
                       <span className="text-[11px] font-semibold text-[#6A7083]">{g.dDay}</span>
                     </div>
                   </div>
-                  <span className={`text-[14px] font-bold ${g.up ? "text-secondary" : "text-red-500"}`}>
-                    {g.profit}
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className={`text-[14px] font-bold ${g.up ? "text-secondary" : "text-red-500"}`}>
+                      {g.profit}
+                    </span>
+                    <span className={`text-[15px] transition-all duration-200 ${
+                      activeGroup === i ? "text-primary" : "text-gray-3"
+                    }`}>›</span>
+                  </div>
                 </div>
-              </button>
+              </motion.button>
             ))}
 
             {/* 모임 추가 카드 — 실제 서비스: border-dashed border-[#D8D4F7] bg-[#FAF8FF] */}
@@ -224,28 +231,30 @@ const LandingGroupSection = () => {
 
                 {/* 동의/거절 버튼 — 실제 서비스 스타일 */}
                 <div className="flex gap-2">
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => setVoted(voted === "reject" ? null : "reject")}
-                    className={`flex-1 rounded-xl py-2.5 text-[13px] font-semibold transition-colors ${
+                    whileTap={{ scale: 0.94 }}
+                    className={`flex-1 cursor-pointer rounded-xl py-2.5 text-[13px] font-semibold transition-colors ${
                       voted === "reject"
-                        ? "bg-red-50 text-red-500 border border-red-200"
-                        : "border border-[#DFE0E5] bg-[#F7F8FB] text-[#5E6475]"
+                        ? "border border-red-200 bg-red-50 text-red-500"
+                        : "border border-[#DFE0E5] bg-[#F7F8FB] text-[#5E6475] hover:bg-[#F0F1F5]"
                     }`}
                   >
                     거절
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
                     onClick={() => setVoted(voted === "agree" ? null : "agree")}
-                    className={`flex-1 rounded-xl py-2.5 text-[13px] font-semibold transition-colors ${
+                    whileTap={{ scale: 0.94 }}
+                    className={`flex-1 cursor-pointer rounded-xl py-2.5 text-[13px] font-semibold transition-colors ${
                       voted === "agree"
                         ? "bg-primary-1 text-white"
-                        : "bg-primary text-white"
+                        : "bg-primary text-white hover:bg-primary-1"
                     }`}
                   >
                     {voted === "agree" ? "동의 완료 ✓" : "동의"}
-                  </button>
+                  </motion.button>
                 </div>
               </motion.div>
             </AnimatePresence>
