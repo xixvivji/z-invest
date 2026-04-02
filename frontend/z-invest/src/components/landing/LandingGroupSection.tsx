@@ -54,7 +54,6 @@ const PROPOSALS = [
 const LandingGroupSection = () => {
   const [activeGroup, setActiveGroup] = useState(0);
   const [voted, setVoted] = useState<"agree" | "reject" | null>(null);
-  const group = GROUPS[activeGroup];
 
   return (
     <section className="bg-white py-24">
