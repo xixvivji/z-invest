@@ -52,14 +52,50 @@
 
 <br>
 
-| 이름  | 역할                  | 담당 기능                                                           | GitHub                                              |
-|-----|---------------------|-----------------------------------------------------------------|-----------------------------------------------------|
-| 정유찬 | Infra | CI/CD 및 인프라, 무중단 배포, Prometheus·Grafana 기반 모니터링 및 시각화 구축 기능 기획 · 개발 | [@ghost-98](https://github.com/ghost-98)            |
-| 문희성 | AI | 숏폼 STT 추출 및 요약, 뉴스 감성분석 및 공시자료 기반 리포트 생성 기능 구현 공통 기능 기획 · 개발    | [@heeseongg](https://github.com/heeseongg)          |
-| 박정희 | Frontend | UI/UX 와이어프레임·프로토타입 설계, API 연동 및 명세 정의, 사용자 흐름 기반 인터페이스 기능 기획·개발               | [@parkjeonghhee](https://github.com/parkjeonghhee)  |
-| 이다희 | Frontend / Backend  | UI-UX 및 상태관리, 관리자 로그인, 와이어프레임/프로토타입 설계, 노션 관리 공통 기능 기획 · 개발     | [@seonokzo](https://github.com/seonokzo)            |
-| 장상민 | Backend | 금융망 트랜젝션, 그룹투자, 실시간 소켓, 숏폼 업로드 피드/추천 알고리즘, 랜딩페이지 기능 기획 · 개발     | [@thermoCat](https://github.com/thermoCat)          |
-| 김지원 | Backend | 주식 KIS 연동 및 스케줄링, 주식 거래(매수/매도), DB, FCM 푸시 알림, 프로젝트 공통 기능 기획 · 개발 | [@xixvivji](https://github.com/xixvivji)            |
+<table>
+  <tr>
+    <th>이름</th>
+    <th>역할</th>
+    <th>담당 기능</th>
+    <th>GitHub</th>
+  </tr>
+  <tr>
+    <td><nobr>정유찬</nobr></td>
+    <td>Infra</td>
+    <td>CI/CD 및 인프라, 무중단 배포, Prometheus·Grafana 기반 모니터링 및 시각화 구축 기능 기획 · 개발</td>
+    <td><a href="https://github.com/ghost-98">@ghost-98</a></td>
+  </tr>
+  <tr>
+    <td><nobr>문희성</nobr></td>
+    <td>AI</td>
+    <td>숏폼 STT 추출 및 요약, 뉴스 감성분석 및 공시자료 기반 리포트 생성 기능 구현 공통 기능 기획 · 개발</td>
+    <td><a href="https://github.com/heeseongg">@heeseongg</a></td>
+  </tr>
+  <tr>
+    <td><nobr>박정희</nobr></td>
+    <td>Frontend</td>
+    <td>UI/UX 와이어프레임·프로토타입 설계, API 연동 및 명세 정의, 사용자 흐름 기반 인터페이스 기능 기획·개발</td>
+    <td><a href="https://github.com/parkjeonghhee">@parkjeonghhee</a></td>
+  </tr>
+  <tr>
+    <td><nobr>이다희</nobr></td>
+    <td>Frontend / Backend</td>
+    <td>UI-UX 및 상태관리, 관리자 로그인, 와이어프레임/프로토타입 설계, 노션 관리 공통 기능 기획 · 개발</td>
+    <td><a href="https://github.com/seonokzo">@seonokzo</a></td>
+  </tr>
+  <tr>
+    <td><nobr>장상민</nobr></td>
+    <td>Backend</td>
+    <td>금융망 트랜젝션, 그룹투자, 실시간 소켓, 숏폼 업로드 피드/추천 알고리즘, 랜딩페이지 기능 기획 · 개발</td>
+    <td><a href="https://github.com/thermoCat">@thermoCat</a></td>
+  </tr>
+  <tr>
+    <td><nobr>김지원</nobr></td>
+    <td>Backend</td>
+    <td>주식 KIS 연동 및 스케줄링, 주식 거래(매수/매도), DB, FCM 푸시 알림, 프로젝트 공통 기능 기획 · 개발</td>
+    <td><a href="https://github.com/xixvivji">@xixvivji</a></td>
+  </tr>
+</table>
 
 <br>
 <br><br>
