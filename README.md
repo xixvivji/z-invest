@@ -1,7 +1,3 @@
-
-<br>
-<br>
-
 <div align="center">
 
 ![Z멋대로 로고](<docs/images/z_logo.jpg>)
@@ -17,8 +13,12 @@
 
 </div>
 
-<br>
-<br>
+## 김지원의 기여
+
+- 한국투자증권(KIS) API를 연결하고 스케줄러로 시세를 수집했습니다. 주식 데이터가 중복으로 쌓이는 경우를 수정했습니다. [시세 수집 스케줄러](https://github.com/xixvivji/z-invest/blob/9d6ce8dd02d4b946612e712985f198496dccf03f/backend/src/main/java/com/ssafy/backend/domain/stock/support/StockScheduler.java)
+- 매수·매도와 DB 저장, FCM 푸시 알림을 담당했습니다. 예수금을 이체하거나 출금할 때 PIN을 검증하는 절차도 추가했습니다. [PIN 검증 변경](https://github.com/xixvivji/z-invest/commit/fed9bf7e60f5b2bbde41f18a6c2a3438199e8883)
+
+![Z멋대로 서비스 랜딩 화면](<docs/images/z_invest (1).png>)
 
 ---
 
